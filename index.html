@@ -55,6 +55,41 @@
     .btn-manual { background: #d97706; }
     .btn-on { background: #16a34a; }
     .btn-off { background: #dc2626; }
+
+    /* Khu vực Camera AI & Stream 15 FPS */
+    .cam-section { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 20px; }
+    .cam-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .cam-head h2 { font-size: 1.05rem; color: #86efac; display: flex; align-items: center; gap: 8px; }
+    .cam-url-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .cam-url-bar input { flex: 1; min-width: 220px; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; }
+    .cam-url-bar button { background: #0284c7; color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 600; font-size: 0.84rem; cursor: pointer; }
+    .cam-layout { display: grid; grid-template-columns: 1.05fr 1fr; gap: 14px; }
+    @media (max-width: 820px) { .cam-layout { grid-template-columns: 1fr; } }
+    .cam-frame { background: #020617; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; min-height: 250px; display: flex; align-items: center; justify-content: center; position: relative; }
+    .cam-frame img { width: 100%; max-height: 380px; object-fit: contain; display: block; }
+    .cam-badge { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; background: rgba(15, 23, 42, 0.82); border: 1px solid var(--border); color: #94a3b8; }
+    .cam-badge.live { background: rgba(220, 38, 38, 0.88); border-color: #f87171; color: #fff; }
+    .cam-badge.rec { left: auto; right: 10px; background: rgba(234, 88, 12, 0.92); border-color: #fdba74; color: #fff; display: none; }
+    .cam-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .cam-actions .full { grid-column: 1 / -1; }
+    .cam-mini { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .cam-mini button { flex: 1; min-width: 110px; background: var(--bg); color: var(--sub); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 0.8rem; cursor: pointer; }
+    .cam-msg { margin-top: 8px; font-size: 0.84rem; color: #fde68a; min-height: 18px; }
+    .ai-box { background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+    .ai-box h3 { font-size: 0.9rem; color: #93c5fd; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+    .ai-pill { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .pill-ok { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .pill-bad { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .pill-info { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+    .ai-line { font-size: 0.86rem; margin-bottom: 5px; color: var(--text); }
+    .ai-line span { color: var(--sub); }
+    .care-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+    @media (max-width: 520px) { .care-mini { grid-template-columns: 1fr; } }
+    .care-chip { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 0.81rem; }
+    .care-chip b { display: block; color: #86efac; margin-bottom: 2px; font-size: 0.78rem; }
+    .video-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .video-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 0.82rem; flex-wrap: wrap; }
+    .video-item a { color: #38bdf8; text-decoration: none; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -128,6 +163,73 @@
         </div>
       </div>
     </div>
+
+    <!-- Camera Trực Tiếp (15 FPS) & AI Nhận Diện Cây / Sâu Bệnh -->
+    <section class="cam-section">
+      <div class="cam-head">
+        <h2>📷 Camera Khu Vườn (OV5640 • 15 FPS) & AI Nhận Diện Cây / Sâu Bệnh</h2>
+        <div class="status" id="cam-conn-status" style="color:#94a3b8;background:rgba(148,163,184,0.12);">Chưa kết nối Camera</div>
+      </div>
+
+      <div class="cam-url-bar">
+        <input id="cam-url-input" type="text" placeholder="Link Camera Online (https://...trycloudflare.com) hoặc nội bộ (http://192.168.1.50)">
+        <button onclick="saveCamUrl()">Lưu & Kết nối</button>
+      </div>
+
+      <div class="cam-layout">
+        <div>
+          <div class="cam-frame">
+            <span class="cam-badge" id="cam-live-badge">Ảnh tĩnh</span>
+            <span class="cam-badge rec" id="cam-rec-badge">● REC 00:00</span>
+            <img id="cam-view" crossorigin="anonymous" alt="Bấm 'Bật Video trực tiếp (15 FPS)' để xem camera khu vườn">
+          </div>
+
+          <div class="cam-actions">
+            <button class="ctrl-btn btn-auto full" id="btn-cam-stream" onclick="toggleCamStream()">🎥 Bật Video trực tiếp (15 FPS)</button>
+            <button class="ctrl-btn btn-on" id="btn-cam-ai" onclick="runCamDetect()">🔍 Nhận diện Cây & Sâu AI</button>
+            <button class="ctrl-btn btn-manual" id="btn-cam-rec" onclick="toggleRecordVideo()">🔴 Quay Video (15 FPS)</button>
+          </div>
+
+          <div class="cam-mini">
+            <button onclick="camSnapshot()">📷 Chụp ảnh tĩnh</button>
+            <button onclick="camFlip('v')">↕️ Lật dọc</button>
+            <button onclick="camFlip('h')">↔️ Lật ngang</button>
+            <button id="btn-save-drive" style="display:none;color:#86efac;border-color:#16a34a;" onclick="uploadLastVideoToDrive()">☁️ Lưu Video lên Drive</button>
+          </div>
+          <div class="cam-msg" id="cam-msg">Mẹo: Chạy file Bat_Stream_Online.bat ở nhà để xem trực tiếp 15 FPS qua mạng 4G trên web GitHub này.</div>
+        </div>
+
+        <div>
+          <div class="ai-box">
+            <h3>🌱 Nhận diện Cây / Lá <span class="ai-pill pill-info" id="ai-time">Chưa quét</span></h3>
+            <div class="ai-line"><span>Tên cây:</span> <b id="ai-plant-name">--</b> <i id="ai-plant-sci" style="color:#93c5fd;"></i></div>
+            <div class="ai-line"><span>Độ tin cậy & đặc điểm:</span> <span id="ai-plant-feat" style="color:var(--text);">--</span></div>
+          </div>
+
+          <div class="ai-box">
+            <h3>🐛 Tình trạng Sâu Bệnh <span class="ai-pill pill-ok" id="ai-pest-badge">--</span></h3>
+            <div class="ai-line"><span>Phát hiện:</span> <b id="ai-pest-name">--</b></div>
+            <div class="ai-line"><span>Triệu chứng:</span> <span id="ai-pest-symp" style="color:var(--text);">--</span></div>
+            <div class="ai-line"><span>Cách xử lý:</span> <span id="ai-pest-treat" style="color:#fde68a;">--</span></div>
+          </div>
+
+          <div class="ai-box" style="margin-bottom:0;">
+            <h3>💧 Hướng dẫn Chăm Sóc</h3>
+            <div class="care-mini">
+              <div class="care-chip"><b>💧 Tưới nước</b><span id="ai-c-water">--</span></div>
+              <div class="care-chip"><b>☀️ Ánh sáng</b><span id="ai-c-light">--</span></div>
+              <div class="care-chip"><b>🪴 Đất & Phân bón</b><span id="ai-c-soil">--</span></div>
+              <div class="care-chip"><b>📝 Lưu ý</b><span id="ai-c-note">--</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="saved-videos-wrap" style="display:none;margin-top:12px;">
+        <div class="card-title" style="margin-bottom:6px;">🎬 Video đã lưu trên Google Drive (15GB miễn phí)</div>
+        <div class="video-list" id="saved-videos-list"></div>
+      </div>
+    </section>
 
     <!-- Biểu đồ đường -->
     <div class="chart-box">
@@ -210,6 +312,23 @@
           document.getElementById('npk-time').innerText = "Cập nhật: " + (json.latestNpk.time || "--");
         }
 
+        // Tự động nhận link Camera Online từ Google Apps Script nếu chưa nhập tay
+        if (json && json.camUrl && !localStorage.getItem('garden_cam_url_manual')) {
+          const inp = document.getElementById('cam-url-input');
+          if (inp && inp.value !== json.camUrl) {
+            inp.value = json.camUrl;
+            camBaseUrl = cleanUrl(json.camUrl);
+          }
+        }
+        // Hiển thị kết quả AI cây gần nhất từ Google Sheets (xem được cả khi camera tắt)
+        if (json && json.latestPlant && !camLivePlantLoaded) {
+          renderPlantAI(json.latestPlant, json.latestPlant.time || "Từ Google Sheet");
+        }
+        // Hiển thị danh sách video đã lưu trên Google Drive
+        if (json && Array.isArray(json.savedVideos)) {
+          renderSavedVideos(json.savedVideos);
+        }
+
         if (!dataRows.length) {
           statusEl.innerText = "Chưa có dữ liệu";
           document.getElementById('table-body').innerHTML = '<tr><td colspan="6" style="text-align:center;">Bảng tính chưa có dữ liệu cảm biến</td></tr>';
@@ -289,6 +408,313 @@
         }
       });
     }
+
+    // ==================== CAMERA 15 FPS, AI NHẬN DIỆN CÂY & QUAY VIDEO ====================
+    let camBaseUrl = "";
+    let camStreaming = false;
+    let camLivePlantLoaded = false;
+    let mediaRecorder = null;
+    let recChunks = [];
+    let recTimerId = null;
+    let recDrawId = null;
+    let recStartMs = 0;
+    let lastRecordedBlob = null;
+
+    function cleanUrl(u) {
+      return String(u || "").trim().replace(/\/+$/, "");
+    }
+
+    function getStreamEndpoint(base) {
+      if (!base) return "";
+      try {
+        const u = new URL(base);
+        // Nếu truy cập trực tiếp IP LAN cổng 80 -> stream ở cổng 81; nếu qua tunnel HTTPS -> cùng cổng /stream
+        if (u.protocol === "http:" && (!u.port || u.port === "80")) {
+          return `${u.protocol}//${u.hostname}:81/stream?t=${Date.now()}`;
+        }
+      } catch (e) {}
+      return `${base}/stream?t=${Date.now()}`;
+    }
+
+    function setCamMsg(text) {
+      document.getElementById('cam-msg').textContent = text;
+    }
+
+    function saveCamUrl() {
+      const val = cleanUrl(document.getElementById('cam-url-input').value);
+      camBaseUrl = val;
+      if (val) {
+        localStorage.setItem('garden_cam_url', val);
+        localStorage.setItem('garden_cam_url_manual', '1');
+      } else {
+        localStorage.removeItem('garden_cam_url');
+        localStorage.removeItem('garden_cam_url_manual');
+      }
+      checkCamStatus();
+      if (camStreaming) {
+        camStreaming = false;
+        toggleCamStream();
+      } else if (camBaseUrl) {
+        document.getElementById('cam-view').src = `${camBaseUrl}/capture?t=${Date.now()}`;
+      }
+    }
+
+    function renderPlantAI(p, timeLabel) {
+      if (!p) return;
+      document.getElementById('ai-time').textContent = timeLabel || p.last_detection || "Đã quét";
+      document.getElementById('ai-plant-name').textContent = p.la_cay ? (p.ten_cay || "--") : (p.doi_tuong || p.ten_cay || "Không phải cây");
+      document.getElementById('ai-plant-sci').textContent = (p.ten_khoa_hoc && p.ten_khoa_hoc !== "N/A") ? ` (${p.ten_khoa_hoc})` : "";
+      const conf = p.do_tin_cay ? `Độ tin cậy ${Math.round(p.do_tin_cay * 100)}% — ` : "";
+      document.getElementById('ai-plant-feat').textContent = conf + (p.dac_diem_nhan_dang || "--");
+
+      const badge = document.getElementById('ai-pest-badge');
+      if (!p.la_cay) {
+        badge.textContent = "Không có cây";
+        badge.className = "ai-pill pill-info";
+      } else if (p.co_sau_benh) {
+        badge.textContent = "CÓ SÂU BỆNH • " + (p.muc_do || "");
+        badge.className = "ai-pill pill-bad";
+      } else {
+        badge.textContent = "KHỎE MẠNH";
+        badge.className = "ai-pill pill-ok";
+      }
+
+      document.getElementById('ai-pest-name').textContent = p.ten_sau_benh || "--";
+      document.getElementById('ai-pest-symp').textContent = p.trieu_chung || "--";
+      document.getElementById('ai-pest-treat').textContent = p.cach_xu_ly || "--";
+
+      const c = p.cham_soc || {};
+      document.getElementById('ai-c-water').textContent = c.tuoi_nuoc || "--";
+      document.getElementById('ai-c-light').textContent = c.anh_sang || "--";
+      document.getElementById('ai-c-soil').textContent  = c.dat_va_phan_bon || "--";
+      document.getElementById('ai-c-note').textContent  = c.luu_y || "--";
+    }
+
+    function renderSavedVideos(list) {
+      const wrap = document.getElementById('saved-videos-wrap');
+      const box = document.getElementById('saved-videos-list');
+      if (!list || !list.length) { wrap.style.display = 'none'; return; }
+      wrap.style.display = 'block';
+      box.innerHTML = list.map(v => `
+        <div class="video-item">
+          <span>🎬 <b>${v.name || "Video"}</b> <small style="color:var(--sub);">(${v.time || ""})</small></span>
+          <span>
+            <a href="${v.viewUrl}" target="_blank" rel="noopener">Xem trên Drive</a>
+            ${v.dlUrl ? ` • <a href="${v.dlUrl}" target="_blank" rel="noopener">Tải về</a>` : ''}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    async function checkCamStatus() {
+      const statusEl = document.getElementById('cam-conn-status');
+      if (!camBaseUrl) {
+        statusEl.textContent = "Chưa nhập link Camera";
+        return;
+      }
+      if (location.protocol === "https:" && camBaseUrl.startsWith("http://")) {
+        statusEl.textContent = "Cần link HTTPS (Cloudflare Tunnel)";
+        setCamMsg("⚠️ Web đang chạy HTTPS (GitHub Pages), trình duyệt sẽ chặn link http:// nội bộ. Hãy chạy Bat_Stream_Online.bat để có link https:// xem 15 FPS online!");
+        return;
+      }
+      try {
+        const r = await fetch(`${camBaseUrl}/status`, { cache: "no-store" });
+        const j = await r.json();
+        statusEl.style.color = "#4ade80";
+        statusEl.style.background = "rgba(74,222,128,0.12)";
+        statusEl.textContent = `Online • ${j.sensor || "OV5640"}` + (j.stream_fps > 0 ? ` • ${j.stream_fps} FPS` : "");
+        if (camStreaming && j.stream_fps > 0) {
+          document.getElementById('cam-live-badge').textContent = `🔴 LIVE ${j.stream_fps} FPS`;
+        }
+        if (j.has_result) {
+          camLivePlantLoaded = true;
+          renderPlantAI(j, j.last_detection);
+        }
+      } catch (e) {
+        statusEl.style.color = "#fbbf24";
+        statusEl.style.background = "rgba(251,191,36,0.12)";
+        statusEl.textContent = "Camera ngoại tuyến / sai link";
+      }
+    }
+
+    function toggleCamStream() {
+      if (!camBaseUrl) { setCamMsg("Vui lòng nhập link Camera trước."); return; }
+      camStreaming = !camStreaming;
+      const btn = document.getElementById('btn-cam-stream');
+      const badge = document.getElementById('cam-live-badge');
+      const img = document.getElementById('cam-view');
+      if (camStreaming) {
+        img.src = getStreamEndpoint(camBaseUrl);
+        btn.textContent = "⏹️ Dừng Video trực tiếp";
+        btn.className = "ctrl-btn btn-off full";
+        badge.textContent = "🔴 LIVE ~15 FPS";
+        badge.className = "cam-badge live";
+        setCamMsg("Đang phát video trực tiếp từ ESP32-S3 OV5640 (~15 FPS)...");
+      } else {
+        if (mediaRecorder && mediaRecorder.state === "recording") toggleRecordVideo();
+        img.src = `${camBaseUrl}/capture?t=${Date.now()}`;
+        btn.textContent = "🎥 Bật Video trực tiếp (15 FPS)";
+        btn.className = "ctrl-btn btn-auto full";
+        badge.textContent = "Ảnh tĩnh";
+        badge.className = "cam-badge";
+        setCamMsg("Đã dừng luồng video trực tiếp.");
+      }
+    }
+
+    async function camSnapshot() {
+      if (!camBaseUrl) { setCamMsg("Chưa có link Camera."); return; }
+      setCamMsg("📷 Đang chụp ảnh từ OV5640...");
+      try {
+        await fetch(`${camBaseUrl}/snapshot`, { method: "POST" });
+        if (!camStreaming) document.getElementById('cam-view').src = `${camBaseUrl}/capture?t=${Date.now()}`;
+        setCamMsg("✅ Đã chụp ảnh mới!");
+      } catch (e) { setCamMsg("❌ Không kết nối được tới Camera."); }
+    }
+
+    async function camFlip(axis) {
+      if (!camBaseUrl) return;
+      try {
+        await fetch(`${camBaseUrl}/flip?axis=${axis}`, { method: "POST" });
+        if (!camStreaming) await camSnapshot();
+        setCamMsg("✅ Đã xoay khung hình camera.");
+      } catch (e) { setCamMsg("❌ Không gửi được lệnh xoay."); }
+    }
+
+    async function runCamDetect() {
+      if (!camBaseUrl) { setCamMsg("Chưa có link Camera để nhận diện."); return; }
+      const btn = document.getElementById('btn-cam-ai');
+      btn.disabled = true;
+      setCamMsg("🤖 Đang chụp khung hình hiện tại và gửi Gemini AI phân tích cây & sâu bệnh...");
+      try {
+        const r = await fetch(`${camBaseUrl}/detect`, { method: "POST" });
+        const txt = await r.text();
+        if (!camStreaming) document.getElementById('cam-view').src = `${camBaseUrl}/capture?t=${Date.now()}`;
+        await checkCamStatus();
+        setCamMsg(txt);
+      } catch (e) {
+        setCamMsg("❌ Lỗi khi gọi AI trên Camera (kiểm tra kết nối Camera).");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function toggleRecordVideo() {
+      const btn = document.getElementById('btn-cam-rec');
+      const recBadge = document.getElementById('cam-rec-badge');
+      const img = document.getElementById('cam-view');
+
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        clearInterval(recDrawId);
+        clearInterval(recTimerId);
+        btn.textContent = "🔴 Quay Video (15 FPS)";
+        btn.className = "ctrl-btn btn-manual";
+        recBadge.style.display = "none";
+        return;
+      }
+
+      if (!camStreaming || !img.naturalWidth) {
+        setCamMsg("⚠️ Hãy bấm 'Bật Video trực tiếp (15 FPS)' trước khi quay video!");
+        return;
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth || 640;
+      canvas.height = img.naturalHeight || 480;
+      const ctx = canvas.getContext('2d');
+
+      try {
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toDataURL(); // Kiểm tra quyền CORS của ảnh
+      } catch (e) {
+        setCamMsg("❌ Trình duyệt chặn ghi canvas do thiếu CORS. Hãy đảm bảo đã nạp firmware mới cho ESP32-S3.");
+        return;
+      }
+
+      recChunks = [];
+      const stream = canvas.captureStream(15);
+      const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? "video/webm;codecs=vp8" : "video/webm";
+      mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 600000 });
+      mediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) recChunks.push(ev.data); };
+      mediaRecorder.onstop = () => {
+        lastRecordedBlob = new Blob(recChunks, { type: "video/webm" });
+        const sizeKB = Math.round(lastRecordedBlob.size / 1024);
+        const dlUrl = URL.createObjectURL(lastRecordedBlob);
+        const a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = `KhuVuon_${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.webm`;
+        a.click();
+        document.getElementById('btn-save-drive').style.display = "inline-block";
+        setCamMsg(`✅ Đã quay xong video (${sizeKB} KB) và tải về máy! Bạn có thể bấm '☁️ Lưu Video lên Drive' để lưu online.`);
+      };
+
+      mediaRecorder.start(500);
+      recStartMs = Date.now();
+      recBadge.style.display = "block";
+      btn.textContent = "⏹️ Dừng & Lưu Video";
+      btn.className = "ctrl-btn btn-off";
+      setCamMsg("🔴 Đang ghi hình 15 FPS... Bấm 'Dừng & Lưu Video' khi xong (khuyên < 30 giây nếu lưu lên Google Drive).");
+
+      recDrawId = setInterval(() => {
+        try { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); } catch (e) {}
+      }, 66);
+
+      recTimerId = setInterval(() => {
+        const sec = Math.floor((Date.now() - recStartMs) / 1000);
+        const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+        const ss = String(sec % 60).padStart(2, '0');
+        recBadge.textContent = `● REC ${mm}:${ss}`;
+      }, 500);
+    }
+
+    async function uploadLastVideoToDrive() {
+      if (!lastRecordedBlob) { setCamMsg("Chưa có video vừa quay."); return; }
+      if (lastRecordedBlob.size > 15 * 1024 * 1024) {
+        setCamMsg("⚠️ Video lớn hơn 15MB, Google Apps Script không nhận file quá lớn. Hãy quay clip ngắn hơn (10-30 giây) hoặc lưu trực tiếp trên máy.");
+        return;
+      }
+      const btn = document.getElementById('btn-save-drive');
+      btn.disabled = true;
+      setCamMsg("☁️ Đang tải video lên Google Drive (thư mục KhuVuon_Video_Anh)...");
+      try {
+        const b64 = await new Promise((resolve, reject) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(String(fr.result).split(',')[1]);
+          fr.onerror = reject;
+          fr.readAsDataURL(lastRecordedBlob);
+        });
+        const fileName = `KhuVuon_${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.webm`;
+        const res = await fetch(BASE_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ type: "uploadMedia", mimeType: "video/webm", fileName, base64: b64 })
+        });
+        const j = await res.json();
+        if (j && j.status === "ok") {
+          setCamMsg(`✅ Đã lưu video lên Google Drive thành công! (${j.fileName})`);
+          fetchData();
+        } else {
+          setCamMsg("⚠️ Apps Script chưa cập nhật code mới hỗ trợ uploadMedia. Hãy cập nhật Google_Apps_Script.gs và Deploy lại.");
+        }
+      } catch (e) {
+        setCamMsg("❌ Lỗi tải video lên Drive: " + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // Khởi tạo URL camera mặc định
+    (function initCameraWidget() {
+      const saved = localStorage.getItem('garden_cam_url');
+      const defaultUrl = saved || (location.protocol === "http:" ? "http://192.168.1.50" : "");
+      if (defaultUrl) {
+        camBaseUrl = cleanUrl(defaultUrl);
+        document.getElementById('cam-url-input').value = camBaseUrl;
+        document.getElementById('cam-view').src = `${camBaseUrl}/capture?t=${Date.now()}`;
+      }
+      checkCamStatus();
+      setInterval(checkCamStatus, 6000);
+    })();
 
     // Tải ngay lập tức và tự động làm mới mỗi 2 giây
     fetchData();
