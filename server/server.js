@@ -276,6 +276,13 @@ const server = http.createServer(async (req, res) => {
       } else if (pathname === "/auto") {
         cmdObj = { cmd: "auto", enable: parsed.searchParams.get("enable") || "0" };
         timeoutMs = 8000;
+      } else if (pathname === "/focus") {
+        cmdObj = { cmd: "focus" };
+        timeoutMs = 10000;
+      } else if (pathname === "/antiglare") {
+        const en = parsed.searchParams.get("enable");
+        cmdObj = en !== null ? { cmd: "antiglare", enable: en } : { cmd: "antiglare" };
+        timeoutMs = 8000;
       }
 
       if (cmdObj) {
