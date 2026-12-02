@@ -262,14 +262,20 @@ const server = http.createServer(async (req, res) => {
       let cmdObj = null;
       let timeoutMs = 15000;
       if (pathname === "/detect") {
-        cmdObj = { cmd: "detect" };
-        timeoutMs = 65000;
+        const resArg = parsed.searchParams.get("res");
+        cmdObj = resArg ? { cmd: "detect", res: resArg } : { cmd: "detect" };
+        timeoutMs = 70000;
       } else if (pathname === "/analyze") {
         cmdObj = { cmd: "analyze" };
         timeoutMs = 65000;
       } else if (pathname === "/snapshot") {
-        cmdObj = { cmd: "snapshot" };
-        timeoutMs = 30000;
+        const resArg = parsed.searchParams.get("res");
+        cmdObj = resArg ? { cmd: "snapshot", res: resArg } : { cmd: "snapshot" };
+        timeoutMs = 35000;
+      } else if (pathname === "/photores") {
+        const resArg = parsed.searchParams.get("res") || "hd";
+        cmdObj = { cmd: "photores", res: resArg };
+        timeoutMs = 8000;
       } else if (pathname === "/flip") {
         cmdObj = { cmd: "flip", axis: parsed.searchParams.get("axis") || "h" };
         timeoutMs = 8000;
