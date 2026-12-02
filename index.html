@@ -481,17 +481,34 @@
 
     function renderPlantAI(p, timeLabel) {
       if (!p) return;
+      const isPlant = (p.la_cay === true || p.la_cay === "true" || p.la_cay === "TRUE" || p.la_cay === 1);
       document.getElementById('ai-time').textContent = timeLabel || p.last_detection || "Đã quét";
-      document.getElementById('ai-plant-name').textContent = p.la_cay ? (p.ten_cay || "--") : (p.doi_tuong || p.ten_cay || "Không phải cây");
+
+      const badge = document.getElementById('ai-pest-badge');
+      if (!isPlant) {
+        document.getElementById('ai-plant-name').textContent = "Không phát hiện cây";
+        document.getElementById('ai-plant-sci').textContent = "";
+        document.getElementById('ai-plant-feat').textContent = "Không phát hiện cây hoặc lá cây nào trước camera.";
+
+        badge.textContent = "Không phát hiện cây";
+        badge.className = "ai-pill pill-info";
+        document.getElementById('ai-pest-name').textContent = "Không phát hiện cây";
+        document.getElementById('ai-pest-symp').textContent = "Chưa thấy cây hoặc lá cây trong khung hình.";
+        document.getElementById('ai-pest-treat').textContent = "Hướng ống kính OV5640 vào gần tán cây hoặc bề mặt lá (cách 15-40cm, đủ sáng) rồi quét lại.";
+
+        document.getElementById('ai-c-water').textContent = "Không phát hiện cây trước camera.";
+        document.getElementById('ai-c-light').textContent = "--";
+        document.getElementById('ai-c-soil').textContent  = "--";
+        document.getElementById('ai-c-note').textContent  = "--";
+        return;
+      }
+
+      document.getElementById('ai-plant-name').textContent = p.ten_cay || "--";
       document.getElementById('ai-plant-sci').textContent = (p.ten_khoa_hoc && p.ten_khoa_hoc !== "N/A") ? ` (${p.ten_khoa_hoc})` : "";
       const conf = p.do_tin_cay ? `Độ tin cậy ${Math.round(p.do_tin_cay * 100)}% — ` : "";
       document.getElementById('ai-plant-feat').textContent = conf + (p.dac_diem_nhan_dang || "--");
 
-      const badge = document.getElementById('ai-pest-badge');
-      if (!p.la_cay) {
-        badge.textContent = "Không có cây";
-        badge.className = "ai-pill pill-info";
-      } else if (p.co_sau_benh) {
+      if (p.co_sau_benh) {
         badge.textContent = "CÓ SÂU BỆNH • " + (p.muc_do || "");
         badge.className = "ai-pill pill-bad";
       } else {
