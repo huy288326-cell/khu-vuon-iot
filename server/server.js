@@ -16,6 +16,8 @@ const ESP_TOKEN = process.env.ESP_TOKEN || "KHUVUON2026";
 let espSocket = null;
 let espConnectedAt = 0;
 let latestFrame = null;
+let latestCapture = null;
+let nextBinaryIsCapture = false;
 let latestFrameAt = 0;
 let lastFramePullAt = 0;
 let espStreamActive = false;
@@ -218,17 +220,18 @@ const server = http.createServer(async (req, res) => {
       lastFramePullAt = Date.now();
       syncEspStreamState();
     }
-    if (!latestFrame) {
+    const imgBuf = pathname === "/capture" ? (latestCapture || latestFrame) : latestFrame;
+    if (!imgBuf) {
       res.writeHead(503, { "Content-Type": "text/plain; charset=utf-8" });
       res.end("Chưa có khung hình từ ESP32-S3 CAM.");
       return;
     }
     res.writeHead(200, {
       "Content-Type": "image/jpeg",
-      "Content-Length": latestFrame.length,
+      "Content-Length": imgBuf.length,
       "Cache-Control": "no-store, no-cache, must-revalidate"
     });
-    res.end(latestFrame);
+    res.end(imgBuf);
     return;
   }
 
@@ -260,13 +263,13 @@ const server = http.createServer(async (req, res) => {
       let timeoutMs = 15000;
       if (pathname === "/detect") {
         cmdObj = { cmd: "detect" };
-        timeoutMs = 50000;
+        timeoutMs = 65000;
       } else if (pathname === "/analyze") {
         cmdObj = { cmd: "analyze" };
-        timeoutMs = 50000;
+        timeoutMs = 65000;
       } else if (pathname === "/snapshot") {
         cmdObj = { cmd: "snapshot" };
-        timeoutMs = 10000;
+        timeoutMs = 30000;
       } else if (pathname === "/flip") {
         cmdObj = { cmd: "flip", axis: parsed.searchParams.get("axis") || "h" };
         timeoutMs = 8000;
@@ -292,7 +295,7 @@ const server = http.createServer(async (req, res) => {
   res.end("Not found");
 });
 
-const wssEsp = new WebSocketServer({ noServer: true, maxPayload: 512 * 1024 });
+const wssEsp = new WebSocketServer({ noServer: true, maxPayload: 2 * 1024 * 1024 });
 const wssView = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 
 server.on("upgrade", (req, socket, head) => {
@@ -330,13 +333,23 @@ wssEsp.on("connection", (ws) => {
     if (isBinary) {
       const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
       if (buf.length > 200 && buf[0] === 0xff && buf[1] === 0xd8) {
-        broadcastFrame(buf);
+        if (nextBinaryIsCapture) {
+          nextBinaryIsCapture = false;
+          latestCapture = buf;
+          latestFrame = buf;
+          latestFrameAt = Date.now();
+          console.log(`[ESP] Da nhan anh chup do phan giai cao: ${(buf.length / 1024).toFixed(1)} KB`);
+        } else {
+          broadcastFrame(buf);
+        }
       }
       return;
     }
     try {
       const msg = JSON.parse(data.toString("utf8"));
-      if (msg.type === "status" && msg.data) {
+      if (msg.type === "capture_next") {
+        nextBinaryIsCapture = true;
+      } else if (msg.type === "status" && msg.data) {
         latestStatus = { ...latestStatus, ...msg.data, esp_online: true };
       } else if (msg.type === "ack" && msg.id && pendingCmds.has(msg.id)) {
         const p = pendingCmds.get(msg.id);
