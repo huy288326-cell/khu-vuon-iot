@@ -73,7 +73,8 @@
     .cam-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
     .cam-actions .full { grid-column: 1 / -1; }
     .cam-mini { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-    .cam-mini button { flex: 1; min-width: 110px; background: var(--bg); color: var(--sub); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 0.8rem; cursor: pointer; }
+    .cam-mini button, .cam-mini select { flex: 1; min-width: 110px; background: var(--bg); color: var(--sub); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 0.8rem; cursor: pointer; }
+    .cam-mini select { color: #e2e8f0; border-color: #38bdf8; font-weight: 600; min-width: 185px; }
     .cam-msg { margin-top: 8px; font-size: 0.84rem; color: #fde68a; min-height: 18px; }
     .ai-box { background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
     .ai-box h3 { font-size: 0.9rem; color: #93c5fd; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
@@ -191,6 +192,13 @@
           </div>
 
           <div class="cam-mini">
+            <select id="cam-photo-res" onchange="onPhotoResChange()" title="Chọn độ phân giải khi chụp ảnh tĩnh / nhận diện AI">
+              <option value="hd">📐 Ảnh chụp: HD 1280×720 (Sạch sọc, nét)</option>
+              <option value="xga">📐 Ảnh chụp: XGA 1024×768 (4:3 nhanh)</option>
+              <option value="vga">📐 Ảnh chụp: VGA 640×480 (Nhẹ, AI nhanh)</option>
+              <option value="uxga">📐 Ảnh chụp: UXGA 1600×1200 (2MP)</option>
+              <option value="qxga">📐 Ảnh chụp: QXGA 2048×1536 (3.15MP)</option>
+            </select>
             <button onclick="camSnapshot()">📷 Chụp ảnh siêu nét</button>
             <button id="btn-cam-focus" onclick="camFocus()">🎯 Lấy nét vật thể</button>
             <button id="btn-cam-glare" onclick="camToggleAntiGlare()">☀️ Chống chói: BẬT</button>
@@ -886,15 +894,34 @@
       loader.src = rawUrl;
     }
 
+    function getSelectedPhotoRes() {
+      const sel = document.getElementById('cam-photo-res');
+      return (sel && sel.value) ? sel.value : "hd";
+    }
+
+    async function onPhotoResChange() {
+      const resVal = getSelectedPhotoRes();
+      localStorage.setItem('garden_photo_res', resVal);
+      if (!camBaseUrl) return;
+      try {
+        const r = await fetch(`${camBaseUrl}/photores?res=${encodeURIComponent(resVal)}`, { method: "POST" });
+        const txt = await r.text();
+        setCamMsg(txt || `📐 Đã chọn độ phân giải chụp: ${resVal.toUpperCase()}`);
+      } catch (e) {
+        setCamMsg(`📐 Đã lưu độ phân giải chụp (${resVal.toUpperCase()}) — sẽ áp dụng ngay ở lần chụp tiếp theo.`);
+      }
+    }
+
     async function camSnapshot() {
       if (!camBaseUrl) { setCamMsg("Chưa có link Camera."); return; }
-      pauseLiveStreamForPhoto("📸 Đang chụp ảnh siêu nét...");
-      setCamMsg("⏹️ Đã dừng video trực tiếp — 📷 Đang chụp ảnh độ phân giải cao từ OV5640...");
+      const resVal = getSelectedPhotoRes();
+      pauseLiveStreamForPhoto(`📸 Đang chụp ${resVal.toUpperCase()}...`);
+      setCamMsg(`⏹️ Đã dừng video trực tiếp — 📷 Đang chụp ảnh ${resVal.toUpperCase()} từ OV5640...`);
       try {
-        const r = await fetch(`${camBaseUrl}/snapshot`, { method: "POST" });
+        const r = await fetch(`${camBaseUrl}/snapshot?res=${encodeURIComponent(resVal)}`, { method: "POST" });
         const txt = await r.text();
-        showHighResCapture("📸 Ảnh nét cao");
-        setCamMsg(r.ok ? "✅ Đã dừng video & chụp xong ảnh độ phân giải cao! Bấm 'Bật Video trực tiếp' để xem live lại." : txt);
+        showHighResCapture("📸 Ảnh nét");
+        setCamMsg(r.ok ? `${txt} (Bấm thẳng vào ảnh để phóng to 100%, hoặc bấm 'Bật Video trực tiếp' để xem live lại.)` : txt);
       } catch (e) {
         document.getElementById('cam-live-badge').textContent = "Lỗi chụp ảnh";
         setCamMsg("❌ Không kết nối được tới Camera.");
@@ -947,10 +974,11 @@
       if (!camBaseUrl) { setCamMsg("Chưa có link Camera để nhận diện."); return; }
       const btn = document.getElementById('btn-cam-ai');
       btn.disabled = true;
-      pauseLiveStreamForPhoto("🤖 Đang chụp siêu nét & phân tích...");
-      setCamMsg("⏹️ Đã dừng video — 🤖 Đang chụp ảnh độ phân giải cao và gửi Gemini AI nhận diện cây & sâu bệnh...");
+      const resVal = getSelectedPhotoRes();
+      pauseLiveStreamForPhoto(`🤖 Đang chụp ${resVal.toUpperCase()} & phân tích...`);
+      setCamMsg(`⏹️ Đã dừng video — 🤖 Đang chụp ảnh ${resVal.toUpperCase()} và gửi Gemini AI nhận diện cây & sâu bệnh...`);
       try {
-        const r = await fetch(`${camBaseUrl}/detect`, { method: "POST" });
+        const r = await fetch(`${camBaseUrl}/detect?res=${encodeURIComponent(resVal)}`, { method: "POST" });
         const txt = await r.text();
         showHighResCapture("🤖 Ảnh AI");
         await checkCamStatus();
@@ -1070,6 +1098,11 @@
 
     // Khởi tạo URL camera mặc định (ưu tiên link Render cố định vĩnh viễn, tự thay thế link trycloudflare cũ)
     (function initCameraWidget() {
+      const savedRes = localStorage.getItem('garden_photo_res');
+      const resSel = document.getElementById('cam-photo-res');
+      if (resSel && savedRes && [...resSel.options].some(o => o.value === savedRes)) {
+        resSel.value = savedRes;
+      }
       const saved = localStorage.getItem('garden_cam_url');
       const isOldTemp = saved && saved.includes("trycloudflare.com");
       const defaultUrl =
