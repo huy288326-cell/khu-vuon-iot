@@ -206,6 +206,8 @@
               <option value="off">🚫 Tắt hậu kỳ (Ảnh gốc cảm biến)</option>
             </select>
             <button onclick="camSnapshot()">📷 Chụp ảnh siêu nét</button>
+            <button id="btn-cam-gemini-enhance" style="color:#e9d5ff;border-color:#9333ea;background:rgba(147,51,234,0.18);" onclick="runGeminiImageEnhance()">🪄 Gemini AI Làm nét & Xóa sọc</button>
+            <button id="btn-cam-gemini-key" onclick="toggleGeminiKeyBar()">🔑 Key Gemini AI</button>
             <button id="btn-cam-compare" style="display:none;color:#fde68a;border-color:#d97706;" onclick="toggleRawCompare()">👁️ Xem ảnh gốc</button>
             <button id="btn-cam-dl" style="display:none;color:#93c5fd;border-color:#2563eb;" onclick="downloadCurrentPhoto()">💾 Tải ảnh nét</button>
             <button id="btn-cam-focus" onclick="camFocus()">🎯 Lấy nét vật thể</button>
@@ -215,7 +217,26 @@
             <button onclick="camFlip('h')">↔️ Lật ngang</button>
             <button id="btn-save-drive" style="display:none;color:#86efac;border-color:#16a34a;" onclick="uploadLastVideoToDrive()">☁️ Lưu Video lên Drive</button>
           </div>
-          <div class="cam-msg" id="cam-msg">Camera tích hợp hậu kỳ Pro khử sọc dọc, khử nhiễu hạt & màu, tự động lấy nét (OV5640 AF) và chống chói.</div>
+
+          <div id="gemini-key-bar" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#0f172a;border:1px solid #6b21a8;">
+            <div style="font-size:.78rem;color:#d8b4fe;margin-bottom:6px;font-weight:600;">
+              🪄 Cấu hình Google Gemini API Key (chỉ lưu cục bộ trên trình duyệt của bạn, dùng cho nút "Gemini AI Làm nét & Xóa sọc"):
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <input id="gemini-key-input" type="password" placeholder="Dán Gemini API Key (AIza... hoặc AQ....)" style="flex:1;min-width:190px;background:#1e293b;border:1px solid #475569;color:#f8fafc;padding:7px 10px;border-radius:8px;font-size:.82rem;">
+              <select id="gemini-img-model" onchange="saveGeminiModel()" style="background:#1e293b;border:1px solid #475569;color:#f8fafc;padding:7px 8px;border-radius:8px;font-size:.8rem;">
+                <option value="auto">🤖 Model: Tự động (2.5 → 3.1 → 3-pro)</option>
+                <option value="gemini-2.5-flash-image">gemini-2.5-flash-image (Nhanh)</option>
+                <option value="gemini-3.1-flash-image-preview">gemini-3.1-flash-image-preview</option>
+                <option value="gemini-3.1-flash-lite-image">gemini-3.1-flash-lite-image</option>
+                <option value="gemini-3-pro-image-preview">gemini-3-pro-image-preview (Siêu nét)</option>
+              </select>
+              <button onclick="saveGeminiKey()" style="background:#7e22ce;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-weight:600;font-size:.82rem;cursor:pointer;">💾 Lưu Key</button>
+              <button onclick="clearGeminiKey()" style="background:#334155;color:#cbd5e1;border:none;border-radius:8px;padding:7px 10px;font-size:.8rem;cursor:pointer;">🗑️ Xóa</button>
+            </div>
+          </div>
+
+          <div class="cam-msg" id="cam-msg">Camera tích hợp hậu kỳ Pro khử sọc dọc, khử nhiễu hạt & màu, Gemini AI làm nét/xóa sọc, lấy nét OV5640 AF và chống chói.</div>
         </div>
 
         <div>
@@ -1246,9 +1267,184 @@
       if (!url) return;
       const a = document.createElement('a');
       a.href = url;
-      const tag = showingRawPhoto ? "Goc" : "HauKyPro";
+      const tag = showingRawPhoto ? "Goc" : (lastPhotoPrefixLabel.includes("Gemini") ? "GeminiAI" : "HauKyPro");
       a.download = `KhuVuon_${tag}_${lastPhotoDim.w}x${lastPhotoDim.h}_${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.jpg`;
       a.click();
+    }
+
+    // ==================== GEMINI AI IMAGE RESTORATION (GỬI ẢNH LÊN GEMINI API LÀM NÉT & XÓA SỌC) ====================
+    function updateGeminiKeyButtonState() {
+      const btn = document.getElementById('btn-cam-gemini-key');
+      if (!btn) return;
+      const hasKey = !!(localStorage.getItem('garden_gemini_key') || "").trim();
+      btn.textContent = hasKey ? "🔑 Key AI ✓" : "🔑 Key Gemini AI";
+      btn.style.color = hasKey ? "#86efac" : "";
+      btn.style.borderColor = hasKey ? "#16a34a" : "";
+    }
+
+    function toggleGeminiKeyBar(forceOpen) {
+      const bar = document.getElementById('gemini-key-bar');
+      if (!bar) return;
+      const show = (forceOpen === true) ? true : (bar.style.display === "none");
+      bar.style.display = show ? "block" : "none";
+      if (show) {
+        const inp = document.getElementById('gemini-key-input');
+        if (inp) {
+          inp.value = localStorage.getItem('garden_gemini_key') || "";
+          inp.focus();
+        }
+      }
+    }
+
+    function saveGeminiKey() {
+      const inp = document.getElementById('gemini-key-input');
+      const key = (inp ? inp.value : "").trim();
+      if (!key) {
+        setCamMsg("⚠️ Vui lòng dán Gemini API Key trước khi bấm Lưu.");
+        return;
+      }
+      localStorage.setItem('garden_gemini_key', key);
+      saveGeminiModel();
+      updateGeminiKeyButtonState();
+      const bar = document.getElementById('gemini-key-bar');
+      if (bar) bar.style.display = "none";
+      setCamMsg("✅ Đã lưu Gemini API Key cục bộ trên trình duyệt! Bấm '🪄 Gemini AI Làm nét & Xóa sọc' để sử dụng.");
+    }
+
+    function clearGeminiKey() {
+      localStorage.removeItem('garden_gemini_key');
+      const inp = document.getElementById('gemini-key-input');
+      if (inp) inp.value = "";
+      updateGeminiKeyButtonState();
+      setCamMsg("🗑️ Đã xóa Gemini API Key khỏi trình duyệt.");
+    }
+
+    function saveGeminiModel() {
+      const sel = document.getElementById('gemini-img-model');
+      if (sel && sel.value) localStorage.setItem('garden_gemini_img_model', sel.value);
+    }
+
+    async function runGeminiImageEnhance() {
+      if (!camBaseUrl) { setCamMsg("Chưa có link Camera."); return; }
+      const apiKey = (localStorage.getItem('garden_gemini_key') || "").trim();
+      if (!apiKey) {
+        toggleGeminiKeyBar(true);
+        setCamMsg("🔑 Vui lòng dán Google Gemini API Key (có hỗ trợ xuất ảnh từ AI Studio) vào ô màu tím bên trên rồi bấm Lưu Key!");
+        return;
+      }
+
+      const btn = document.getElementById('btn-cam-gemini-enhance');
+      if (btn) btn.disabled = true;
+
+      try {
+        // Nếu đang xem video trực tiếp hoặc chưa có ảnh chụp tĩnh -> tự dừng video & chụp ảnh mới theo độ phân giải đã chọn
+        if (camStreaming || !lastPhotoRawDataUrl) {
+          const resVal = getSelectedPhotoRes();
+          pauseLiveStreamForPhoto(`📸 Đang chụp ${resVal.toUpperCase()} cho Gemini AI...`);
+          setCamMsg(`⏹️ Đã dừng video — 📷 Đang chụp ảnh ${resVal.toUpperCase()} từ OV5640 để gửi Gemini làm nét & xóa sọc...`);
+          const r = await fetch(`${camBaseUrl}/snapshot?res=${encodeURIComponent(resVal)}`, { method: "POST" });
+          if (!r.ok) throw new Error(await r.text());
+          const rawImg = await loadImageElement(`${camBaseUrl}/capture?t=${Date.now()}`);
+          const extracted = imageToRgbaBuffer(rawImg);
+          lastPhotoRawImage = rawImg;
+          lastPhotoRawDataUrl = extracted.rawDataUrl;
+          lastPhotoDim = { w: extracted.w, h: extracted.h };
+          displayCapturedPhoto(lastPhotoRawDataUrl, `📸 Đã chụp ${extracted.w}×${extracted.h} — Đang gửi Gemini...`, false);
+        }
+
+        const base64Jpeg = lastPhotoRawDataUrl.split(',')[1];
+        if (!base64Jpeg) throw new Error("Không tách được dữ liệu ảnh JPEG.");
+
+        const selModel = (document.getElementById('gemini-img-model')?.value) || "auto";
+        const modelsToTry = selModel === "auto"
+          ? ["gemini-2.5-flash-image", "gemini-3.1-flash-image-preview", "gemini-3.1-flash-lite-image", "gemini-3-pro-image-preview"]
+          : [selModel];
+
+        const restorePrompt =
+          "Restore and enhance this raw OV5640 camera photograph: " +
+          "1) Completely remove all vertical fixed-pattern sensor banding/stripes across the entire image. " +
+          "2) Eliminate ISO luminance grain, hot pixels, chroma color noise blotches, and JPEG compression artifacts. " +
+          "3) Naturally correct white balance, lift muddy dark shadows softly, prevent highlight glare, and restore crisp micro-sharpness on text, leaf veins, insects, and object edges. " +
+          "STRICT FIDELITY RULE: Keep 100% of every object, plant, leaf, position, geometry, and every letter/number faithful to the original photo. Do NOT add, remove, hallucinate, or alter any content.";
+
+        let enhancedDataUrl = "";
+        let usedModel = "";
+        let lastErrText = "";
+        const t0 = performance.now();
+
+        for (const model of modelsToTry) {
+          document.getElementById('cam-live-badge').textContent = `🪄 Gemini (${model}) đang làm nét & xóa sọc...`;
+          setCamMsg(`☁️ Đang tải ảnh ${lastPhotoDim.w}×${lastPhotoDim.h} lên ${model} để xóa sọc dọc, khử nhiễu và làm nét (5–20 giây)...`);
+
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const resp = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  { text: restorePrompt },
+                  { inline_data: { mime_type: "image/jpeg", data: base64Jpeg } }
+                ]
+              }],
+              generationConfig: {
+                responseModalities: ["IMAGE", "TEXT"]
+              }
+            })
+          });
+
+          if (!resp.ok) {
+            let errMsg = `HTTP ${resp.status}`;
+            try {
+              const ej = await resp.json();
+              if (ej?.error?.message) errMsg = `HTTP ${resp.status}: ${ej.error.message}`;
+            } catch (_) {}
+            lastErrText = `${model} → ${errMsg}`;
+            // Lỗi sai key (400/401/403) thì dừng ngay không thử model khác
+            if (resp.status === 400 || resp.status === 401 || resp.status === 403) break;
+            continue;
+          }
+
+          const data = await resp.json();
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const imgPart = parts.find(p => (p.inlineData && p.inlineData.data) || (p.inline_data && p.inline_data.data));
+          if (imgPart) {
+            const idat = imgPart.inlineData || imgPart.inline_data;
+            const mime = idat.mimeType || idat.mime_type || "image/png";
+            enhancedDataUrl = `data:${mime};base64,${idat.data}`;
+            usedModel = model;
+            break;
+          } else {
+            const txtPart = parts.find(p => p.text)?.text || "Model không trả về dữ liệu ảnh.";
+            lastErrText = `${model}: ${txtPart.slice(0, 180)}`;
+          }
+        }
+
+        if (!enhancedDataUrl) {
+          const quotaHint = lastErrText.includes("429")
+            ? " (Key hiện tại thuộc gói miễn phí có quota xuất ảnh = 0; hãy dùng API Key đã bật Billing trên Google AI Studio hoặc dùng chế độ ✨ Hậu kỳ Pro miễn phí.)"
+            : "";
+          throw new Error(lastErrText + quotaHint);
+        }
+
+        const outImg = await loadImageElement(enhancedDataUrl);
+        const sec = ((performance.now() - t0) / 1000).toFixed(1);
+        lastPhotoProDataUrl = enhancedDataUrl;
+        lastPhotoPrefixLabel = `🪄 Gemini AI (${usedModel})`;
+        lastPhotoDim = { w: outImg.naturalWidth || lastPhotoDim.w, h: outImg.naturalHeight || lastPhotoDim.h };
+        showingRawPhoto = false;
+        displayCapturedPhoto(
+          enhancedDataUrl,
+          `🪄 Gemini AI ${lastPhotoDim.w}×${lastPhotoDim.h} (${sec}s)`,
+          true
+        );
+        setCamMsg(`✅ Gemini (${usedModel}) đã xóa sọc dọc, khử nhiễu & làm nét xong trong ${sec}s! Bấm '👁️ Xem ảnh gốc' để so sánh hoặc '💾 Tải ảnh nét' để lưu.`);
+      } catch (e) {
+        document.getElementById('cam-live-badge').textContent = "Lỗi Gemini AI ảnh";
+        setCamMsg("❌ Không gọi được Gemini làm nét ảnh: " + (e.message || e));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     async function applyPostProcessingToLoadedImage(rawImg, prefixLabel, forcedMode) {
@@ -1566,6 +1762,12 @@
       if (postSel && savedPost && [...postSel.options].some(o => o.value === savedPost)) {
         postSel.value = savedPost;
       }
+      const savedModel = localStorage.getItem('garden_gemini_img_model');
+      const modelSel = document.getElementById('gemini-img-model');
+      if (modelSel && savedModel && [...modelSel.options].some(o => o.value === savedModel)) {
+        modelSel.value = savedModel;
+      }
+      updateGeminiKeyButtonState();
       const saved = localStorage.getItem('garden_cam_url');
       const isOldTemp = saved && saved.includes("trycloudflare.com");
       const defaultUrl =
