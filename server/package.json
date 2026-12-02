@@ -1,0 +1,15 @@
+{
+  "name": "khu-vuon-cam-relay",
+  "version": "1.0.0",
+  "description": "Permanent HTTPS/WSS Cloud Relay for ESP32-S3 OV5640 Smart Garden Camera",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
