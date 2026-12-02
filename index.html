@@ -199,7 +199,15 @@
               <option value="uxga">📐 Ảnh chụp: UXGA 1600×1200 (2MP)</option>
               <option value="qxga">📐 Ảnh chụp: QXGA 2048×1536 (3.15MP)</option>
             </select>
+            <select id="cam-post-mode" onchange="onPostModeChange()" title="Chế độ xử lý hậu kỳ & khử nhiễu ảnh chụp">
+              <option value="pro">✨ Hậu kỳ Pro: Khử sọc + Khử nhiễu</option>
+              <option value="deep">🌟 Hậu kỳ Pro: Khử nhiễu sâu (Phòng tối)</option>
+              <option value="hdr3">🔬 Ghép 3 khung HDR+ (Khử nhiễu vật lý)</option>
+              <option value="off">🚫 Tắt hậu kỳ (Ảnh gốc cảm biến)</option>
+            </select>
             <button onclick="camSnapshot()">📷 Chụp ảnh siêu nét</button>
+            <button id="btn-cam-compare" style="display:none;color:#fde68a;border-color:#d97706;" onclick="toggleRawCompare()">👁️ Xem ảnh gốc</button>
+            <button id="btn-cam-dl" style="display:none;color:#93c5fd;border-color:#2563eb;" onclick="downloadCurrentPhoto()">💾 Tải ảnh nét</button>
             <button id="btn-cam-focus" onclick="camFocus()">🎯 Lấy nét vật thể</button>
             <button id="btn-cam-glare" onclick="camToggleAntiGlare()">☀️ Chống chói: BẬT</button>
             <button id="btn-stream-mode" onclick="toggleStreamMode()">⚡ Chế độ: WebSocket</button>
@@ -207,7 +215,7 @@
             <button onclick="camFlip('h')">↔️ Lật ngang</button>
             <button id="btn-save-drive" style="display:none;color:#86efac;border-color:#16a34a;" onclick="uploadLastVideoToDrive()">☁️ Lưu Video lên Drive</button>
           </div>
-          <div class="cam-msg" id="cam-msg">Camera hỗ trợ tự động lấy nét (OV5640 AF) và tự động giảm sáng khi ngược nắng/quá chói.</div>
+          <div class="cam-msg" id="cam-msg">Camera tích hợp hậu kỳ Pro khử sọc dọc, khử nhiễu hạt & màu, tự động lấy nét (OV5640 AF) và chống chói.</div>
         </div>
 
         <div>
@@ -754,6 +762,13 @@
       const modeBtn = document.getElementById('btn-stream-mode');
       const badge = document.getElementById('cam-live-badge');
       const img = document.getElementById('cam-view');
+      img.onclick = null;
+      img.style.cursor = "default";
+      img.title = "";
+      const cmpBtn = document.getElementById('btn-cam-compare');
+      const dlBtn = document.getElementById('btn-cam-dl');
+      if (cmpBtn) cmpBtn.style.display = "none";
+      if (dlBtn) dlBtn.style.display = "none";
 
       btn.textContent = "⏹️ Dừng Video trực tiếp";
       btn.className = "ctrl-btn btn-off full";
@@ -832,83 +847,468 @@
       badge.className = "cam-badge";
     }
 
-    function applyCrispUnsharp(rawImg) {
-      try {
-        const w = rawImg.naturalWidth, h = rawImg.naturalHeight;
-        if (!w || !h || w > 2200) return null;
-        const c = document.createElement('canvas');
-        c.width = w; c.height = h;
-        const ctx = c.getContext('2d');
-        ctx.drawImage(rawImg, 0, 0);
-        const src = ctx.getImageData(0, 0, w, h);
-        const d = src.data;
-        const out = ctx.createImageData(w, h);
-        const o = out.data;
-        const amt = 0.75; // Tăng nét viền chữ & gân lá vừa phải, không tạo nhiễu hạt
-        for (let y = 1; y < h - 1; y++) {
-          for (let x = 1; x < w - 1; x++) {
-            const idx = (y * w + x) * 4;
-            for (let ch = 0; ch < 3; ch++) {
-              const cVal = d[idx + ch];
-              const blur = (
-                d[idx - 4 + ch] + d[idx + 4 + ch] +
-                d[idx - w * 4 + ch] + d[idx + w * 4 + ch]
-              ) * 0.25;
-              const sharp = cVal + (cVal - blur) * amt;
-              o[idx + ch] = sharp < 0 ? 0 : (sharp > 255 ? 255 : sharp);
+    // ==================== ENGINE HẬU KỲ PRO & KHỬ NHIỄU (WEB WORKER KHÔNG ĐƠ TRANG) ====================
+    // 6 tầng xử lý chuẩn nhiếp ảnh tính toán:
+    //   1) Ghép 3 khung HDR+ loại bỏ điểm ngoại lai (nếu bật chế độ HDR+)
+    //   2) Khử sọc dọc cố định CMOS OV5640 (Huber-weighted Column FPN De-banding)
+    //   3) Khử điểm nhiễu nóng 1px (Selective Impulse/Hot-Pixel Despeckle)
+    //   4) Khử nhiễu màu loang lổ trên YCbCr (2-pass Separable Chroma Denoise, 0 mờ chữ/lá)
+    //   5) Khử nhiễu hạt độ sáng giữ nét (Adaptive Shadow-Aware Bilateral Filter)
+    //   6) Cân bằng sáng/màu (Shadow Lift + S-Curve + Auto WB + Vibrance) + Làm nét có ngưỡng không kích nhiễu
+    let postProcWorker = null;
+    let postProcJobId = 0;
+    const postProcJobs = new Map();
+    let lastPhotoRawDataUrl = "";
+    let lastPhotoProDataUrl = "";
+    let lastPhotoRawImage = null;
+    let lastPhotoPrefixLabel = "📸 Ảnh nét";
+    let lastPhotoDim = { w: 0, h: 0 };
+    let showingRawPhoto = false;
+
+    function getPostProcWorker() {
+      if (postProcWorker) return postProcWorker;
+      const workerCode = `
+        self.onmessage = function(ev) {
+          const { id, w, h, mode, frames } = ev.data;
+          const t0 = performance.now();
+          const n = w * h;
+          const R = new Float32Array(n);
+          const G = new Float32Array(n);
+          const B = new Float32Array(n);
+
+          // TẦNG 1: Nạp ảnh đơn hoặc Ghép 3 khung HDR+ (loại trừ điểm lệch do rung tay, giảm nhiễu vật lý sqrt(3)x)
+          if (frames.length >= 3) {
+            const f0 = new Uint8ClampedArray(frames[0]);
+            const f1 = new Uint8ClampedArray(frames[1]);
+            const f2 = new Uint8ClampedArray(frames[2]);
+            for (let i = 0, j = 0; i < n; i++, j += 4) {
+              for (let c = 0; c < 3; c++) {
+                const a = f0[j + c], b = f1[j + c], d = f2[j + c];
+                // Tìm trung vị (median) của 3 khung
+                const med = (a <= b) ? (b <= d ? b : (a <= d ? d : a)) : (a <= d ? a : (b <= d ? d : b));
+                let sum = 0, cnt = 0;
+                if (Math.abs(a - med) <= 28) { sum += a; cnt++; }
+                if (Math.abs(b - med) <= 28) { sum += b; cnt++; }
+                if (Math.abs(d - med) <= 28) { sum += d; cnt++; }
+                const v = cnt > 0 ? (sum / cnt) : med;
+                if (c === 0) R[i] = v; else if (c === 1) G[i] = v; else B[i] = v;
+              }
             }
-            o[idx + 3] = 255;
+          } else {
+            const src = new Uint8ClampedArray(frames[0]);
+            for (let i = 0, j = 0; i < n; i++, j += 4) {
+              R[i] = src[j]; G[i] = src[j + 1]; B[i] = src[j + 2];
+            }
           }
-        }
-        // Giữ nguyên viền ngoài 1px
-        for (let x = 0; x < w; x++) {
-          for (const y of [0, h - 1]) {
-            const idx = (y * w + x) * 4;
-            o[idx] = d[idx]; o[idx+1] = d[idx+1]; o[idx+2] = d[idx+2]; o[idx+3] = 255;
+
+          // TẦNG 2: Khử sọc dọc phần cứng OV5640 (Huber-weighted Column FPN De-banding)
+          function destripe(ch, strength, maxBias) {
+            const colSum = new Float32Array(w);
+            const colW = new Float32Array(w);
+            const pref = new Float32Array(w + 1);
+            const rad = 6;
+            for (let y = 0; y < h; y++) {
+              const row = y * w;
+              let s = 0;
+              pref[0] = 0;
+              for (let x = 0; x < w; x++) { s += ch[row + x]; pref[x + 1] = s; }
+              for (let x = 0; x < w; x++) {
+                const x0 = x > rad ? x - rad : 0;
+                const x1 = x + rad < w - 1 ? x + rad : w - 1;
+                const d = ch[row + x] - (pref[x1 + 1] - pref[x0]) / (x1 - x0 + 1);
+                const wt = 1.0 / (1.0 + (d * d) / 144.0);
+                colSum[x] += d * wt;
+                colW[x] += wt;
+              }
+            }
+            const bias = new Float32Array(w);
+            for (let x = 0; x < w; x++) {
+              let b = colW[x] > 10 ? (colSum[x] / colW[x]) * strength : 0;
+              if (b > maxBias) b = maxBias; else if (b < -maxBias) b = -maxBias;
+              bias[x] = b;
+            }
+            const sRad = 12;
+            const hpBias = new Float32Array(w);
+            for (let x = 0; x < w; x++) {
+              const x0 = x > sRad ? x - sRad : 0;
+              const x1 = x + sRad < w - 1 ? x + sRad : w - 1;
+              let sum = 0;
+              for (let k = x0; k <= x1; k++) sum += bias[k];
+              hpBias[x] = bias[x] - sum / (x1 - x0 + 1);
+            }
+            for (let y = 0; y < h; y++) {
+              const row = y * w;
+              for (let x = 0; x < w; x++) {
+                const v = ch[row + x] - hpBias[x];
+                ch[row + x] = v < 0 ? 0 : (v > 255 ? 255 : v);
+              }
+            }
           }
-        }
-        for (let y = 0; y < h; y++) {
-          for (const x of [0, w - 1]) {
-            const idx = (y * w + x) * 4;
-            o[idx] = d[idx]; o[idx+1] = d[idx+1]; o[idx+2] = d[idx+2]; o[idx+3] = 255;
+
+          const dsStr = (mode === 'deep') ? 1.0 : 0.94;
+          destripe(R, dsStr, 14.0);
+          destripe(G, dsStr, 14.0);
+          destripe(B, dsStr, 14.0);
+
+          // TẦNG 3: Tách YCbCr + Khử điểm nhiễu nóng 1px (Selective Impulse Guard)
+          const Y = new Float32Array(n);
+          const Cb = new Float32Array(n);
+          const Cr = new Float32Array(n);
+          for (let i = 0; i < n; i++) {
+            const r = R[i], g = G[i], b = B[i];
+            Y[i]  = 0.299 * r + 0.587 * g + 0.114 * b;
+            Cb[i] = -0.168736 * r - 0.331264 * g + 0.5 * b + 128.0;
+            Cr[i] = 0.5 * r - 0.418688 * g - 0.081312 * b + 128.0;
           }
+
+          // Chỉ thay điểm ảnh đơn lẻ vượt trội hoàn toàn cả 8 láng giềng (hạt nhiễu trắng/đen cô lập), không làm mờ dây/chữ!
+          const Yclean = new Float32Array(Y);
+          const impThr = (mode === 'deep') ? 11.0 : 14.0;
+          for (let y = 1; y < h - 1; y++) {
+            const r0 = (y - 1) * w, r1 = y * w, r2 = (y + 1) * w;
+            for (let x = 1; x < w - 1; x++) {
+              const c = Y[r1 + x];
+              const n0 = Y[r0 + x - 1], n1 = Y[r0 + x], n2 = Y[r0 + x + 1];
+              const n3 = Y[r1 + x - 1],                 n4 = Y[r1 + x + 1];
+              const n5 = Y[r2 + x - 1], n6 = Y[r2 + x], n7 = Y[r2 + x + 1];
+              let mx = n0, mn = n0;
+              if (n1 > mx) mx = n1; if (n1 < mn) mn = n1;
+              if (n2 > mx) mx = n2; if (n2 < mn) mn = n2;
+              if (n3 > mx) mx = n3; if (n3 < mn) mn = n3;
+              if (n4 > mx) mx = n4; if (n4 < mn) mn = n4;
+              if (n5 > mx) mx = n5; if (n5 < mn) mn = n5;
+              if (n6 > mx) mx = n6; if (n6 < mn) mn = n6;
+              if (n7 > mx) mx = n7; if (n7 < mn) mn = n7;
+              if (c > mx + impThr || c < mn - impThr) {
+                Yclean[r1 + x] = (n0 + n1 + n2 + n3 + n4 + n5 + n6 + n7) * 0.125;
+              }
+            }
+          }
+
+          // TẦNG 4: Khử nhiễu màu loang lổ trên Cb/Cr (2 lượt Separable Box Blur)
+          function boxBlurSep(src, tmp, dst, rad) {
+            const inv = 1.0 / (2 * rad + 1);
+            for (let y = 0; y < h; y++) {
+              const row = y * w;
+              let acc = src[row] * (rad + 1);
+              for (let k = 1; k <= rad; k++) acc += src[row + (k < w ? k : w - 1)];
+              for (let x = 0; x < w; x++) {
+                tmp[row + x] = acc * inv;
+                const xA = x + rad + 1 < w ? x + rad + 1 : w - 1;
+                const xS = x - rad > 0 ? x - rad : 0;
+                acc += src[row + xA] - src[row + xS];
+              }
+            }
+            for (let x = 0; x < w; x++) {
+              let acc = tmp[x] * (rad + 1);
+              for (let k = 1; k <= rad; k++) acc += tmp[(k < h ? k : h - 1) * w + x];
+              for (let y = 0; y < h; y++) {
+                dst[y * w + x] = acc * inv;
+                const yA = y + rad + 1 < h ? y + rad + 1 : h - 1;
+                const yS = y - rad > 0 ? y - rad : 0;
+                acc += tmp[yA * w + x] - tmp[yS * w + x];
+              }
+            }
+          }
+
+          const tmpBuf = new Float32Array(n);
+          const cRad = (mode === 'deep') ? 4 : 3;
+          boxBlurSep(Cb, tmpBuf, Cb, cRad);
+          boxBlurSep(Cb, tmpBuf, Cb, cRad);
+          boxBlurSep(Cr, tmpBuf, Cr, cRad);
+          boxBlurSep(Cr, tmpBuf, Cr, cRad);
+
+          // TẦNG 5: Lọc song phương thích ứng độ sáng (Adaptive Shadow-Aware Bilateral Filter)
+          function bilateral(srcY, dstY, sDark, sMid, sBright, rad) {
+            const lD = new Float32Array(256), lM = new Float32Array(256), lB = new Float32Array(256);
+            const iD = 1.0 / (2 * sDark * sDark), iM = 1.0 / (2 * sMid * sMid), iB = 1.0 / (2 * sBright * sBright);
+            for (let i = 0; i < 256; i++) {
+              const i2 = i * i;
+              lD[i] = Math.exp(-i2 * iD);
+              lM[i] = Math.exp(-i2 * iM);
+              lB[i] = Math.exp(-i2 * iB);
+            }
+            const spLen = 2 * rad + 1;
+            const spW = new Float32Array(spLen * spLen);
+            const iSp = 1.0 / (2 * (rad * 0.85) * (rad * 0.85));
+            for (let dy = -rad; dy <= rad; dy++) {
+              for (let dx = -rad; dx <= rad; dx++) {
+                spW[(dy + rad) * spLen + (dx + rad)] = Math.exp(-(dx * dx + dy * dy) * iSp);
+              }
+            }
+            for (let y = 0; y < h; y++) {
+              const row = y * w;
+              for (let x = 0; x < w; x++) {
+                const c = srcY[row + x];
+                const lut = c < 85 ? lD : (c < 165 ? lM : lB);
+                let num = 0, den = 0, wi = 0;
+                for (let dy = -rad; dy <= rad; dy++) {
+                  let ny = y + dy; if (ny < 0) ny = 0; else if (ny >= h) ny = h - 1;
+                  const nrow = ny * w;
+                  for (let dx = -rad; dx <= rad; dx++) {
+                    let nx = x + dx; if (nx < 0) nx = 0; else if (nx >= w) nx = w - 1;
+                    const nv = srcY[nrow + nx];
+                    let diff = nv - c; if (diff < 0) diff = -diff;
+                    const wt = spW[wi++] * lut[diff > 255 ? 255 : (diff | 0)];
+                    num += nv * wt;
+                    den += wt;
+                  }
+                }
+                dstY[row + x] = num / den;
+              }
+            }
+          }
+
+          let Ydn = new Float32Array(n);
+          if (mode === 'deep') {
+            bilateral(Yclean, Ydn, 26, 18, 12, 2);
+            const Ydn2 = new Float32Array(n);
+            bilateral(Ydn, Ydn2, 22, 14, 9, 2);
+            Ydn = Ydn2;
+          } else if (mode === 'hdr3') {
+            // Đã ghép 3 khung sạch nhiễu vật lý -> lọc nhẹ hơn để giữ độ chi tiết tối đa!
+            bilateral(Yclean, Ydn, 16, 11, 8, 2);
+          } else {
+            bilateral(Yclean, Ydn, 22, 15, 10, 2);
+          }
+
+          // TẦNG 6: Hậu kỳ ánh sáng (Shadow Lift + S-Curve) & Làm nét chọn lọc có ngưỡng
+          const toneLut = new Float32Array(256);
+          for (let i = 0; i < 256; i++) {
+            const t = i / 255.0;
+            const lifted = Math.pow(t, 0.92);
+            const sc = lifted - 0.045 * Math.sin(2.0 * Math.PI * lifted);
+            const v = sc * 255.0;
+            toneLut[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
+          }
+          const Ytone = new Float32Array(n);
+          for (let i = 0; i < n; i++) {
+            const yi = Ydn[i];
+            const idx = yi < 0 ? 0 : (yi > 255 ? 255 : (yi | 0));
+            const frac = yi - idx;
+            Ytone[i] = idx < 255 ? (toneLut[idx] * (1 - frac) + toneLut[idx + 1] * frac) : toneLut[255];
+          }
+
+          const Yfinal = new Float32Array(n);
+          const sharpAmt = (mode === 'deep') ? 1.05 : (mode === 'hdr3' ? 0.95 : 0.90);
+          for (let y = 0; y < h; y++) {
+            const row = y * w;
+            const ym1 = (y > 0 ? y - 1 : 0) * w;
+            const yp1 = (y < h - 1 ? y + 1 : h - 1) * w;
+            for (let x = 0; x < w; x++) {
+              const xm1 = x > 0 ? x - 1 : 0;
+              const xp1 = x < w - 1 ? x + 1 : w - 1;
+              const c = Ytone[row + x];
+              const blur = (Ytone[ym1 + x] + Ytone[yp1 + x] + Ytone[row + xm1] + Ytone[row + xp1] + c * 2.0) * (1.0 / 6.0);
+              const det = c - blur;
+              const adet = det < 0 ? -det : det;
+              let mask = (adet - 2.6) * 0.25;
+              if (mask < 0) mask = 0; else if (mask > 1) mask = 1;
+              let boost = det * sharpAmt * mask;
+              if (boost > 24) boost = 24; else if (boost < -24) boost = -24;
+              const v = c + boost;
+              Yfinal[row + x] = v < 0 ? 0 : (v > 255 ? 255 : v);
+            }
+          }
+
+          // YCbCr -> RGB + Auto White Balance dịu (45%) + Vibrance +10%
+          const vib = 1.10;
+          let sumR = 0, sumG = 0, sumB = 0;
+          for (let i = 0; i < n; i++) {
+            const yv = Yfinal[i];
+            const cb = (Cb[i] - 128.0) * vib;
+            const cr = (Cr[i] - 128.0) * vib;
+            let r = yv + 1.402 * cr;
+            let g = yv - 0.344136 * cb - 0.714136 * cr;
+            let b = yv + 1.772 * cb;
+            R[i] = r < 0 ? 0 : (r > 255 ? 255 : r);
+            G[i] = g < 0 ? 0 : (g > 255 ? 255 : g);
+            B[i] = b < 0 ? 0 : (b > 255 ? 255 : b);
+            sumR += R[i]; sumG += G[i]; sumB += B[i];
+          }
+          const mr = sumR / n, mg = sumG / n, mb = sumB / n;
+          const avg = (mr + mg + mb) / 3.0;
+          const clampGain = (g) => {
+            const d = (g - 1.0) * 0.45;
+            return 1.0 + (d > 0.14 ? 0.14 : (d < -0.14 ? -0.14 : d));
+          };
+          const gr = clampGain(avg / Math.max(mr, 1));
+          const gg = clampGain(avg / Math.max(mg, 1));
+          const gb = clampGain(avg / Math.max(mb, 1));
+
+          const out = new Uint8ClampedArray(n * 4);
+          for (let i = 0, j = 0; i < n; i++, j += 4) {
+            out[j]     = R[i] * gr;
+            out[j + 1] = G[i] * gg;
+            out[j + 2] = B[i] * gb;
+            out[j + 3] = 255;
+          }
+          self.postMessage({ id, rgba: out.buffer, ms: Math.round(performance.now() - t0) }, [out.buffer]);
+        };
+      `;
+      const blob = new Blob([workerCode], { type: 'application/javascript' });
+      postProcWorker = new Worker(URL.createObjectURL(blob));
+      postProcWorker.onmessage = (ev) => {
+        const job = postProcJobs.get(ev.data.id);
+        if (job) {
+          postProcJobs.delete(ev.data.id);
+          job.resolve(ev.data);
         }
-        ctx.putImageData(out, 0, 0);
-        return c.toDataURL('image/jpeg', 0.94);
+      };
+      return postProcWorker;
+    }
+
+    function runPostProcWorker(w, h, mode, frameBuffers) {
+      return new Promise((resolve, reject) => {
+        try {
+          const worker = getPostProcWorker();
+          const id = ++postProcJobId;
+          postProcJobs.set(id, { resolve, reject });
+          worker.postMessage({ id, w, h, mode, frames: frameBuffers }, frameBuffers);
+        } catch (e) {
+          reject(e);
+        }
+      });
+    }
+
+    function getSelectedPostMode() {
+      const sel = document.getElementById('cam-post-mode');
+      return (sel && sel.value) ? sel.value : "pro";
+    }
+
+    function loadImageElement(url) {
+      return new Promise((resolve, reject) => {
+        const im = new Image();
+        im.crossOrigin = "anonymous";
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error("Không tải được ảnh từ camera"));
+        im.src = url;
+      });
+    }
+
+    function imageToRgbaBuffer(imgEl) {
+      const w = imgEl.naturalWidth, h = imgEl.naturalHeight;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(imgEl, 0, 0);
+      const idata = ctx.getImageData(0, 0, w, h);
+      return { w, h, buffer: idata.data.buffer, rawDataUrl: c.toDataURL('image/jpeg', 0.95) };
+    }
+
+    function rgbaBufferToDataUrl(rgbaBuf, w, h) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      const idata = new ImageData(new Uint8ClampedArray(rgbaBuf), w, h);
+      ctx.putImageData(idata, 0, 0);
+      return c.toDataURL('image/jpeg', 0.94);
+    }
+
+    function displayCapturedPhoto(dataUrl, badgeText, canCompare) {
+      const img = document.getElementById('cam-view');
+      const badge = document.getElementById('cam-live-badge');
+      const cmpBtn = document.getElementById('btn-cam-compare');
+      const dlBtn = document.getElementById('btn-cam-dl');
+      img.onload = null;
+      img.src = dataUrl;
+      img.style.cursor = "zoom-in";
+      img.title = "Bấm để mở ảnh phóng to 100%";
+      img.onclick = () => {
+        const win = window.open("", "_blank");
+        if (win) {
+          win.document.write(`<title>Ảnh ${lastPhotoDim.w}x${lastPhotoDim.h}</title><body style="margin:0;background:#000;display:flex;justify-content:center;align-items:center;min-height:100vh;"><img src="${dataUrl}" style="max-width:100%;height:auto;"></body>`);
+        }
+      };
+      if (badgeText) {
+        badge.textContent = badgeText;
+        badge.className = "cam-badge";
+      }
+      if (cmpBtn) {
+        cmpBtn.style.display = canCompare ? "inline-block" : "none";
+        cmpBtn.textContent = showingRawPhoto ? "✨ Xem ảnh hậu kỳ" : "👁️ Xem ảnh gốc";
+      }
+      if (dlBtn) dlBtn.style.display = "inline-block";
+    }
+
+    function toggleRawCompare() {
+      if (!lastPhotoRawDataUrl || !lastPhotoProDataUrl) return;
+      showingRawPhoto = !showingRawPhoto;
+      const url = showingRawPhoto ? lastPhotoRawDataUrl : lastPhotoProDataUrl;
+      const lbl = showingRawPhoto
+        ? `📷 Ảnh gốc OV5640 ${lastPhotoDim.w}×${lastPhotoDim.h}`
+        : `✨ Đã hậu kỳ & khử nhiễu ${lastPhotoDim.w}×${lastPhotoDim.h}`;
+      displayCapturedPhoto(url, lbl, true);
+    }
+
+    function downloadCurrentPhoto() {
+      const url = (showingRawPhoto ? lastPhotoRawDataUrl : (lastPhotoProDataUrl || lastPhotoRawDataUrl));
+      if (!url) return;
+      const a = document.createElement('a');
+      a.href = url;
+      const tag = showingRawPhoto ? "Goc" : "HauKyPro";
+      a.download = `KhuVuon_${tag}_${lastPhotoDim.w}x${lastPhotoDim.h}_${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.jpg`;
+      a.click();
+    }
+
+    async function applyPostProcessingToLoadedImage(rawImg, prefixLabel, forcedMode) {
+      const mode = forcedMode || getSelectedPostMode();
+      const effectiveMode = (mode === "hdr3") ? "pro" : mode;
+      const { w, h, buffer, rawDataUrl } = imageToRgbaBuffer(rawImg);
+      lastPhotoRawImage = rawImg;
+      lastPhotoRawDataUrl = rawDataUrl;
+      lastPhotoPrefixLabel = prefixLabel;
+      lastPhotoDim = { w, h };
+
+      if (effectiveMode === "off") {
+        lastPhotoProDataUrl = "";
+        showingRawPhoto = true;
+        displayCapturedPhoto(rawDataUrl, `${prefixLabel} (Gốc) ${w}×${h}`, false);
+        return;
+      }
+
+      // Hiện tạm ảnh gốc trong lúc Web Worker xử lý khử nhiễu (< 1 giây)
+      const badge = document.getElementById('cam-live-badge');
+      badge.textContent = `✨ Đang khử nhiễu & hậu kỳ ${w}×${h}...`;
+      try {
+        const res = await runPostProcWorker(w, h, effectiveMode, [buffer]);
+        if (camStreaming) return;
+        const proUrl = rgbaBufferToDataUrl(res.rgba, w, h);
+        lastPhotoProDataUrl = proUrl;
+        showingRawPhoto = false;
+        const modeTag = effectiveMode === "deep" ? "🌟 Khử nhiễu sâu" : "✨ Hậu kỳ Pro";
+        displayCapturedPhoto(proUrl, `${modeTag} ${w}×${h} (${res.ms}ms)`, true);
       } catch (e) {
-        return null;
+        if (!camStreaming) displayCapturedPhoto(rawDataUrl, `${prefixLabel} ${w}×${h}`, false);
       }
     }
 
-    function showHighResCapture(prefixLabel) {
+    async function showHighResCapture(prefixLabel) {
       const img = document.getElementById('cam-view');
-      const badge = document.getElementById('cam-live-badge');
       const rawUrl = `${camBaseUrl}/capture?t=${Date.now()}`;
-      const loader = new Image();
-      loader.crossOrigin = "anonymous";
-      loader.onload = () => {
+      try {
+        const loader = await loadImageElement(rawUrl);
         if (camStreaming) return;
-        const w = loader.naturalWidth, h = loader.naturalHeight;
-        const sharpDataUrl = applyCrispUnsharp(loader);
-        img.onload = null;
-        img.src = sharpDataUrl || rawUrl;
-        img.style.cursor = "zoom-in";
-        img.title = "Bấm để mở ảnh gốc phóng to 100%";
-        img.onclick = () => {
-          const win = window.open("", "_blank");
-          if (win) {
-            win.document.write(`<title>Ảnh gốc ${w}x${h}</title><body style="margin:0;background:#000;display:flex;justify-content:center;align-items:center;min-height:100vh;"><img src="${sharpDataUrl || rawUrl}" style="max-width:100%;height:auto;"></body>`);
-          }
-        };
-        if (w) {
-          badge.textContent = `${prefixLabel} ${w}×${h}`;
-          badge.className = "cam-badge";
-        }
-      };
-      loader.onerror = () => {
+        await applyPostProcessingToLoadedImage(loader, prefixLabel);
+      } catch (e) {
         if (!camStreaming) img.src = rawUrl;
+      }
+    }
+
+    async function onPostModeChange() {
+      const mode = getSelectedPostMode();
+      localStorage.setItem('garden_post_mode', mode);
+      const labels = {
+        pro: "✨ Hậu kỳ Pro (Khử sọc dọc + Khử nhiễu hạt/màu + Cân bằng sáng + Làm nét thông minh)",
+        deep: "🌟 Khử nhiễu sâu (2 lớp Bilateral + Khử sọc dọc + Xóa hạt sáng phòng tối)",
+        hdr3: "🔬 Ghép 3 khung HDR+ (Chụp 3 ảnh liên tiếp khử nhiễu vật lý OV5640 khi bấm Chụp ảnh)",
+        off: "🚫 Tắt hậu kỳ (Hiển thị ảnh gốc trực tiếp từ cảm biến OV5640)"
       };
-      loader.src = rawUrl;
+      setCamMsg(`Đã chọn chế độ: ${labels[mode] || mode}`);
+      // Nếu đang xem ảnh chụp tĩnh và chọn pro / deep / off -> xử lý lại ngay không cần chụp lại!
+      if (!camStreaming && lastPhotoRawImage && mode !== "hdr3") {
+        await applyPostProcessingToLoadedImage(lastPhotoRawImage, lastPhotoPrefixLabel, mode);
+      }
     }
 
     function getSelectedPhotoRes() {
@@ -932,13 +1332,54 @@
     async function camSnapshot() {
       if (!camBaseUrl) { setCamMsg("Chưa có link Camera."); return; }
       const resVal = getSelectedPhotoRes();
+      const postMode = getSelectedPostMode();
       pauseLiveStreamForPhoto(`📸 Đang chụp ${resVal.toUpperCase()}...`);
+
+      if (postMode === "hdr3") {
+        setCamMsg(`⏹️ Đã dừng video — 🔬 Chế độ Ghép 3 khung HDR+: đang chụp 3 khung ${resVal.toUpperCase()} từ OV5640 (giữ yên camera)...`);
+        try {
+          const buffers = [];
+          let firstImg = null, firstRawUrl = "", fw = 0, fh = 0;
+          for (let i = 1; i <= 3; i++) {
+            document.getElementById('cam-live-badge').textContent = `🔬 Đang chụp khung ${i}/3 (${resVal.toUpperCase()})...`;
+            const r = await fetch(`${camBaseUrl}/snapshot?res=${encodeURIComponent(resVal)}`, { method: "POST" });
+            if (!r.ok) throw new Error(await r.text());
+            const im = await loadImageElement(`${camBaseUrl}/capture?t=${Date.now()}_${i}`);
+            const extracted = imageToRgbaBuffer(im);
+            if (i === 1) {
+              firstImg = im;
+              firstRawUrl = extracted.rawDataUrl;
+              fw = extracted.w; fh = extracted.h;
+              buffers.push(extracted.buffer);
+            } else if (extracted.w === fw && extracted.h === fh) {
+              buffers.push(extracted.buffer);
+            }
+          }
+          if (camStreaming) return;
+          document.getElementById('cam-live-badge').textContent = `🔬 Đang ghép ${buffers.length} khung HDR+ & khử nhiễu...`;
+          const res = await runPostProcWorker(fw, fh, "hdr3", buffers);
+          if (camStreaming) return;
+          lastPhotoRawImage = firstImg;
+          lastPhotoRawDataUrl = firstRawUrl;
+          lastPhotoProDataUrl = rgbaBufferToDataUrl(res.rgba, fw, fh);
+          lastPhotoPrefixLabel = "🔬 HDR+ 3 khung";
+          lastPhotoDim = { w: fw, h: fh };
+          showingRawPhoto = false;
+          displayCapturedPhoto(lastPhotoProDataUrl, `🔬 HDR+ ${buffers.length} khung ${fw}×${fh} (${res.ms}ms)`, true);
+          setCamMsg(`✅ Đã ghép ${buffers.length} khung HDR+ ${fw}×${fh} và khử nhiễu vật lý xong! (Bấm '👁️ Xem ảnh gốc' để so sánh trực tiếp.)`);
+        } catch (e) {
+          document.getElementById('cam-live-badge').textContent = "Lỗi chụp HDR+";
+          setCamMsg("❌ Lỗi chụp ghép 3 khung HDR+: " + (e.message || e));
+        }
+        return;
+      }
+
       setCamMsg(`⏹️ Đã dừng video trực tiếp — 📷 Đang chụp ảnh ${resVal.toUpperCase()} từ OV5640...`);
       try {
         const r = await fetch(`${camBaseUrl}/snapshot?res=${encodeURIComponent(resVal)}`, { method: "POST" });
         const txt = await r.text();
-        showHighResCapture("📸 Ảnh nét");
-        setCamMsg(r.ok ? `${txt} (Bấm thẳng vào ảnh để phóng to 100%, hoặc bấm 'Bật Video trực tiếp' để xem live lại.)` : txt);
+        await showHighResCapture("📸 Ảnh nét");
+        setCamMsg(r.ok ? `${txt} Đã chạy hậu kỳ khử nhiễu (bấm '👁️ Xem ảnh gốc' để so sánh, bấm vào ảnh để phóng to 100%).` : txt);
       } catch (e) {
         document.getElementById('cam-live-badge').textContent = "Lỗi chụp ảnh";
         setCamMsg("❌ Không kết nối được tới Camera.");
@@ -1119,6 +1560,11 @@
       const resSel = document.getElementById('cam-photo-res');
       if (resSel && savedRes && [...resSel.options].some(o => o.value === savedRes)) {
         resSel.value = savedRes;
+      }
+      const savedPost = localStorage.getItem('garden_post_mode');
+      const postSel = document.getElementById('cam-post-mode');
+      if (postSel && savedPost && [...postSel.options].some(o => o.value === savedPost)) {
+        postSel.value = savedPost;
       }
       const saved = localStorage.getItem('garden_cam_url');
       const isOldTemp = saved && saved.includes("trycloudflare.com");
