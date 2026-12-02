@@ -200,14 +200,13 @@
               <option value="qxga">📐 Ảnh chụp: QXGA 2048×1536 (3.15MP)</option>
             </select>
             <select id="cam-post-mode" onchange="onPostModeChange()" title="Chế độ xử lý hậu kỳ & khử nhiễu ảnh chụp">
+              <option value="ultra">👑 Hậu kỳ Ultra (AI Làm nét & Xóa sọc)</option>
               <option value="pro">✨ Hậu kỳ Pro: Khử sọc + Khử nhiễu</option>
               <option value="deep">🌟 Hậu kỳ Pro: Khử nhiễu sâu (Phòng tối)</option>
               <option value="hdr3">🔬 Ghép 3 khung HDR+ (Khử nhiễu vật lý)</option>
               <option value="off">🚫 Tắt hậu kỳ (Ảnh gốc cảm biến)</option>
             </select>
             <button onclick="camSnapshot()">📷 Chụp ảnh siêu nét</button>
-            <button id="btn-cam-gemini-enhance" style="color:#e9d5ff;border-color:#9333ea;background:rgba(147,51,234,0.18);" onclick="runGeminiImageEnhance()">🪄 Gemini AI Làm nét & Xóa sọc</button>
-            <button id="btn-cam-gemini-key" onclick="toggleGeminiKeyBar()">🔑 Key Gemini AI</button>
             <button id="btn-cam-compare" style="display:none;color:#fde68a;border-color:#d97706;" onclick="toggleRawCompare()">👁️ Xem ảnh gốc</button>
             <button id="btn-cam-dl" style="display:none;color:#93c5fd;border-color:#2563eb;" onclick="downloadCurrentPhoto()">💾 Tải ảnh nét</button>
             <button id="btn-cam-focus" onclick="camFocus()">🎯 Lấy nét vật thể</button>
@@ -218,25 +217,7 @@
             <button id="btn-save-drive" style="display:none;color:#86efac;border-color:#16a34a;" onclick="uploadLastVideoToDrive()">☁️ Lưu Video lên Drive</button>
           </div>
 
-          <div id="gemini-key-bar" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#0f172a;border:1px solid #6b21a8;">
-            <div style="font-size:.78rem;color:#d8b4fe;margin-bottom:6px;font-weight:600;">
-              🪄 Cấu hình Google Gemini API Key (chỉ lưu cục bộ trên trình duyệt của bạn, dùng cho nút "Gemini AI Làm nét & Xóa sọc"):
-            </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <input id="gemini-key-input" type="password" placeholder="Dán Gemini API Key (AIza... hoặc AQ....)" style="flex:1;min-width:190px;background:#1e293b;border:1px solid #475569;color:#f8fafc;padding:7px 10px;border-radius:8px;font-size:.82rem;">
-              <select id="gemini-img-model" onchange="saveGeminiModel()" style="background:#1e293b;border:1px solid #475569;color:#f8fafc;padding:7px 8px;border-radius:8px;font-size:.8rem;">
-                <option value="auto">🤖 Model: Tự động (2.5 → 3.1 → 3-pro)</option>
-                <option value="gemini-2.5-flash-image">gemini-2.5-flash-image (Nhanh)</option>
-                <option value="gemini-3.1-flash-image-preview">gemini-3.1-flash-image-preview</option>
-                <option value="gemini-3.1-flash-lite-image">gemini-3.1-flash-lite-image</option>
-                <option value="gemini-3-pro-image-preview">gemini-3-pro-image-preview (Siêu nét)</option>
-              </select>
-              <button onclick="saveGeminiKey()" style="background:#7e22ce;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-weight:600;font-size:.82rem;cursor:pointer;">💾 Lưu Key</button>
-              <button onclick="clearGeminiKey()" style="background:#334155;color:#cbd5e1;border:none;border-radius:8px;padding:7px 10px;font-size:.8rem;cursor:pointer;">🗑️ Xóa</button>
-            </div>
-          </div>
-
-          <div class="cam-msg" id="cam-msg">Camera tích hợp hậu kỳ Pro khử sọc dọc, khử nhiễu hạt & màu, Gemini AI làm nét/xóa sọc, lấy nét OV5640 AF và chống chói.</div>
+          <div class="cam-msg" id="cam-msg">Camera tích hợp Hậu kỳ Ultra (AI Gemini làm nét & xóa sọc), Khử nhiễu Pro, Ghép 3 khung HDR+, lấy nét OV5640 AF và chống chói.</div>
         </div>
 
         <div>
@@ -890,12 +871,19 @@
       if (postProcWorker) return postProcWorker;
       const workerCode = `
         self.onmessage = function(ev) {
-          const { id, w, h, mode, frames } = ev.data;
+          const { id, w, h, mode, frames, aiParams } = ev.data;
           const t0 = performance.now();
           const n = w * h;
           const R = new Float32Array(n);
           const G = new Float32Array(n);
           const B = new Float32Array(n);
+          const isUltra = (mode === 'ultra');
+          const ap = aiParams || {};
+          const stripeLvl = Number.isFinite(ap.stripe_level) ? ap.stripe_level : (isUltra ? 9 : 7);
+          const noiseLvl  = Number.isFinite(ap.noise_level)  ? ap.noise_level  : (isUltra ? 8 : 6);
+          const blurLvl   = Number.isFinite(ap.blur_level)   ? ap.blur_level   : (isUltra ? 7 : 5);
+          const expBias   = Number.isFinite(ap.exposure_bias)? ap.exposure_bias: (isUltra ? 0.06 : 0.0);
+          const wbShift   = ap.wb_shift || 'neutral';
 
           // TẦNG 1: Nạp ảnh đơn hoặc Ghép 3 khung HDR+ (loại trừ điểm lệch do rung tay, giảm nhiễu vật lý sqrt(3)x)
           if (frames.length >= 3) {
@@ -922,12 +910,11 @@
             }
           }
 
-          // TẦNG 2: Khử sọc dọc phần cứng OV5640 (Huber-weighted Column FPN De-banding)
-          function destripe(ch, strength, maxBias) {
+          // TẦNG 2: Khử sọc dọc phần cứng OV5640 (Huber-weighted Column FPN De-banding; Ultra chạy 2 dải mịn + rộng)
+          function destripe(ch, strength, maxBias, rad, sRad) {
             const colSum = new Float32Array(w);
             const colW = new Float32Array(w);
             const pref = new Float32Array(w + 1);
-            const rad = 6;
             for (let y = 0; y < h; y++) {
               const row = y * w;
               let s = 0;
@@ -948,7 +935,6 @@
               if (b > maxBias) b = maxBias; else if (b < -maxBias) b = -maxBias;
               bias[x] = b;
             }
-            const sRad = 12;
             const hpBias = new Float32Array(w);
             for (let x = 0; x < w; x++) {
               const x0 = x > sRad ? x - sRad : 0;
@@ -966,10 +952,23 @@
             }
           }
 
-          const dsStr = (mode === 'deep') ? 1.0 : 0.94;
-          destripe(R, dsStr, 14.0);
-          destripe(G, dsStr, 14.0);
-          destripe(B, dsStr, 14.0);
+          if (isUltra) {
+            const uStr = Math.min(1.08, 0.85 + stripeLvl * 0.025);
+            const uMax = 12.0 + stripeLvl * 0.5;
+            // Pass 1: xóa sọc dọc mảnh 1-6px
+            destripe(R, uStr, uMax, 5, 10);
+            destripe(G, uStr, uMax, 5, 10);
+            destripe(B, uStr, uMax, 5, 10);
+            // Pass 2: xóa dải sọc dọc rộng 6-14px
+            destripe(R, uStr * 0.75, uMax * 0.65, 12, 22);
+            destripe(G, uStr * 0.75, uMax * 0.65, 12, 22);
+            destripe(B, uStr * 0.75, uMax * 0.65, 12, 22);
+          } else {
+            const dsStr = (mode === 'deep') ? 1.0 : 0.94;
+            destripe(R, dsStr, 14.0, 6, 12);
+            destripe(G, dsStr, 14.0, 6, 12);
+            destripe(B, dsStr, 14.0, 6, 12);
+          }
 
           // TẦNG 3: Tách YCbCr + Khử điểm nhiễu nóng 1px (Selective Impulse Guard)
           const Y = new Float32Array(n);
@@ -1081,7 +1080,15 @@
           }
 
           let Ydn = new Float32Array(n);
-          if (mode === 'deep') {
+          if (isUltra) {
+            const sD = 18 + noiseLvl * 1.1;
+            const sM = 12 + noiseLvl * 0.75;
+            const sB = 8  + noiseLvl * 0.45;
+            bilateral(Yclean, Ydn, sD, sM, sB, 2);
+            const Ydn2 = new Float32Array(n);
+            bilateral(Ydn, Ydn2, sD * 0.82, sM * 0.78, sB * 0.75, 2);
+            Ydn = Ydn2;
+          } else if (mode === 'deep') {
             bilateral(Yclean, Ydn, 26, 18, 12, 2);
             const Ydn2 = new Float32Array(n);
             bilateral(Ydn, Ydn2, 22, 14, 9, 2);
@@ -1093,12 +1100,34 @@
             bilateral(Yclean, Ydn, 22, 15, 10, 2);
           }
 
-          // TẦNG 6: Hậu kỳ ánh sáng (Shadow Lift + S-Curve) & Làm nét chọn lọc có ngưỡng
+          // TẦNG 6: Hậu kỳ ánh sáng (AI Auto-Levels + Shadow Lift + S-Curve) & Làm nét đa tầng không kích nhiễu
+          let loY = 0, hiY = 255;
+          if (isUltra) {
+            const hist = new Uint32Array(256);
+            for (let i = 0; i < n; i++) {
+              const v = Ydn[i];
+              hist[v < 0 ? 0 : (v > 255 ? 255 : (v | 0))]++;
+            }
+            let acc = 0;
+            const cutLo = n * 0.015, cutHi = n * 0.985;
+            for (let i = 0; i < 256; i++) {
+              acc += hist[i];
+              if (acc >= cutLo && loY === 0) loY = i;
+              if (acc >= cutHi) { hiY = i; break; }
+            }
+            if (hiY - loY < 40) { loY = 0; hiY = 255; }
+            // Giảm chấn 35% để mở tương phản tự nhiên không bị cháy sáng
+            loY = loY * 0.35;
+            hiY = 255 - (255 - hiY) * 0.35;
+          }
+          const invSpan = 255.0 / Math.max(1.0, hiY - loY);
+          const gammaExp = Math.max(0.76, Math.min(1.15, 0.92 - expBias * 0.35));
           const toneLut = new Float32Array(256);
           for (let i = 0; i < 256; i++) {
-            const t = i / 255.0;
-            const lifted = Math.pow(t, 0.92);
-            const sc = lifted - 0.045 * Math.sin(2.0 * Math.PI * lifted);
+            let t = ((i - loY) * invSpan) / 255.0;
+            if (t < 0) t = 0; else if (t > 1) t = 1;
+            const lifted = Math.pow(t, gammaExp);
+            const sc = lifted - (isUltra ? 0.055 : 0.045) * Math.sin(2.0 * Math.PI * lifted);
             const v = sc * 255.0;
             toneLut[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
           }
@@ -1110,8 +1139,21 @@
             Ytone[i] = idx < 255 ? (toneLut[idx] * (1 - frac) + toneLut[idx + 1] * frac) : toneLut[255];
           }
 
+          // Multi-scale clarity (tăng khối & độ trong cho Ultra)
+          let Yclarity = Ytone;
+          if (isUltra) {
+            const Ywide = new Float32Array(n);
+            boxBlurSep(Ytone, tmpBuf, Ywide, 5);
+            Yclarity = new Float32Array(n);
+            for (let i = 0; i < n; i++) {
+              const loc = Ytone[i] - Ywide[i];
+              let v = Ytone[i] + loc * 0.16;
+              Yclarity[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
+            }
+          }
+
           const Yfinal = new Float32Array(n);
-          const sharpAmt = (mode === 'deep') ? 1.05 : (mode === 'hdr3' ? 0.95 : 0.90);
+          const sharpAmt = isUltra ? (0.95 + blurLvl * 0.055) : ((mode === 'deep') ? 1.05 : (mode === 'hdr3' ? 0.95 : 0.90));
           for (let y = 0; y < h; y++) {
             const row = y * w;
             const ym1 = (y > 0 ? y - 1 : 0) * w;
@@ -1119,21 +1161,22 @@
             for (let x = 0; x < w; x++) {
               const xm1 = x > 0 ? x - 1 : 0;
               const xp1 = x < w - 1 ? x + 1 : w - 1;
-              const c = Ytone[row + x];
-              const blur = (Ytone[ym1 + x] + Ytone[yp1 + x] + Ytone[row + xm1] + Ytone[row + xp1] + c * 2.0) * (1.0 / 6.0);
+              const c = Yclarity[row + x];
+              const blur = (Yclarity[ym1 + x] + Yclarity[yp1 + x] + Yclarity[row + xm1] + Yclarity[row + xp1] + c * 2.0) * (1.0 / 6.0);
               const det = c - blur;
               const adet = det < 0 ? -det : det;
-              let mask = (adet - 2.6) * 0.25;
+              let mask = (adet - (isUltra ? 2.2 : 2.6)) * 0.28;
               if (mask < 0) mask = 0; else if (mask > 1) mask = 1;
               let boost = det * sharpAmt * mask;
-              if (boost > 24) boost = 24; else if (boost < -24) boost = -24;
+              const maxB = isUltra ? 28 : 24;
+              if (boost > maxB) boost = maxB; else if (boost < -maxB) boost = -maxB;
               const v = c + boost;
               Yfinal[row + x] = v < 0 ? 0 : (v > 255 ? 255 : v);
             }
           }
 
-          // YCbCr -> RGB + Auto White Balance dịu (45%) + Vibrance +10%
-          const vib = 1.10;
+          // YCbCr -> RGB + Auto White Balance hiệu chuẩn AI + Vibrance
+          const vib = isUltra ? 1.14 : 1.10;
           let sumR = 0, sumG = 0, sumB = 0;
           for (let i = 0; i < n; i++) {
             const yv = Yfinal[i];
@@ -1150,12 +1193,17 @@
           const mr = sumR / n, mg = sumG / n, mb = sumB / n;
           const avg = (mr + mg + mb) / 3.0;
           const clampGain = (g) => {
-            const d = (g - 1.0) * 0.45;
-            return 1.0 + (d > 0.14 ? 0.14 : (d < -0.14 ? -0.14 : d));
+            const d = (g - 1.0) * (isUltra ? 0.52 : 0.45);
+            return 1.0 + (d > 0.15 ? 0.15 : (d < -0.15 ? -0.15 : d));
           };
-          const gr = clampGain(avg / Math.max(mr, 1));
-          const gg = clampGain(avg / Math.max(mg, 1));
-          const gb = clampGain(avg / Math.max(mb, 1));
+          let gr = clampGain(avg / Math.max(mr, 1));
+          let gg = clampGain(avg / Math.max(mg, 1));
+          let gb = clampGain(avg / Math.max(mb, 1));
+          if (isUltra) {
+            if (wbShift === 'green') { gg *= 0.96; gr *= 1.02; gb *= 1.02; }
+            else if (wbShift === 'warm') { gr *= 0.96; gb *= 1.04; }
+            else if (wbShift === 'cool') { gb *= 0.96; gr *= 1.04; }
+          }
 
           const out = new Uint8ClampedArray(n * 4);
           for (let i = 0, j = 0; i < n; i++, j += 4) {
@@ -1179,13 +1227,13 @@
       return postProcWorker;
     }
 
-    function runPostProcWorker(w, h, mode, frameBuffers) {
+    function runPostProcWorker(w, h, mode, frameBuffers, aiParams) {
       return new Promise((resolve, reject) => {
         try {
           const worker = getPostProcWorker();
           const id = ++postProcJobId;
           postProcJobs.set(id, { resolve, reject });
-          worker.postMessage({ id, w, h, mode, frames: frameBuffers }, frameBuffers);
+          worker.postMessage({ id, w, h, mode, frames: frameBuffers, aiParams: aiParams || null }, frameBuffers);
         } catch (e) {
           reject(e);
         }
@@ -1194,7 +1242,7 @@
 
     function getSelectedPostMode() {
       const sel = document.getElementById('cam-post-mode');
-      return (sel && sel.value) ? sel.value : "pro";
+      return (sel && sel.value) ? sel.value : "ultra";
     }
 
     function loadImageElement(url) {
@@ -1267,183 +1315,20 @@
       if (!url) return;
       const a = document.createElement('a');
       a.href = url;
-      const tag = showingRawPhoto ? "Goc" : (lastPhotoPrefixLabel.includes("Gemini") ? "GeminiAI" : "HauKyPro");
+      const tag = showingRawPhoto ? "Goc" : (lastPhotoPrefixLabel.includes("Ultra") ? "UltraAI" : "HauKyPro");
       a.download = `KhuVuon_${tag}_${lastPhotoDim.w}x${lastPhotoDim.h}_${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}.jpg`;
       a.click();
     }
 
-    // ==================== GEMINI AI IMAGE RESTORATION (GỬI ẢNH LÊN GEMINI API LÀM NÉT & XÓA SỌC) ====================
-    function updateGeminiKeyButtonState() {
-      const btn = document.getElementById('btn-cam-gemini-key');
-      if (!btn) return;
-      const hasKey = !!(localStorage.getItem('garden_gemini_key') || "").trim();
-      btn.textContent = hasKey ? "🔑 Key AI ✓" : "🔑 Key Gemini AI";
-      btn.style.color = hasKey ? "#86efac" : "";
-      btn.style.borderColor = hasKey ? "#16a34a" : "";
-    }
-
-    function toggleGeminiKeyBar(forceOpen) {
-      const bar = document.getElementById('gemini-key-bar');
-      if (!bar) return;
-      const show = (forceOpen === true) ? true : (bar.style.display === "none");
-      bar.style.display = show ? "block" : "none";
-      if (show) {
-        const inp = document.getElementById('gemini-key-input');
-        if (inp) {
-          inp.value = localStorage.getItem('garden_gemini_key') || "";
-          inp.focus();
-        }
-      }
-    }
-
-    function saveGeminiKey() {
-      const inp = document.getElementById('gemini-key-input');
-      const key = (inp ? inp.value : "").trim();
-      if (!key) {
-        setCamMsg("⚠️ Vui lòng dán Gemini API Key trước khi bấm Lưu.");
-        return;
-      }
-      localStorage.setItem('garden_gemini_key', key);
-      saveGeminiModel();
-      updateGeminiKeyButtonState();
-      const bar = document.getElementById('gemini-key-bar');
-      if (bar) bar.style.display = "none";
-      setCamMsg("✅ Đã lưu Gemini API Key cục bộ trên trình duyệt! Bấm '🪄 Gemini AI Làm nét & Xóa sọc' để sử dụng.");
-    }
-
-    function clearGeminiKey() {
-      localStorage.removeItem('garden_gemini_key');
-      const inp = document.getElementById('gemini-key-input');
-      if (inp) inp.value = "";
-      updateGeminiKeyButtonState();
-      setCamMsg("🗑️ Đã xóa Gemini API Key khỏi trình duyệt.");
-    }
-
-    function saveGeminiModel() {
-      const sel = document.getElementById('gemini-img-model');
-      if (sel && sel.value) localStorage.setItem('garden_gemini_img_model', sel.value);
-    }
-
-    async function runGeminiImageEnhance() {
-      if (!camBaseUrl) { setCamMsg("Chưa có link Camera."); return; }
-      const apiKey = (localStorage.getItem('garden_gemini_key') || "").trim();
-      if (!apiKey) {
-        toggleGeminiKeyBar(true);
-        setCamMsg("🔑 Vui lòng dán Google Gemini API Key (có hỗ trợ xuất ảnh từ AI Studio) vào ô màu tím bên trên rồi bấm Lưu Key!");
-        return;
-      }
-
-      const btn = document.getElementById('btn-cam-gemini-enhance');
-      if (btn) btn.disabled = true;
-
+    // ==================== HẬU KỲ ULTRA (GEMINI AI LÀM NÉT & XÓA SỌC QUA API SERVER) ====================
+    async function requestServerUltraAi() {
+      if (!camBaseUrl) return null;
       try {
-        // Nếu đang xem video trực tiếp hoặc chưa có ảnh chụp tĩnh -> tự dừng video & chụp ảnh mới theo độ phân giải đã chọn
-        if (camStreaming || !lastPhotoRawDataUrl) {
-          const resVal = getSelectedPhotoRes();
-          pauseLiveStreamForPhoto(`📸 Đang chụp ${resVal.toUpperCase()} cho Gemini AI...`);
-          setCamMsg(`⏹️ Đã dừng video — 📷 Đang chụp ảnh ${resVal.toUpperCase()} từ OV5640 để gửi Gemini làm nét & xóa sọc...`);
-          const r = await fetch(`${camBaseUrl}/snapshot?res=${encodeURIComponent(resVal)}`, { method: "POST" });
-          if (!r.ok) throw new Error(await r.text());
-          const rawImg = await loadImageElement(`${camBaseUrl}/capture?t=${Date.now()}`);
-          const extracted = imageToRgbaBuffer(rawImg);
-          lastPhotoRawImage = rawImg;
-          lastPhotoRawDataUrl = extracted.rawDataUrl;
-          lastPhotoDim = { w: extracted.w, h: extracted.h };
-          displayCapturedPhoto(lastPhotoRawDataUrl, `📸 Đã chụp ${extracted.w}×${extracted.h} — Đang gửi Gemini...`, false);
-        }
-
-        const base64Jpeg = lastPhotoRawDataUrl.split(',')[1];
-        if (!base64Jpeg) throw new Error("Không tách được dữ liệu ảnh JPEG.");
-
-        const selModel = (document.getElementById('gemini-img-model')?.value) || "auto";
-        const modelsToTry = selModel === "auto"
-          ? ["gemini-2.5-flash-image", "gemini-3.1-flash-image-preview", "gemini-3.1-flash-lite-image", "gemini-3-pro-image-preview"]
-          : [selModel];
-
-        const restorePrompt =
-          "Restore and enhance this raw OV5640 camera photograph: " +
-          "1) Completely remove all vertical fixed-pattern sensor banding/stripes across the entire image. " +
-          "2) Eliminate ISO luminance grain, hot pixels, chroma color noise blotches, and JPEG compression artifacts. " +
-          "3) Naturally correct white balance, lift muddy dark shadows softly, prevent highlight glare, and restore crisp micro-sharpness on text, leaf veins, insects, and object edges. " +
-          "STRICT FIDELITY RULE: Keep 100% of every object, plant, leaf, position, geometry, and every letter/number faithful to the original photo. Do NOT add, remove, hallucinate, or alter any content.";
-
-        let enhancedDataUrl = "";
-        let usedModel = "";
-        let lastErrText = "";
-        const t0 = performance.now();
-
-        for (const model of modelsToTry) {
-          document.getElementById('cam-live-badge').textContent = `🪄 Gemini (${model}) đang làm nét & xóa sọc...`;
-          setCamMsg(`☁️ Đang tải ảnh ${lastPhotoDim.w}×${lastPhotoDim.h} lên ${model} để xóa sọc dọc, khử nhiễu và làm nét (5–20 giây)...`);
-
-          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const resp = await fetch(endpoint, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  { text: restorePrompt },
-                  { inline_data: { mime_type: "image/jpeg", data: base64Jpeg } }
-                ]
-              }],
-              generationConfig: {
-                responseModalities: ["IMAGE", "TEXT"]
-              }
-            })
-          });
-
-          if (!resp.ok) {
-            let errMsg = `HTTP ${resp.status}`;
-            try {
-              const ej = await resp.json();
-              if (ej?.error?.message) errMsg = `HTTP ${resp.status}: ${ej.error.message}`;
-            } catch (_) {}
-            lastErrText = `${model} → ${errMsg}`;
-            // Lỗi sai key (400/401/403) thì dừng ngay không thử model khác
-            if (resp.status === 400 || resp.status === 401 || resp.status === 403) break;
-            continue;
-          }
-
-          const data = await resp.json();
-          const parts = data?.candidates?.[0]?.content?.parts || [];
-          const imgPart = parts.find(p => (p.inlineData && p.inlineData.data) || (p.inline_data && p.inline_data.data));
-          if (imgPart) {
-            const idat = imgPart.inlineData || imgPart.inline_data;
-            const mime = idat.mimeType || idat.mime_type || "image/png";
-            enhancedDataUrl = `data:${mime};base64,${idat.data}`;
-            usedModel = model;
-            break;
-          } else {
-            const txtPart = parts.find(p => p.text)?.text || "Model không trả về dữ liệu ảnh.";
-            lastErrText = `${model}: ${txtPart.slice(0, 180)}`;
-          }
-        }
-
-        if (!enhancedDataUrl) {
-          const quotaHint = lastErrText.includes("429")
-            ? " (Key hiện tại thuộc gói miễn phí có quota xuất ảnh = 0; hãy dùng API Key đã bật Billing trên Google AI Studio hoặc dùng chế độ ✨ Hậu kỳ Pro miễn phí.)"
-            : "";
-          throw new Error(lastErrText + quotaHint);
-        }
-
-        const outImg = await loadImageElement(enhancedDataUrl);
-        const sec = ((performance.now() - t0) / 1000).toFixed(1);
-        lastPhotoProDataUrl = enhancedDataUrl;
-        lastPhotoPrefixLabel = `🪄 Gemini AI (${usedModel})`;
-        lastPhotoDim = { w: outImg.naturalWidth || lastPhotoDim.w, h: outImg.naturalHeight || lastPhotoDim.h };
-        showingRawPhoto = false;
-        displayCapturedPhoto(
-          enhancedDataUrl,
-          `🪄 Gemini AI ${lastPhotoDim.w}×${lastPhotoDim.h} (${sec}s)`,
-          true
-        );
-        setCamMsg(`✅ Gemini (${usedModel}) đã xóa sọc dọc, khử nhiễu & làm nét xong trong ${sec}s! Bấm '👁️ Xem ảnh gốc' để so sánh hoặc '💾 Tải ảnh nét' để lưu.`);
+        const r = await fetch(`${camBaseUrl}/ai-enhance`, { method: "POST" });
+        if (!r.ok) return null;
+        return await r.json();
       } catch (e) {
-        document.getElementById('cam-live-badge').textContent = "Lỗi Gemini AI ảnh";
-        setCamMsg("❌ Không gọi được Gemini làm nét ảnh: " + (e.message || e));
-      } finally {
-        if (btn) btn.disabled = false;
+        return null;
       }
     }
 
@@ -1463,8 +1348,50 @@
         return;
       }
 
-      // Hiện tạm ảnh gốc trong lúc Web Worker xử lý khử nhiễu (< 1 giây)
       const badge = document.getElementById('cam-live-badge');
+      if (effectiveMode === "ultra") {
+        badge.textContent = `👑 Đang gửi Gemini AI làm nét & xóa sọc ${w}×${h}...`;
+        setCamMsg(`👑 Hậu kỳ Ultra AI: đang phân tích & khử sọc dọc, làm nét ảnh ${w}×${h} qua Gemini API...`);
+        const t0 = performance.now();
+        const aiRes = await requestServerUltraAi();
+        if (camStreaming) return;
+
+        // Trường hợp 1: Gemini Image API trả thẳng ảnh đã làm nét & xóa sọc
+        if (aiRes && aiRes.ok && aiRes.mode === "gemini-image" && aiRes.imageBase64) {
+          const mime = aiRes.mimeType || "image/png";
+          const aiUrl = `data:${mime};base64,${aiRes.imageBase64}`;
+          const outImg = await loadImageElement(aiUrl);
+          const sec = ((performance.now() - t0) / 1000).toFixed(1);
+          lastPhotoProDataUrl = aiUrl;
+          lastPhotoPrefixLabel = `👑 Ultra AI (${aiRes.model})`;
+          lastPhotoDim = { w: outImg.naturalWidth || w, h: outImg.naturalHeight || h };
+          showingRawPhoto = false;
+          displayCapturedPhoto(aiUrl, `👑 Ultra AI (${aiRes.model}) ${lastPhotoDim.w}×${lastPhotoDim.h} (${sec}s)`, true);
+          setCamMsg(`👑 ${aiRes.note || "Gemini AI đã làm nét & xóa sọc xong!"} (Bấm '👁️ Xem ảnh gốc' để so sánh.)`);
+          return;
+        }
+
+        // Trường hợp 2: Gemini Vision hiệu chuẩn thông số riêng cho ảnh + Engine Ultra 2 tầng xóa sọc & siêu nét
+        const aiParams = (aiRes && aiRes.params) ? aiRes.params : null;
+        badge.textContent = `👑 Đang xử lý Ultra AI ${w}×${h}...`;
+        try {
+          const res = await runPostProcWorker(w, h, "ultra", [buffer], aiParams);
+          if (camStreaming) return;
+          const ultraUrl = rgbaBufferToDataUrl(res.rgba, w, h);
+          const totalSec = ((performance.now() - t0) / 1000).toFixed(1);
+          lastPhotoProDataUrl = ultraUrl;
+          lastPhotoPrefixLabel = "👑 Ultra AI";
+          showingRawPhoto = false;
+          const aiTag = (aiRes && aiRes.mode === "gemini-guided") ? `👑 Ultra AI (${aiRes.model})` : "👑 Hậu kỳ Ultra";
+          displayCapturedPhoto(ultraUrl, `${aiTag} ${w}×${h} (${totalSec}s)`, true);
+          const noteTxt = (aiRes && aiRes.note) ? ` — ${aiRes.note}` : "";
+          setCamMsg(`✅ Đã xử lý ${aiTag}${noteTxt} (Bấm '👁️ Xem ảnh gốc' để so sánh hoặc '💾 Tải ảnh nét' để lưu.)`);
+        } catch (e) {
+          if (!camStreaming) displayCapturedPhoto(rawDataUrl, `${prefixLabel} ${w}×${h}`, false);
+        }
+        return;
+      }
+
       badge.textContent = `✨ Đang khử nhiễu & hậu kỳ ${w}×${h}...`;
       try {
         const res = await runPostProcWorker(w, h, effectiveMode, [buffer]);
@@ -1495,13 +1422,14 @@
       const mode = getSelectedPostMode();
       localStorage.setItem('garden_post_mode', mode);
       const labels = {
+        ultra: "👑 Hậu kỳ Ultra (Gemini AI phân tích & làm nét, xóa sọc dọc 2 tầng + khử nhiễu sâu)",
         pro: "✨ Hậu kỳ Pro (Khử sọc dọc + Khử nhiễu hạt/màu + Cân bằng sáng + Làm nét thông minh)",
         deep: "🌟 Khử nhiễu sâu (2 lớp Bilateral + Khử sọc dọc + Xóa hạt sáng phòng tối)",
         hdr3: "🔬 Ghép 3 khung HDR+ (Chụp 3 ảnh liên tiếp khử nhiễu vật lý OV5640 khi bấm Chụp ảnh)",
         off: "🚫 Tắt hậu kỳ (Hiển thị ảnh gốc trực tiếp từ cảm biến OV5640)"
       };
       setCamMsg(`Đã chọn chế độ: ${labels[mode] || mode}`);
-      // Nếu đang xem ảnh chụp tĩnh và chọn pro / deep / off -> xử lý lại ngay không cần chụp lại!
+      // Nếu đang xem ảnh chụp tĩnh và chọn ultra / pro / deep / off -> xử lý lại ngay không cần chụp lại!
       if (!camStreaming && lastPhotoRawImage && mode !== "hdr3") {
         await applyPostProcessingToLoadedImage(lastPhotoRawImage, lastPhotoPrefixLabel, mode);
       }
@@ -1575,7 +1503,9 @@
         const r = await fetch(`${camBaseUrl}/snapshot?res=${encodeURIComponent(resVal)}`, { method: "POST" });
         const txt = await r.text();
         await showHighResCapture("📸 Ảnh nét");
-        setCamMsg(r.ok ? `${txt} Đã chạy hậu kỳ khử nhiễu (bấm '👁️ Xem ảnh gốc' để so sánh, bấm vào ảnh để phóng to 100%).` : txt);
+        if (postMode !== "ultra" || !r.ok) {
+          setCamMsg(r.ok ? `${txt} Đã chạy hậu kỳ khử nhiễu (bấm '👁️ Xem ảnh gốc' để so sánh, bấm vào ảnh để phóng to 100%).` : txt);
+        }
       } catch (e) {
         document.getElementById('cam-live-badge').textContent = "Lỗi chụp ảnh";
         setCamMsg("❌ Không kết nối được tới Camera.");
@@ -1762,12 +1692,6 @@
       if (postSel && savedPost && [...postSel.options].some(o => o.value === savedPost)) {
         postSel.value = savedPost;
       }
-      const savedModel = localStorage.getItem('garden_gemini_img_model');
-      const modelSel = document.getElementById('gemini-img-model');
-      if (modelSel && savedModel && [...modelSel.options].some(o => o.value === savedModel)) {
-        modelSel.value = savedModel;
-      }
-      updateGeminiKeyButtonState();
       const saved = localStorage.getItem('garden_cam_url');
       const isOldTemp = saved && saved.includes("trycloudflare.com");
       const defaultUrl =
