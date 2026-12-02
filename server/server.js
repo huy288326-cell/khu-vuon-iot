@@ -21,9 +21,10 @@ const GEMINI_IMAGE_MODELS = [
   "gemini-3-pro-image-preview"
 ];
 const GEMINI_VISION_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash",
   "gemini-3-flash-preview",
-  "gemini-2.5-flash",
-  "gemini-flash-latest"
+  "gemini-3.1-flash-lite"
 ];
 
 function readBodyBuffer(req, maxBytes = 4 * 1024 * 1024) {
