@@ -411,7 +411,7 @@
     }
 
     // ==================== CAMERA REALTIME (WEBSOCKET 10+ FPS), AI NHẬN DIỆN CÂY & QUAY VIDEO ====================
-    const DEFAULT_ONLINE_CAM_URL = "https://pants-controlling-starsmerchant-duplicate.trycloudflare.com";
+    const DEFAULT_ONLINE_CAM_URL = "https://khu-vuon-cam.onrender.com";
     let camBaseUrl = "";
     let camStreaming = false;
     // "ws" (WebSocket wss:// không bị đệm 64KB của Cloudflare -> mượt đều 10+ FPS!), "mjpeg", "frame"
@@ -537,9 +537,16 @@
         const r = await fetch(`${camBaseUrl}/status`, { cache: "no-store" });
         if (!r.ok) throw new Error("HTTP " + r.status);
         const j = await r.json();
-        statusEl.style.color = "#4ade80";
-        statusEl.style.background = "rgba(74,222,128,0.12)";
-        statusEl.textContent = `Online • ${j.sensor || "OV5640"}` + (j.stream_fps > 0 ? ` • ${j.stream_fps} FPS` : "");
+        const espReady = (j.esp_online === undefined) ? true : Boolean(j.esp_online);
+        if (espReady) {
+          statusEl.style.color = "#4ade80";
+          statusEl.style.background = "rgba(74,222,128,0.12)";
+          statusEl.textContent = `Online • ${j.sensor || "OV5640"}` + (j.stream_fps > 0 ? ` • ${j.stream_fps} FPS` : "");
+        } else {
+          statusEl.style.color = "#38bdf8";
+          statusEl.style.background = "rgba(56,189,248,0.12)";
+          statusEl.textContent = "Server Render Online • Đang chờ ESP32-S3 kết nối...";
+        }
         if (camStreaming && camStreamMode === "mjpeg" && j.stream_fps > 0) {
           document.getElementById('cam-live-badge').textContent = `🔴 LIVE ${j.stream_fps} FPS`;
         }
@@ -547,7 +554,7 @@
           camLivePlantLoaded = true;
           renderPlantAI(j, j.last_detection);
         }
-        // Tự động bật video trực tiếp ngay khi vào trang và kết nối được camera
+        // Tự động bật video trực tiếp ngay khi vào trang và kết nối được server/camera
         if (!autoStartedStream && !camStreaming) {
           autoStartedStream = true;
           startCamStream();
@@ -920,11 +927,14 @@
       }
     }
 
-    // Khởi tạo URL camera mặc định (ưu tiên link đang hoạt động, tự phục hồi nếu link cũ chết)
+    // Khởi tạo URL camera mặc định (ưu tiên link Render cố định vĩnh viễn, tự thay thế link trycloudflare cũ)
     (function initCameraWidget() {
       const saved = localStorage.getItem('garden_cam_url');
+      const isOldTemp = saved && saved.includes("trycloudflare.com");
       const defaultUrl =
-        (location.protocol === "http:" ? (saved || "http://192.168.1.50") : (DEFAULT_ONLINE_CAM_URL || saved || ""));
+        location.protocol === "http:"
+          ? ((!saved || isOldTemp) ? "http://192.168.1.50" : saved)
+          : ((!saved || isOldTemp) ? DEFAULT_ONLINE_CAM_URL : saved);
       if (defaultUrl) {
         camBaseUrl = cleanUrl(defaultUrl);
         document.getElementById('cam-url-input').value = camBaseUrl;
