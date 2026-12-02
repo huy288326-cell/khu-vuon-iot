@@ -807,16 +807,83 @@
       badge.className = "cam-badge";
     }
 
+    function applyCrispUnsharp(rawImg) {
+      try {
+        const w = rawImg.naturalWidth, h = rawImg.naturalHeight;
+        if (!w || !h || w > 2200) return null;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(rawImg, 0, 0);
+        const src = ctx.getImageData(0, 0, w, h);
+        const d = src.data;
+        const out = ctx.createImageData(w, h);
+        const o = out.data;
+        const amt = 0.75; // Tăng nét viền chữ & gân lá vừa phải, không tạo nhiễu hạt
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = (y * w + x) * 4;
+            for (let ch = 0; ch < 3; ch++) {
+              const cVal = d[idx + ch];
+              const blur = (
+                d[idx - 4 + ch] + d[idx + 4 + ch] +
+                d[idx - w * 4 + ch] + d[idx + w * 4 + ch]
+              ) * 0.25;
+              const sharp = cVal + (cVal - blur) * amt;
+              o[idx + ch] = sharp < 0 ? 0 : (sharp > 255 ? 255 : sharp);
+            }
+            o[idx + 3] = 255;
+          }
+        }
+        // Giữ nguyên viền ngoài 1px
+        for (let x = 0; x < w; x++) {
+          for (const y of [0, h - 1]) {
+            const idx = (y * w + x) * 4;
+            o[idx] = d[idx]; o[idx+1] = d[idx+1]; o[idx+2] = d[idx+2]; o[idx+3] = 255;
+          }
+        }
+        for (let y = 0; y < h; y++) {
+          for (const x of [0, w - 1]) {
+            const idx = (y * w + x) * 4;
+            o[idx] = d[idx]; o[idx+1] = d[idx+1]; o[idx+2] = d[idx+2]; o[idx+3] = 255;
+          }
+        }
+        ctx.putImageData(out, 0, 0);
+        return c.toDataURL('image/jpeg', 0.94);
+      } catch (e) {
+        return null;
+      }
+    }
+
     function showHighResCapture(prefixLabel) {
       const img = document.getElementById('cam-view');
       const badge = document.getElementById('cam-live-badge');
-      img.onload = () => {
-        if (!camStreaming && img.naturalWidth) {
-          badge.textContent = `${prefixLabel} ${img.naturalWidth}×${img.naturalHeight}`;
+      const rawUrl = `${camBaseUrl}/capture?t=${Date.now()}`;
+      const loader = new Image();
+      loader.crossOrigin = "anonymous";
+      loader.onload = () => {
+        if (camStreaming) return;
+        const w = loader.naturalWidth, h = loader.naturalHeight;
+        const sharpDataUrl = applyCrispUnsharp(loader);
+        img.onload = null;
+        img.src = sharpDataUrl || rawUrl;
+        img.style.cursor = "zoom-in";
+        img.title = "Bấm để mở ảnh gốc phóng to 100%";
+        img.onclick = () => {
+          const win = window.open("", "_blank");
+          if (win) {
+            win.document.write(`<title>Ảnh gốc ${w}x${h}</title><body style="margin:0;background:#000;display:flex;justify-content:center;align-items:center;min-height:100vh;"><img src="${sharpDataUrl || rawUrl}" style="max-width:100%;height:auto;"></body>`);
+          }
+        };
+        if (w) {
+          badge.textContent = `${prefixLabel} ${w}×${h}`;
           badge.className = "cam-badge";
         }
       };
-      img.src = `${camBaseUrl}/capture?t=${Date.now()}`;
+      loader.onerror = () => {
+        if (!camStreaming) img.src = rawUrl;
+      };
+      loader.src = rawUrl;
     }
 
     async function camSnapshot() {
