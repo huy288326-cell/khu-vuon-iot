@@ -191,13 +191,15 @@
           </div>
 
           <div class="cam-mini">
-            <button onclick="camSnapshot()">📷 Chụp ảnh tĩnh</button>
+            <button onclick="camSnapshot()">📷 Chụp ảnh siêu nét</button>
+            <button id="btn-cam-focus" onclick="camFocus()">🎯 Lấy nét vật thể</button>
+            <button id="btn-cam-glare" onclick="camToggleAntiGlare()">☀️ Chống chói: BẬT</button>
             <button id="btn-stream-mode" onclick="toggleStreamMode()">⚡ Chế độ: WebSocket</button>
             <button onclick="camFlip('v')">↕️ Lật dọc</button>
             <button onclick="camFlip('h')">↔️ Lật ngang</button>
             <button id="btn-save-drive" style="display:none;color:#86efac;border-color:#16a34a;" onclick="uploadLastVideoToDrive()">☁️ Lưu Video lên Drive</button>
           </div>
-          <div class="cam-msg" id="cam-msg">Mẹo: Chạy file Bat_Stream_Online.bat ở nhà để xem trực tiếp 15 FPS qua mạng 4G trên web GitHub này.</div>
+          <div class="cam-msg" id="cam-msg">Camera hỗ trợ tự động lấy nét (OV5640 AF) và tự động giảm sáng khi ngược nắng/quá chói.</div>
         </div>
 
         <div>
@@ -541,7 +543,15 @@
         if (espReady) {
           statusEl.style.color = "#4ade80";
           statusEl.style.background = "rgba(74,222,128,0.12)";
-          statusEl.textContent = `Online • ${j.sensor || "OV5640"}` + (j.stream_fps > 0 ? ` • ${j.stream_fps} FPS` : "");
+          const glareTag = j.anti_glare_level > 0 ? ` • ☀️ Giảm chói M${j.anti_glare_level}` : "";
+          const afTag = j.af_ready ? " • 🎯 AF" : "";
+          statusEl.textContent = `Online • ${j.sensor || "OV5640"}` + (j.stream_fps > 0 ? ` • ${j.stream_fps} FPS` : "") + afTag + glareTag;
+          const glareBtn = document.getElementById('btn-cam-glare');
+          if (glareBtn && j.anti_glare !== undefined) {
+            glareBtn.textContent = j.anti_glare
+              ? (j.anti_glare_level > 0 ? `☀️ Chống chói: M${j.anti_glare_level}` : "☀️ Chống chói: BẬT")
+              : "☀️ Chống chói: TẮT";
+          }
         } else {
           statusEl.style.color = "#38bdf8";
           statusEl.style.background = "rgba(56,189,248,0.12)";
@@ -831,6 +841,39 @@
         if (!camStreaming) await camSnapshot();
         setCamMsg("✅ Đã xoay khung hình camera.");
       } catch (e) { setCamMsg("❌ Không gửi được lệnh xoay."); }
+    }
+
+    async function camFocus() {
+      if (!camBaseUrl) { setCamMsg("Chưa có link Camera."); return; }
+      const btn = document.getElementById('btn-cam-focus');
+      if (btn) btn.disabled = true;
+      setCamMsg("🎯 Đang tự động lấy nét vật thể trên OV5640...");
+      try {
+        const r = await fetch(`${camBaseUrl}/focus`, { method: "POST" });
+        const txt = await r.text();
+        setCamMsg(txt || "🎯 Đã lấy nét xong!");
+        checkCamStatus();
+      } catch (e) {
+        setCamMsg("❌ Không gửi được lệnh lấy nét.");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function camToggleAntiGlare() {
+      if (!camBaseUrl) { setCamMsg("Chưa có link Camera."); return; }
+      const btn = document.getElementById('btn-cam-glare');
+      const currentlyOn = btn && !btn.textContent.includes("TẮT");
+      const nextVal = currentlyOn ? "0" : "1";
+      try {
+        const r = await fetch(`${camBaseUrl}/antiglare?enable=${nextVal}`, { method: "POST" });
+        const txt = await r.text();
+        if (btn) btn.textContent = nextVal === "1" ? "☀️ Chống chói: BẬT" : "☀️ Chống chói: TẮT";
+        setCamMsg(txt || "✅ Đã chuyển chế độ chống chói.");
+        checkCamStatus();
+      } catch (e) {
+        setCamMsg("❌ Không gửi được lệnh chống chói.");
+      }
     }
 
     async function runCamDetect() {
