@@ -785,14 +785,43 @@
       if (camStreaming) startCamStream();
     }
 
+    function pauseLiveStreamForPhoto(badgeText) {
+      if (mediaRecorder && mediaRecorder.state === "recording") toggleRecordVideo();
+      camStreaming = false;
+      stopCamStreamInternal();
+      const btn = document.getElementById('btn-cam-stream');
+      const badge = document.getElementById('cam-live-badge');
+      btn.textContent = "🎥 Bật Video trực tiếp (~11 FPS)";
+      btn.className = "ctrl-btn btn-auto full";
+      badge.textContent = badgeText || "📸 Ảnh độ phân giải cao";
+      badge.className = "cam-badge";
+    }
+
+    function showHighResCapture(prefixLabel) {
+      const img = document.getElementById('cam-view');
+      const badge = document.getElementById('cam-live-badge');
+      img.onload = () => {
+        if (!camStreaming && img.naturalWidth) {
+          badge.textContent = `${prefixLabel} ${img.naturalWidth}×${img.naturalHeight}`;
+          badge.className = "cam-badge";
+        }
+      };
+      img.src = `${camBaseUrl}/capture?t=${Date.now()}`;
+    }
+
     async function camSnapshot() {
       if (!camBaseUrl) { setCamMsg("Chưa có link Camera."); return; }
-      setCamMsg("📷 Đang chụp ảnh từ OV5640...");
+      pauseLiveStreamForPhoto("📸 Đang chụp ảnh siêu nét...");
+      setCamMsg("⏹️ Đã dừng video trực tiếp — 📷 Đang chụp ảnh độ phân giải cao từ OV5640...");
       try {
-        await fetch(`${camBaseUrl}/snapshot`, { method: "POST" });
-        if (!camStreaming) document.getElementById('cam-view').src = `${camBaseUrl}/capture?t=${Date.now()}`;
-        setCamMsg("✅ Đã chụp ảnh mới!");
-      } catch (e) { setCamMsg("❌ Không kết nối được tới Camera."); }
+        const r = await fetch(`${camBaseUrl}/snapshot`, { method: "POST" });
+        const txt = await r.text();
+        showHighResCapture("📸 Ảnh nét cao");
+        setCamMsg(r.ok ? "✅ Đã dừng video & chụp xong ảnh độ phân giải cao! Bấm 'Bật Video trực tiếp' để xem live lại." : txt);
+      } catch (e) {
+        document.getElementById('cam-live-badge').textContent = "Lỗi chụp ảnh";
+        setCamMsg("❌ Không kết nối được tới Camera.");
+      }
     }
 
     async function camFlip(axis) {
@@ -808,14 +837,16 @@
       if (!camBaseUrl) { setCamMsg("Chưa có link Camera để nhận diện."); return; }
       const btn = document.getElementById('btn-cam-ai');
       btn.disabled = true;
-      setCamMsg("🤖 Đang chụp khung hình hiện tại và gửi Gemini AI phân tích cây & sâu bệnh...");
+      pauseLiveStreamForPhoto("🤖 Đang chụp siêu nét & phân tích...");
+      setCamMsg("⏹️ Đã dừng video — 🤖 Đang chụp ảnh độ phân giải cao và gửi Gemini AI nhận diện cây & sâu bệnh...");
       try {
         const r = await fetch(`${camBaseUrl}/detect`, { method: "POST" });
         const txt = await r.text();
-        if (!camStreaming) document.getElementById('cam-view').src = `${camBaseUrl}/capture?t=${Date.now()}`;
+        showHighResCapture("🤖 Ảnh AI");
         await checkCamStatus();
-        setCamMsg(txt);
+        setCamMsg(txt + " (Video đang tạm dừng để xem rõ ảnh nét cao — bấm 'Bật Video trực tiếp' để xem lại.)");
       } catch (e) {
+        document.getElementById('cam-live-badge').textContent = "Lỗi AI";
         setCamMsg("❌ Lỗi khi gọi AI trên Camera (kiểm tra kết nối Camera).");
       } finally {
         btn.disabled = false;
