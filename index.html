@@ -910,64 +910,70 @@
             }
           }
 
-          // TẦNG 2: Khử sọc dọc phần cứng OV5640 (Huber-weighted Column FPN De-banding; Ultra chạy 2 dải mịn + rộng)
-          function destripe(ch, strength, maxBias, rad, sRad) {
-            const colSum = new Float32Array(w);
-            const colW = new Float32Array(w);
+          // TẦNG 2: Khử sọc dọc cục bộ 2D (Huber-weighted Localized Vertical-Strip FPN De-banding)
+          // Xóa sạch cả sọc ở vùng tường sáng LẪN sọc đậm trong vùng đen tối mà không làm mờ vật thể thật!
+          function destripe(ch, strength, maxBias, hRad, sRad, vRad) {
+            const num = new Float32Array(n);
+            const den = new Float32Array(n);
             const pref = new Float32Array(w + 1);
             for (let y = 0; y < h; y++) {
               const row = y * w;
-              let s = 0;
-              pref[0] = 0;
+              let s = 0; pref[0] = 0;
               for (let x = 0; x < w; x++) { s += ch[row + x]; pref[x + 1] = s; }
               for (let x = 0; x < w; x++) {
-                const x0 = x > rad ? x - rad : 0;
-                const x1 = x + rad < w - 1 ? x + rad : w - 1;
+                const x0 = x > hRad ? x - hRad : 0;
+                const x1 = x + hRad < w - 1 ? x + hRad : w - 1;
                 const d = ch[row + x] - (pref[x1 + 1] - pref[x0]) / (x1 - x0 + 1);
-                const wt = 1.0 / (1.0 + (d * d) / 144.0);
-                colSum[x] += d * wt;
-                colW[x] += wt;
+                const wt = 1.0 / (1.0 + (d * d) / 484.0);
+                num[row + x] = d * wt;
+                den[row + x] = wt;
               }
             }
-            const bias = new Float32Array(w);
+            const bias2D = new Float32Array(n);
+            const pNum = new Float32Array(h + 1);
+            const pDen = new Float32Array(h + 1);
             for (let x = 0; x < w; x++) {
-              let b = colW[x] > 10 ? (colSum[x] / colW[x]) * strength : 0;
-              if (b > maxBias) b = maxBias; else if (b < -maxBias) b = -maxBias;
-              bias[x] = b;
-            }
-            const hpBias = new Float32Array(w);
-            for (let x = 0; x < w; x++) {
-              const x0 = x > sRad ? x - sRad : 0;
-              const x1 = x + sRad < w - 1 ? x + sRad : w - 1;
-              let sum = 0;
-              for (let k = x0; k <= x1; k++) sum += bias[k];
-              hpBias[x] = bias[x] - sum / (x1 - x0 + 1);
+              let sn = 0, sd = 0;
+              pNum[0] = 0; pDen[0] = 0;
+              for (let y = 0; y < h; y++) {
+                const idx = y * w + x;
+                sn += num[idx]; sd += den[idx];
+                pNum[y + 1] = sn; pDen[y + 1] = sd;
+              }
+              for (let y = 0; y < h; y++) {
+                const y0 = y > vRad ? y - vRad : 0;
+                const y1 = y + vRad < h - 1 ? y + vRad : h - 1;
+                const wSum = pDen[y1 + 1] - pDen[y0];
+                let b = wSum > 8 ? ((pNum[y1 + 1] - pNum[y0]) / wSum) * strength : 0;
+                if (b > maxBias) b = maxBias; else if (b < -maxBias) b = -maxBias;
+                bias2D[y * w + x] = b;
+              }
             }
             for (let y = 0; y < h; y++) {
               const row = y * w;
+              let s = 0; pref[0] = 0;
+              for (let x = 0; x < w; x++) { s += bias2D[row + x]; pref[x + 1] = s; }
               for (let x = 0; x < w; x++) {
-                const v = ch[row + x] - hpBias[x];
+                const x0 = x > sRad ? x - sRad : 0;
+                const x1 = x + sRad < w - 1 ? x + sRad : w - 1;
+                const hp = bias2D[row + x] - (pref[x1 + 1] - pref[x0]) / (x1 - x0 + 1);
+                const v = ch[row + x] - hp;
                 ch[row + x] = v < 0 ? 0 : (v > 255 ? 255 : v);
               }
             }
           }
 
           if (isUltra) {
-            const uStr = Math.min(1.08, 0.85 + stripeLvl * 0.025);
-            const uMax = 12.0 + stripeLvl * 0.5;
-            // Pass 1: xóa sọc dọc mảnh 1-6px
-            destripe(R, uStr, uMax, 5, 10);
-            destripe(G, uStr, uMax, 5, 10);
-            destripe(B, uStr, uMax, 5, 10);
-            // Pass 2: xóa dải sọc dọc rộng 6-14px
-            destripe(R, uStr * 0.75, uMax * 0.65, 12, 22);
-            destripe(G, uStr * 0.75, uMax * 0.65, 12, 22);
-            destripe(B, uStr * 0.75, uMax * 0.65, 12, 22);
+            const uStr = Math.min(1.08, 0.88 + stripeLvl * 0.02);
+            const uMax = 18.0 + stripeLvl * 0.9;
+            destripe(R, uStr, uMax, 5, 12, 110);
+            destripe(G, uStr, uMax, 5, 12, 110);
+            destripe(B, uStr, uMax, 5, 12, 110);
           } else {
-            const dsStr = (mode === 'deep') ? 1.0 : 0.94;
-            destripe(R, dsStr, 14.0, 6, 12);
-            destripe(G, dsStr, 14.0, 6, 12);
-            destripe(B, dsStr, 14.0, 6, 12);
+            const dsStr = (mode === 'deep') ? 1.0 : 0.92;
+            destripe(R, dsStr, 22.0, 5, 12, 120);
+            destripe(G, dsStr, 22.0, 5, 12, 120);
+            destripe(B, dsStr, 22.0, 5, 12, 120);
           }
 
           // TẦNG 3: Tách YCbCr + Khử điểm nhiễu nóng 1px (Selective Impulse Guard)
@@ -1165,7 +1171,10 @@
               const blur = (Yclarity[ym1 + x] + Yclarity[yp1 + x] + Yclarity[row + xm1] + Yclarity[row + xp1] + c * 2.0) * (1.0 / 6.0);
               const det = c - blur;
               const adet = det < 0 ? -det : det;
-              let mask = (adet - (isUltra ? 2.2 : 2.6)) * 0.28;
+              // Không kích nhiễu ở vùng đen quá tối (Y < 38)
+              let lumaMask = (c - 32.0) * 0.025;
+              if (lumaMask < 0) lumaMask = 0; else if (lumaMask > 1) lumaMask = 1;
+              let mask = (adet - (isUltra ? 2.4 : 2.6)) * 0.28 * lumaMask;
               if (mask < 0) mask = 0; else if (mask > 1) mask = 1;
               let boost = det * sharpAmt * mask;
               const maxB = isUltra ? 28 : 24;
