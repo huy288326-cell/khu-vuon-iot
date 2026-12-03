@@ -208,6 +208,7 @@
               <option value="off">🚫 Tắt hậu kỳ (Ảnh gốc cảm biến)</option>
             </select>
             <button onclick="camSnapshot()">📷 Chụp ảnh siêu nét</button>
+            <button id="btn-cam-zoom" style="display:none;color:#67e8f9;border-color:#0891b2;" onclick="openPhotoLightbox()">🔍 Soi nét 1:1</button>
             <button id="btn-cam-compare" style="display:none;color:#fde68a;border-color:#d97706;" onclick="toggleRawCompare()">👁️ Xem ảnh gốc</button>
             <button id="btn-cam-dl" style="display:none;color:#93c5fd;border-color:#2563eb;" onclick="downloadCurrentPhoto()">💾 Tải ảnh nét</button>
             <button id="btn-cam-focus" onclick="camFocus()">🎯 Lấy nét vật thể</button>
@@ -770,8 +771,10 @@
       img.title = "";
       const cmpBtn = document.getElementById('btn-cam-compare');
       const dlBtn = document.getElementById('btn-cam-dl');
+      const zoomBtn = document.getElementById('btn-cam-zoom');
       if (cmpBtn) cmpBtn.style.display = "none";
       if (dlBtn) dlBtn.style.display = "none";
+      if (zoomBtn) zoomBtn.style.display = "none";
 
       btn.textContent = "⏹️ Dừng Video trực tiếp";
       btn.className = "ctrl-btn btn-off full";
@@ -1089,55 +1092,35 @@
           let Ydn = new Float32Array(n);
           const isHuge5Mp = (n > 3500000);
           const bRad1 = isHuge5Mp ? 1 : 2;
+          // Ảnh chụp 6MHz từ OV5640 đã rất sạch phần cứng -> dùng sigma vừa phải để giữ 100% nét chữ nhỏ trên nền tối!
           if (isUltra) {
-            const sD = 18 + noiseLvl * 1.1;
-            const sM = 12 + noiseLvl * 0.75;
-            const sB = 8  + noiseLvl * 0.45;
+            const sD = 12 + noiseLvl * 0.7;
+            const sM = 9  + noiseLvl * 0.45;
+            const sB = 6  + noiseLvl * 0.3;
             bilateral(Yclean, Ydn, sD, sM, sB, bRad1);
-            const Ydn2 = new Float32Array(n);
-            bilateral(Ydn, Ydn2, sD * 0.82, sM * 0.78, sB * 0.75, 1);
-            Ydn = Ydn2;
           } else if (mode === 'deep') {
-            bilateral(Yclean, Ydn, 26, 18, 12, bRad1);
+            bilateral(Yclean, Ydn, 20, 14, 9, bRad1);
             const Ydn2 = new Float32Array(n);
-            bilateral(Ydn, Ydn2, 22, 14, 9, bRad1);
+            bilateral(Ydn, Ydn2, 16, 11, 7, 1);
             Ydn = Ydn2;
           } else if (mode === 'hdr3') {
-            // Đã ghép 3 khung sạch nhiễu vật lý -> lọc nhẹ hơn để giữ độ chi tiết tối đa!
-            bilateral(Yclean, Ydn, 16, 11, 8, bRad1);
+            bilateral(Yclean, Ydn, 12, 8, 6, bRad1);
           } else {
-            bilateral(Yclean, Ydn, 22, 15, 10, bRad1);
+            bilateral(Yclean, Ydn, 15, 10, 7, bRad1);
           }
 
-          // TẦNG 6: Hậu kỳ ánh sáng (AI Auto-Levels + Shadow Lift + S-Curve) & Làm nét đa tầng không kích nhiễu
-          let loY = 0, hiY = 255;
-          if (isUltra) {
-            const hist = new Uint32Array(256);
-            for (let i = 0; i < n; i++) {
-              const v = Ydn[i];
-              hist[v < 0 ? 0 : (v > 255 ? 255 : (v | 0))]++;
-            }
-            let acc = 0;
-            const cutLo = n * 0.015, cutHi = n * 0.985;
-            for (let i = 0; i < 256; i++) {
-              acc += hist[i];
-              if (acc >= cutLo && loY === 0) loY = i;
-              if (acc >= cutHi) { hiY = i; break; }
-            }
-            if (hiY - loY < 40) { loY = 0; hiY = 255; }
-            // Giảm chấn 35% để mở tương phản tự nhiên không bị cháy sáng
-            loY = loY * 0.35;
-            hiY = 255 - (255 - hiY) * 0.35;
-          }
-          const invSpan = 255.0 / Math.max(1.0, hiY - loY);
-          const gammaExp = Math.max(0.76, Math.min(1.15, 0.92 - expBias * 0.35));
+          // TẦNG 6: Nâng sáng vùng tối êm (Shadow Lift) — TUYỆT ĐỐI KHÔNG dìm đen làm mất chữ trên nền tối!
+          const gammaExp = Math.max(0.78, Math.min(1.02, 0.88 - expBias * 0.25));
           const toneLut = new Float32Array(256);
           for (let i = 0; i < 256; i++) {
-            let t = ((i - loY) * invSpan) / 255.0;
-            if (t < 0) t = 0; else if (t > 1) t = 1;
-            const lifted = Math.pow(t, gammaExp);
-            const sc = lifted - (isUltra ? 0.055 : 0.045) * Math.sin(2.0 * Math.PI * lifted);
-            const v = sc * 255.0;
+            const t = i / 255.0;
+            // Nâng nhẹ vùng tối (shadow lift mượt) + giữ nguyên vùng sáng không cháy
+            let lifted = Math.pow(t, gammaExp);
+            // Bù sáng nhẹ cho dải tối 0..0.35 (mặt loa đen, tán lá râm)
+            if (lifted < 0.45) {
+              lifted = lifted + 0.035 * Math.sin((lifted / 0.45) * Math.PI);
+            }
+            const v = lifted * 255.0;
             toneLut[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
           }
           const Ytone = new Float32Array(n);
@@ -1148,21 +1131,21 @@
             Ytone[i] = idx < 255 ? (toneLut[idx] * (1 - frac) + toneLut[idx + 1] * frac) : toneLut[255];
           }
 
-          // Multi-scale clarity (tăng khối & độ trong cho Ultra)
+          // Multi-scale clarity dịu cho Ultra (tăng độ nổi chữ & gân lá)
           let Yclarity = Ytone;
           if (isUltra) {
             const Ywide = new Float32Array(n);
-            boxBlurSep(Ytone, tmpBuf, Ywide, 5);
+            boxBlurSep(Ytone, tmpBuf, Ywide, 4);
             Yclarity = new Float32Array(n);
             for (let i = 0; i < n; i++) {
               const loc = Ytone[i] - Ywide[i];
-              let v = Ytone[i] + loc * 0.16;
+              let v = Ytone[i] + loc * 0.14;
               Yclarity[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
             }
           }
 
           const Yfinal = new Float32Array(n);
-          const sharpAmt = isUltra ? (0.95 + blurLvl * 0.055) : ((mode === 'deep') ? 1.05 : (mode === 'hdr3' ? 0.95 : 0.90));
+          const sharpAmt = isUltra ? (1.15 + blurLvl * 0.05) : ((mode === 'deep') ? 1.05 : 1.0);
           for (let y = 0; y < h; y++) {
             const row = y * w;
             const ym1 = (y > 0 ? y - 1 : 0) * w;
@@ -1174,13 +1157,12 @@
               const blur = (Yclarity[ym1 + x] + Yclarity[yp1 + x] + Yclarity[row + xm1] + Yclarity[row + xp1] + c * 2.0) * (1.0 / 6.0);
               const det = c - blur;
               const adet = det < 0 ? -det : det;
-              // Không kích nhiễu ở vùng đen quá tối (Y < 38)
-              let lumaMask = (c - 32.0) * 0.025;
-              if (lumaMask < 0) lumaMask = 0; else if (lumaMask > 1) lumaMask = 1;
-              let mask = (adet - (isUltra ? 2.4 : 2.6)) * 0.28 * lumaMask;
+              // Nếu là nét chữ rõ (|det| > 7) -> LUÔN làm nét kể cả trên nền đen! Chỉ lọc nhiễu nhỏ (|det| < 3) ở nền tối
+              const thr = (c < 45) ? 4.2 : 2.2;
+              let mask = (adet - thr) * 0.32;
               if (mask < 0) mask = 0; else if (mask > 1) mask = 1;
               let boost = det * sharpAmt * mask;
-              const maxB = isUltra ? 28 : 24;
+              const maxB = isUltra ? 34 : 28;
               if (boost > maxB) boost = maxB; else if (boost < -maxB) boost = -maxB;
               const v = c + boost;
               Yfinal[row + x] = v < 0 ? 0 : (v > 255 ? 255 : v);
@@ -1286,21 +1268,77 @@
       return c.toDataURL('image/jpeg', 0.94);
     }
 
+    let lightboxScale = 1.0;
+    function openPhotoLightbox() {
+      const url = (showingRawPhoto ? lastPhotoRawDataUrl : (lastPhotoProDataUrl || lastPhotoRawDataUrl));
+      if (!url) return;
+      let ov = document.getElementById('photo-lightbox');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'photo-lightbox';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,0.96);display:flex;flex-direction:column;';
+        ov.innerHTML = `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:#0f172a;border-bottom:1px solid #334155;flex-wrap:wrap;">
+            <span id="lb-title" style="color:#e2e8f0;font-weight:700;font-size:.9rem;">🔍 Soi ảnh gốc 1:1</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button onclick="setLightboxZoom('fit')" style="background:#334155;color:#fff;border:none;border-radius:7px;padding:6px 10px;cursor:pointer;font-size:.82rem;">Vừa màn hình</button>
+              <button onclick="setLightboxZoom(1)" style="background:#0284c7;color:#fff;border:none;border-radius:7px;padding:6px 10px;cursor:pointer;font-size:.82rem;font-weight:700;">100% (1:1)</button>
+              <button onclick="setLightboxZoom(2)" style="background:#0369a1;color:#fff;border:none;border-radius:7px;padding:6px 10px;cursor:pointer;font-size:.82rem;">200%</button>
+              <button onclick="setLightboxZoom(3)" style="background:#075985;color:#fff;border:none;border-radius:7px;padding:6px 10px;cursor:pointer;font-size:.82rem;">300%</button>
+              <button onclick="toggleRawCompare();openPhotoLightbox();" style="background:#b45309;color:#fff;border:none;border-radius:7px;padding:6px 10px;cursor:pointer;font-size:.82rem;">👁️ Đổi Gốc / Hậu kỳ</button>
+              <button onclick="document.getElementById('photo-lightbox').style.display='none'" style="background:#dc2626;color:#fff;border:none;border-radius:7px;padding:6px 12px;cursor:pointer;font-size:.82rem;font-weight:700;">✕ Đóng</button>
+            </div>
+          </div>
+          <div id="lb-scroll" style="flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:flex-start;padding:12px;cursor:grab;">
+            <img id="lb-img" style="display:block;transform-origin:0 0;margin:auto;user-select:none;-webkit-user-drag:none;">
+          </div>
+        `;
+        document.body.appendChild(ov);
+        const sc = ov.querySelector('#lb-scroll');
+        let dragging = false, sx = 0, sy = 0, sl = 0, st = 0;
+        sc.addEventListener('mousedown', (e) => { dragging = true; sx = e.clientX; sy = e.clientY; sl = sc.scrollLeft; st = sc.scrollTop; sc.style.cursor = 'grabbing'; });
+        window.addEventListener('mouseup', () => { dragging = false; sc.style.cursor = 'grab'; });
+        sc.addEventListener('mousemove', (e) => { if (!dragging) return; sc.scrollLeft = sl - (e.clientX - sx); sc.scrollTop = st - (e.clientY - sy); });
+        sc.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const next = Math.max(0.25, Math.min(4, lightboxScale * (e.deltaY < 0 ? 1.2 : 0.85)));
+          setLightboxZoom(next);
+        }, { passive: false });
+      }
+      const lbImg = document.getElementById('lb-img');
+      lbImg.src = url;
+      document.getElementById('lb-title').textContent = `🔍 ${showingRawPhoto ? 'Ảnh gốc OV5640' : 'Ảnh hậu kỳ'} • ${lastPhotoDim.w}×${lastPhotoDim.h} (cuộn chuột phóng to, kéo để soi chữ)`;
+      ov.style.display = 'flex';
+      setLightboxZoom(1);
+    }
+
+    function setLightboxZoom(val) {
+      const lbImg = document.getElementById('lb-img');
+      if (!lbImg) return;
+      if (val === 'fit') {
+        lightboxScale = 0.5;
+        lbImg.style.width = 'auto';
+        lbImg.style.maxWidth = '100%';
+        lbImg.style.maxHeight = 'calc(100vh - 76px)';
+      } else {
+        lightboxScale = val;
+        lbImg.style.maxWidth = 'none';
+        lbImg.style.maxHeight = 'none';
+        lbImg.style.width = Math.round((lastPhotoDim.w || lbImg.naturalWidth || 1280) * val) + 'px';
+      }
+    }
+
     function displayCapturedPhoto(dataUrl, badgeText, canCompare) {
       const img = document.getElementById('cam-view');
       const badge = document.getElementById('cam-live-badge');
       const cmpBtn = document.getElementById('btn-cam-compare');
       const dlBtn = document.getElementById('btn-cam-dl');
+      const zoomBtn = document.getElementById('btn-cam-zoom');
       img.onload = null;
       img.src = dataUrl;
       img.style.cursor = "zoom-in";
-      img.title = "Bấm để mở ảnh phóng to 100%";
-      img.onclick = () => {
-        const win = window.open("", "_blank");
-        if (win) {
-          win.document.write(`<title>Ảnh ${lastPhotoDim.w}x${lastPhotoDim.h}</title><body style="margin:0;background:#000;display:flex;justify-content:center;align-items:center;min-height:100vh;"><img src="${dataUrl}" style="max-width:100%;height:auto;"></body>`);
-        }
-      };
+      img.title = "Bấm để soi ảnh gốc 1:1 (100% - 300%)";
+      img.onclick = () => openPhotoLightbox();
       if (badgeText) {
         badge.textContent = badgeText;
         badge.className = "cam-badge";
@@ -1310,6 +1348,7 @@
         cmpBtn.textContent = showingRawPhoto ? "✨ Xem ảnh hậu kỳ" : "👁️ Xem ảnh gốc";
       }
       if (dlBtn) dlBtn.style.display = "inline-block";
+      if (zoomBtn) zoomBtn.style.display = "inline-block";
     }
 
     function toggleRawCompare() {
