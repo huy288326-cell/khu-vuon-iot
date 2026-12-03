@@ -198,6 +198,7 @@
               <option value="vga">📐 Ảnh chụp: VGA 640×480 (Nhẹ, AI nhanh)</option>
               <option value="uxga">📐 Ảnh chụp: UXGA 1600×1200 (2MP)</option>
               <option value="qxga">📐 Ảnh chụp: QXGA 2048×1536 (3.15MP)</option>
+              <option value="5mp">📐 Ảnh chụp: 5MP 2592×1944 (Tối đa OV5640)</option>
             </select>
             <select id="cam-post-mode" onchange="onPostModeChange()" title="Chế độ xử lý hậu kỳ & khử nhiễu ảnh chụp">
               <option value="ultra">👑 Hậu kỳ Ultra (AI Làm nét & Xóa sọc)</option>
@@ -1086,24 +1087,26 @@
           }
 
           let Ydn = new Float32Array(n);
+          const isHuge5Mp = (n > 3500000);
+          const bRad1 = isHuge5Mp ? 1 : 2;
           if (isUltra) {
             const sD = 18 + noiseLvl * 1.1;
             const sM = 12 + noiseLvl * 0.75;
             const sB = 8  + noiseLvl * 0.45;
-            bilateral(Yclean, Ydn, sD, sM, sB, 2);
+            bilateral(Yclean, Ydn, sD, sM, sB, bRad1);
             const Ydn2 = new Float32Array(n);
-            bilateral(Ydn, Ydn2, sD * 0.82, sM * 0.78, sB * 0.75, 2);
+            bilateral(Ydn, Ydn2, sD * 0.82, sM * 0.78, sB * 0.75, 1);
             Ydn = Ydn2;
           } else if (mode === 'deep') {
-            bilateral(Yclean, Ydn, 26, 18, 12, 2);
+            bilateral(Yclean, Ydn, 26, 18, 12, bRad1);
             const Ydn2 = new Float32Array(n);
-            bilateral(Ydn, Ydn2, 22, 14, 9, 2);
+            bilateral(Ydn, Ydn2, 22, 14, 9, bRad1);
             Ydn = Ydn2;
           } else if (mode === 'hdr3') {
             // Đã ghép 3 khung sạch nhiễu vật lý -> lọc nhẹ hơn để giữ độ chi tiết tối đa!
-            bilateral(Yclean, Ydn, 16, 11, 8, 2);
+            bilateral(Yclean, Ydn, 16, 11, 8, bRad1);
           } else {
-            bilateral(Yclean, Ydn, 22, 15, 10, 2);
+            bilateral(Yclean, Ydn, 22, 15, 10, bRad1);
           }
 
           // TẦNG 6: Hậu kỳ ánh sáng (AI Auto-Levels + Shadow Lift + S-Curve) & Làm nét đa tầng không kích nhiễu
