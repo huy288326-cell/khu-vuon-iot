@@ -1921,13 +1921,20 @@
       const hasVal = (s) => sel.some(k => s[k] && s[k][0] !== null && s[k][0] !== undefined);
       let series = all.filter(hasVal);
       let rawMode = false;
-      if (series.length < 2 && Array.isArray(localLog) && localLog.length) {
-        const raw = localLog
-          .filter(r => sel.some(k => r[k === "temp" ? 1 : k === "hum" ? 2 : 3] != null))
-          .slice(-80)
-          .map(r => ({ t: r[0], temp: [r[1], r[1], r[1]], hum: [r[2], r[2], r[2]], soil: [r[3], r[3], r[3]] }))
-          .sort((a, b) => a.t - b.t);
-        if (raw.length >= 2) { series = raw; rawMode = true; }
+      if (series.length < 2) {
+        let raw = [];
+        if (Array.isArray(h.raw) && h.raw.length) {
+          raw = h.raw
+            .filter(r => sel.some(k => r[k] !== null && r[k] !== undefined))
+            .map(r => ({ t: r.t, temp: [r.temp, r.temp, r.temp], hum: [r.hum, r.hum, r.hum], soil: [r.soil, r.soil, r.soil] }))
+            .sort((a, b) => a.t - b.t);
+        } else if (Array.isArray(localLog) && localLog.length) {
+          raw = localLog
+            .filter(r => sel.some(k => r[k === "temp" ? 1 : k === "hum" ? 2 : 3] != null))
+            .map(r => ({ t: r[0], temp: [r[1], r[1], r[1]], hum: [r[2], r[2], r[2]], soil: [r[3], r[3], r[3]] }))
+            .sort((a, b) => a.t - b.t);
+        }
+        if (raw.length >= 2) { series = raw.slice(-120); rawMode = true; }
       }
       const nPts = series.length;
       $("hist-empty").classList.toggle("show", !nPts);
@@ -1941,6 +1948,7 @@
         return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
       });
       const ds = [];
+      const multi = sel.length > 1;
       sel.forEach(k => {
         const m = METRICS[k];
         if (sel.length === 1 && !rawMode) {
@@ -1948,12 +1956,16 @@
           ds.push({ label: "Thấp nhất", data: series.map(s => s[k][1]), borderColor: hexA(m.color, .35), borderWidth: 1, borderDash: [4, 4], backgroundColor: hexA(m.color, .14), pointRadius: 0, fill: "-1", tension: .35, spanGaps: true });
         }
         ds.push({ label: `${m.name} (${m.unit})`, data: series.map(s => s[k][0]), borderColor: m.color, backgroundColor: sel.length === 1 ? m.color : gradientFill(m.color, .18),
-          fill: sel.length === 1 ? false : true, borderWidth: 2.6, tension: .35, pointRadius: dotR, pointHoverRadius: 7, pointBorderWidth: 2, pointBorderColor: "rgba(6,20,14,.85)", pointBackgroundColor: m.color, spanGaps: true });
+          fill: sel.length === 1 ? false : true, yAxisID: multi && k === "hum" ? "y1" : "y", borderWidth: 2.6, tension: .35, pointRadius: dotR, pointHoverRadius: 7, pointBorderWidth: 2, pointBorderColor: "rgba(6,20,14,.85)", pointBackgroundColor: m.color, spanGaps: true });
       });
       if (histChart) histChart.destroy();
       const opt = chartBaseOptions();
       opt.plugins.legend.labels.filter = (it) => !/^(Cao nhất|Thấp nhất)$/.test(it.text);
       opt.scales.x.ticks.maxTicksLimit = 10;
+      opt.scales.y.grace = "8%";
+      if (multi) {
+        opt.scales.y1 = { position: "right", min: 0, max: 110, grid: { drawOnChartArea: false }, ticks: { stepSize: 10, color: "rgba(148,196,170,.85)", callback: (v) => v + "%" } };
+      }
       histChart = new Chart($("histChart"), { type: "line", data: { labels, datasets: ds }, options: opt });
     }
 
