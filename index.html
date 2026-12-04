@@ -598,6 +598,114 @@
     .md-chart svg { width: 100%; height: 100%; display: block; }
     .kpi.tilt, .npk.tilt { cursor: default; }
     .npk.tilt[data-metric] { cursor: pointer; }
+
+    /* ============ RESPONSIVE REDESIGN ============ */
+    html { scrollbar-width: none; -ms-overflow-style: none; }
+    * { scrollbar-width: none; }
+    *::-webkit-scrollbar { width: 0 !important; height: 0 !important; }
+    html, body { overflow-x: hidden; }
+    body { min-height: 100dvh; }
+    .app { min-height: 100dvh; overflow-x: clip; }
+    main, .view { overflow-x: clip; }
+
+    #view-data .data-toolbar { gap: 10px; padding: 10px 12px; align-items: center; position: static; border-radius: 18px; margin-bottom: 10px; }
+    #view-data .filter-block { gap: 4px; flex: 0 1 auto; }
+    #view-data .filter-label { padding-left: 3px; font-size: .6rem; letter-spacing: .12em; }
+    #view-data .chips { padding: 4px; border-radius: 12px; gap: 2px; overflow: visible; }
+    #view-data .chip { display: inline-flex; align-items: center; gap: 5px; padding: 8px 10px; font-size: .74rem; border-radius: 9px; }
+    #view-data .chip .ico { font-size: .98rem; line-height: 1; }
+    #view-data .chip .lbl { font-size: .68rem; }
+    #view-data .chips .seg-thumb { border-radius: 9px; }
+    #view-data .toolbar-right { margin-left: auto; gap: 6px; flex-wrap: nowrap; }
+    .icon-btn.sm { width: 34px; height: 34px; flex: none; }
+    .icon-btn.sm .ico { font-size: 1rem; font-weight: 800; line-height: 1; }
+
+    .data-tabs { display: flex; gap: 4px; padding: 5px; margin: 0 0 12px; border-radius: 14px; background: rgba(0,0,0,.28); border: 1px solid var(--stroke); }
+    .data-tab { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 6px; border: 0; border-radius: 10px; background: none; color: var(--sub); font-weight: 700; font-size: .74rem; cursor: pointer; white-space: nowrap; transition: color .25s, background .25s; }
+    .data-tab span { font-size: 1rem; line-height: 1; }
+    .data-tab.active { color: #03140c; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 8px 20px -10px rgba(52,211,153,.6); }
+    .data-panel { display: none; }
+    .data-panel.active { display: block; animation: revealIn .4s var(--ease); }
+    .data-table-src { display: none !important; }
+    .modal-table .table-box { max-height: min(64vh, 620px); overflow: auto; border-radius: 14px; }
+    .modal-table table { min-width: 560px; }
+
+    #view-data .chart-box { height: min(46vh, 380px); min-height: 240px; }
+    #view-data .chart-box.sm { height: min(38vh, 300px); min-height: 210px; }
+    #view-data .kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+    #view-data .kpi { padding: 14px 14px 12px; }
+    #view-data .kpi .k-top { font-size: .7rem; }
+    #view-data .kpi .k-val { font-size: 1.7rem; margin: 5px 0 3px; }
+    #view-data .kpi .k-rows { gap: 5px; margin-top: 7px; }
+    #view-data .kpi .k-rows div { padding: 6px 8px; font-size: .66rem; }
+    #view-data .kpi .k-rows b { font-size: .82rem; }
+
+    .cam-section { padding: clamp(12px, 2vw, 20px); }
+    .cam-frame { min-height: 0; aspect-ratio: 16 / 9; max-height: min(48vh, 430px); }
+    .cam-frame img { height: 100%; max-height: none; }
+    .cam-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .cam-actions .ctrl-btn { padding: 9px 8px; font-size: .8rem; }
+    .tools { margin-top: 8px; }
+    .cam-mini { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 6px; }
+    .cam-mini button, .cam-mini select { padding: 8px; font-size: .75rem; }
+    .ai-box { padding: 12px; margin-bottom: 8px; }
+    .video-list { flex-direction: row; overflow-x: auto; padding-bottom: 2px; }
+    .video-item { min-width: 230px; }
+
+    @media (min-width: 921px) and (max-width: 1120px) {
+      .app { grid-template-columns: 78px minmax(0, 1fr); }
+      .sidebar { padding: 18px 10px; align-items: center; }
+      .brand { padding: 4px 0 16px; }
+      .brand > div:last-child, .nav-btn span, .side-foot { display: none; }
+      .nav-btn { justify-content: center; padding: 13px; width: 100%; }
+      .nav-btn svg { width: 24px; height: 24px; }
+      .nav-dot { position: absolute; top: 8px; right: 12px; margin: 0; }
+    }
+    @media (max-width: 920px) {
+      main { padding: 14px 12px 104px; }
+      .topbar { align-items: center; margin-bottom: 14px; gap: 8px; }
+      .greet { display: none; }
+      .clock { display: none; }
+      .status { max-width: 48vw; font-size: .7rem; padding: 7px 11px 7px 24px; }
+      .page-title { font-size: 1.3rem; }
+      .nav-btn { font-size: .6rem; }
+      .cam-layout { gap: 12px; }
+      .cam-frame { max-height: 42vh; }
+      #view-data .data-toolbar { align-items: center; }
+      #view-data .filter-block { flex: 1 1 auto; }
+      #view-data .chip .lbl { display: none; }
+      #view-data .filter-label .fl-txt { display: none; }
+      #view-data .chip { padding: 8px 9px; }
+      #view-data .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #view-data .kpi-grid .kpi:last-child { grid-column: 1 / -1; }
+      #view-data .kpi .k-rows { grid-template-columns: 1fr; }
+      #view-data .chart-card { padding: 12px; border-radius: 18px; }
+      #view-data .sec-head h3 { font-size: .9rem; }
+      #view-data .sec-head .muted { display: none; }
+      .data-tab b { display: none; }
+      .data-tab { padding: 9px; }
+      .data-tab span { font-size: 1.1rem; }
+      .cam-actions .ctrl-btn { font-size: .72rem; padding: 8px 4px; }
+    }
+    @media (max-width: 560px) {
+      #view-data .data-toolbar { gap: 8px; }
+      #view-data .chips { gap: 1px; }
+      #view-data .chip { padding: 8px 7px; }
+      #view-data .chip .ico { font-size: .9rem; }
+      #view-data .toolbar-right { gap: 4px; }
+      .icon-btn.sm { width: 32px; height: 32px; }
+      #view-data .kpi { padding: 11px; }
+      #view-data .kpi .k-val { font-size: 1.35rem; }
+      #view-data .kpi .k-rows div { padding: 5px 6px; font-size: .62rem; }
+      #view-data .chart-box { height: 260px; min-height: 220px; }
+      #view-data .chart-box.sm { height: 230px; min-height: 200px; }
+      .cam-frame { max-height: 38vh; }
+      .cam-mini { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cam-mini select { grid-column: 1 / -1; }
+      .cam-head h2 .muted { display: none; }
+      .modal { padding: 18px; border-radius: 22px; width: calc(100vw - 16px); max-height: calc(100dvh - 24px); }
+      .modal-table table { min-width: 480px; }
+    }
   </style>
 </head>
 <body>
@@ -1031,12 +1139,12 @@
               </div>
 
               <div class="cam-actions">
-                <button class="ctrl-btn btn-auto full" id="btn-cam-stream" onclick="toggleCamStream()">🎥 Bật Video trực tiếp (15 FPS)</button>
-                <button class="ctrl-btn btn-on" id="btn-cam-ai" onclick="runCamDetect()">🔍 Nhận diện Cây &amp; Sâu AI</button>
-                <button class="ctrl-btn btn-manual" id="btn-cam-rec" onclick="toggleRecordVideo()">🔴 Quay Video (15 FPS)</button>
+                <button class="ctrl-btn btn-auto full" id="btn-cam-stream" onclick="toggleCamStream()" title="Bật/tắt video trực tiếp 15 FPS">🎥 <span>Video</span></button>
+                <button class="ctrl-btn btn-on" id="btn-cam-ai" onclick="runCamDetect()" title="Nhận diện cây và sâu bệnh bằng AI">🔍 <span>Nhận diện</span></button>
+                <button class="ctrl-btn btn-manual" id="btn-cam-rec" onclick="toggleRecordVideo()" title="Quay video 15 FPS">🔴 <span>Quay</span></button>
               </div>
 
-              <details class="tools" open>
+              <details class="tools">
                 <summary>🛠️ Công cụ chụp ảnh &amp; hậu kỳ</summary>
                 <div class="cam-mini">
                   <select id="cam-photo-res" onchange="onPhotoResChange()" title="Chọn độ phân giải khi chụp ảnh tĩnh / nhận diện AI">
@@ -1105,65 +1213,92 @@
       <section class="view" id="view-data">
         <div class="data-toolbar glass reveal" style="--i:0">
           <div class="filter-block">
-            <div class="filter-label"><span class="fl-dot"></span>Khoảng thời gian</div>
+            <div class="filter-label"><span class="fl-dot"></span><span class="fl-txt">Thời gian</span></div>
             <div class="chips" id="range-chips" role="tablist" aria-label="Khoảng thời gian">
               <span class="seg-thumb"></span>
-              <button class="chip" data-days="0">⚡ Trực tiếp</button>
-              <button class="chip" data-days="1">24 giờ</button>
-              <button class="chip active" data-days="3">3 ngày</button>
-              <button class="chip" data-days="7">7 ngày</button>
-              <button class="chip" data-days="30">1 tháng</button>
-              <button class="chip" data-days="90">3 tháng</button>
+              <button class="chip" data-days="0" title="Trực tiếp" aria-label="Trực tiếp"><span class="ico">⚡</span><span class="lbl">Live</span></button>
+              <button class="chip" data-days="1" title="24 giờ qua" aria-label="24 giờ qua"><span class="ico">🕐</span><span class="lbl">24h</span></button>
+              <button class="chip active" data-days="3" title="3 ngày qua" aria-label="3 ngày qua"><span class="ico">📅</span><span class="lbl">3n</span></button>
+              <button class="chip" data-days="7" title="7 ngày qua" aria-label="7 ngày qua"><span class="ico">🗓️</span><span class="lbl">7n</span></button>
+              <button class="chip" data-days="30" title="1 tháng qua" aria-label="1 tháng qua"><span class="ico">📆</span><span class="lbl">1t</span></button>
+              <button class="chip" data-days="90" title="3 tháng qua" aria-label="3 tháng qua"><span class="ico">🗃️</span><span class="lbl">3t</span></button>
             </div>
           </div>
           <div class="filter-block">
-            <div class="filter-label"><span class="fl-dot alt"></span>Chỉ số</div>
+            <div class="filter-label"><span class="fl-dot alt"></span><span class="fl-txt">Chỉ số</span></div>
             <div class="chips metric-filter" id="metric-chips" role="tablist" aria-label="Chỉ số">
               <span class="seg-thumb"></span>
-              <button class="chip active" data-m="all">Tất cả</button>
-              <button class="chip" data-m="temp">🌡️ Nhiệt</button>
-              <button class="chip" data-m="hum">💧 Ẩm KK</button>
-              <button class="chip" data-m="soil">🌱 Đất</button>
+              <button class="chip active" data-m="all" title="Tất cả chỉ số" aria-label="Tất cả"><span class="ico">✨</span><span class="lbl">Tất cả</span></button>
+              <button class="chip" data-m="temp" title="Nhiệt độ" aria-label="Nhiệt độ"><span class="ico">🌡️</span><span class="lbl">Nhiệt</span></button>
+              <button class="chip" data-m="hum" title="Độ ẩm không khí" aria-label="Độ ẩm KK"><span class="ico">💧</span><span class="lbl">Ẩm KK</span></button>
+              <button class="chip" data-m="soil" title="Độ ẩm đất" aria-label="Độ ẩm đất"><span class="ico">🌱</span><span class="lbl">Đất</span></button>
             </div>
           </div>
           <div class="toolbar-right">
-            <button class="ghost-btn" onclick="reloadData()">↻ Tải lại</button>
-            <button class="ghost-btn" onclick="exportCsv()">⬇ Xuất CSV</button>
+            <button class="icon-btn sm" onclick="reloadData()" title="Tải lại" aria-label="Tải lại"><span class="ico">↻</span></button>
+            <button class="icon-btn sm" onclick="exportCsv()" title="Xuất CSV" aria-label="Xuất CSV"><span class="ico">⬇</span></button>
+            <button class="icon-btn sm" onclick="openDataTable('daily')" title="Bảng theo ngày" aria-label="Bảng theo ngày"><span class="ico">📅</span></button>
+            <button class="icon-btn sm" onclick="openDataTable('live')" title="Nhật ký thời gian thực" aria-label="Nhật ký"><span class="ico">📋</span></button>
           </div>
         </div>
         <div class="data-source" id="data-source">Đang chuẩn bị dữ liệu...</div>
 
         <!-- Lịch sử theo khoảng thời gian -->
         <div class="hist-panel" id="hist-panel">
-          <div class="kpi-grid" id="kpi-grid"></div>
-          <div class="chart-card glass">
-            <div class="sec-head"><h3 id="hist-title">📈 Diễn biến</h3><span class="muted" id="hist-sub"></span></div>
-            <div class="chart-box"><canvas id="histChart"></canvas></div>
-            <div class="empty-state" id="hist-empty">🌱 Chưa có dữ liệu trong khoảng thời gian này.</div>
+          <div class="data-tabs" role="tablist" aria-label="Chế độ xem dữ liệu">
+            <button class="data-tab active" data-panel="trend" title="Diễn biến & chỉ số" aria-label="Diễn biến"><span>📈</span><b>Diễn biến</b></button>
+            <button class="data-tab" data-panel="daily" title="Trung bình theo ngày" aria-label="Theo ngày"><span>📅</span><b>Theo ngày</b></button>
+            <button class="data-tab" data-panel="weather" title="Thời tiết" aria-label="Thời tiết"><span>🌦️</span><b>Thời tiết</b></button>
+            <button class="data-tab" data-panel="npk" title="Dinh dưỡng NPK" aria-label="NPK"><span>🧪</span><b>NPK</b></button>
           </div>
-          <div class="data-2col">
+
+          <div class="data-panel active" id="dp-trend">
+            <div class="kpi-grid" id="kpi-grid"></div>
+            <div class="chart-card glass">
+              <div class="sec-head"><h3 id="hist-title">📈 Diễn biến</h3><span class="muted" id="hist-sub"></span></div>
+              <div class="chart-box"><canvas id="histChart"></canvas></div>
+              <div class="empty-state" id="hist-empty">🌱 Chưa có dữ liệu trong khoảng thời gian này.</div>
+            </div>
+          </div>
+
+          <div class="data-panel" id="dp-daily">
             <div class="chart-card glass">
               <div class="sec-head"><h3>📅 Trung bình theo ngày</h3><span class="muted" id="daily-sub"></span></div>
               <div class="chart-box sm"><canvas id="dailyChart"></canvas></div>
             </div>
+          </div>
+
+          <div class="data-panel" id="dp-weather">
             <div class="chart-card glass">
               <div class="sec-head"><h3>🌦️ Thời tiết</h3><span class="muted">tỉ lệ thời gian</span></div>
               <div class="chart-box sm"><canvas id="rainChart"></canvas></div>
             </div>
           </div>
-          <div class="chart-card glass" id="npk-card">
-            <div class="sec-head"><h3>🧪 Diễn biến dinh dưỡng NPK</h3><span class="muted">mg/kg</span></div>
-            <div class="chart-box sm"><canvas id="npkChart"></canvas></div>
-            <div class="empty-state" id="npk-empty">🧪 Chưa có dữ liệu NPK trong khoảng này.</div>
-          </div>
-          <div class="chart-card glass">
-            <div class="sec-head"><h3>🗓️ Nhật ký tổng hợp theo ngày</h3><span class="muted">TB (thấp nhất – cao nhất)</span></div>
-            <div class="table-box">
-              <table>
-                <thead><tr><th>Ngày</th><th>Nhiệt độ</th><th>Độ ẩm KK</th><th>Độ ẩm đất</th><th>Mưa</th><th>Bản ghi</th></tr></thead>
-                <tbody id="daily-body"><tr><td colspan="6" style="text-align:center;color:var(--sub);">Đang tải...</td></tr></tbody>
-              </table>
+
+          <div class="data-panel" id="dp-npk">
+            <div class="chart-card glass" id="npk-card">
+              <div class="sec-head"><h3>🧪 Diễn biến dinh dưỡng NPK</h3><span class="muted">mg/kg</span></div>
+              <div class="chart-box sm"><canvas id="npkChart"></canvas></div>
+              <div class="empty-state" id="npk-empty">🧪 Chưa có dữ liệu NPK trong khoảng này.</div>
             </div>
+          </div>
+        </div>
+
+        <!-- Bảng dữ liệu: chỉ mở trong modal khi bấm icon -->
+        <div class="data-table-src" id="daily-table-src" hidden>
+          <div class="table-box">
+            <table>
+              <thead><tr><th>Ngày</th><th>Nhiệt độ</th><th>Độ ẩm KK</th><th>Độ ẩm đất</th><th>Mưa</th><th>Bản ghi</th></tr></thead>
+              <tbody id="daily-body"><tr><td colspan="6" style="text-align:center;color:var(--sub);">Đang tải...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="data-table-src" id="live-table-src" hidden>
+          <div class="table-box">
+            <table>
+              <thead><tr><th>Thời gian</th><th>Nhiệt độ</th><th>Độ ẩm</th><th>Đất</th><th>Mưa</th><th>Trời</th></tr></thead>
+              <tbody id="table-body"><tr><td colspan="6" style="text-align:center;">Đang tải dữ liệu...</td></tr></tbody>
+            </table>
           </div>
         </div>
 
@@ -1172,15 +1307,6 @@
           <div class="chart-card glass">
             <div class="sec-head"><h3>⚡ 20 lần đo gần nhất</h3><span class="muted">tự làm mới mỗi 2 giây</span></div>
             <div class="chart-box"><canvas id="envChart"></canvas></div>
-          </div>
-          <div class="chart-card glass">
-            <div class="sec-head"><h3>📋 Nhật ký đo thời gian thực</h3></div>
-            <div class="table-box">
-              <table>
-                <thead><tr><th>Thời gian</th><th>Nhiệt độ</th><th>Độ ẩm</th><th>Đất</th><th>Mưa</th><th>Trời</th></tr></thead>
-                <tbody id="table-body"><tr><td colspan="6" style="text-align:center;">Đang tải dữ liệu...</td></tr></tbody>
-              </table>
-            </div>
           </div>
         </div>
       </section>
@@ -2063,6 +2189,36 @@
       </tr>`).join("");
     }
 
+    function setDataPanel(name) {
+      document.querySelectorAll(".data-tab").forEach(b => b.classList.toggle("active", b.dataset.panel === name));
+      document.querySelectorAll(".data-panel").forEach(p => p.classList.toggle("active", p.id === "dp-" + name));
+      setTimeout(() => {
+        if (dataState.days !== 0 && dataState.hist) renderHistory();
+        [histChart, dailyChart, rainChart, npkChart].forEach(c => c && c.resize());
+      }, 80);
+    }
+
+    function openDataTable(kind) {
+      const src = document.getElementById(kind === "daily" ? "daily-table-src" : "live-table-src");
+      if (!src) return;
+      const box = src.querySelector(".table-box");
+      if (!box) return;
+      const title = kind === "daily" ? "🗓️ Nhật ký tổng hợp theo ngày" : "📋 Nhật ký đo thời gian thực";
+      const sub = kind === "daily" ? "Trung bình (thấp nhất – cao nhất) theo từng ngày" : "Các lần đo gần nhất từ Google Sheet";
+      const clone = box.cloneNode(true);
+      clone.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
+      $("modal-content").innerHTML = `<div class="md-head" style="padding-right:40px"><div><div class="eyebrow">Bảng dữ liệu</div><h2 style="font-size:1.35rem;font-weight:800;margin-top:4px">${title}</h2><div class="muted" style="margin-top:4px">${sub}</div></div></div><div class="modal-table">${clone.outerHTML}</div>`;
+      const modal = $("modal");
+      modal.classList.remove("ready");
+      modal.classList.add("show");
+      $("modal-bd").classList.add("show");
+      document.body.style.overflow = "hidden";
+      modalKey = "table-" + kind;
+      modalSrc = document.createElement("div");
+      modalAnimating = false;
+      requestAnimationFrame(() => modal.classList.add("ready"));
+    }
+
     function exportCsv() {
       let rows, label;
       if (dataState.days === 0) {
@@ -2235,6 +2391,7 @@
         go("data");
         setMetric(["temp", "hum", "soil"].includes(key) ? key : "all");
         setRange(days);
+        setDataPanel(key === "npk" ? "npk" : key === "rain" ? "weather" : "trend");
         const target = key === "npk" ? $("npk-card") : key === "rain" ? $("rainChart") : null;
         if (target) setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "center" }), 450);
       };
@@ -2355,8 +2512,9 @@
         el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(el.dataset.metric, el); } });
       });
       document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDetail(); });
-      document.querySelectorAll("#range-chips .chip").forEach(b => b.addEventListener("click", () => setRange(+b.dataset.days)));
-      document.querySelectorAll("#metric-chips .chip").forEach(b => b.addEventListener("click", () => setMetric(b.dataset.m)));
+document.querySelectorAll("#range-chips .chip").forEach(b => b.addEventListener("click", () => setRange(+b.dataset.days)));
+document.querySelectorAll("#metric-chips .chip").forEach(b => b.addEventListener("click", () => setMetric(b.dataset.m)));
+document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", () => setDataPanel(b.dataset.panel)));
       addEventListener("resize", refreshThumbs);
       const savedRange = localStorage.getItem("garden_range");
       if (savedRange !== null && RANGE_LABEL[+savedRange] !== undefined) dataState.days = +savedRange;
