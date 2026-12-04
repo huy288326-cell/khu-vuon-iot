@@ -1507,8 +1507,11 @@
     const MIST_MQTT_URL = "wss://broker.emqx.io:8084/mqtt";
     const MIST_TOPIC_CMD = "khu-vuon-iot/huy288326/mist/cmd";
     const MIST_TOPIC_STATE = "khu-vuon-iot/huy288326/mist/state";
+    const ROOF_TOPIC_CMD = "khu-vuon-iot/huy288326/roof/cmd";
+    const ROOF_TOPIC_STATE = "khu-vuon-iot/huy288326/roof/state";
     let mistMqttClient = null;
     let lastMistLocalCmdAt = 0;
+    let lastRoofLocalCmdAt = 0;
 
     function initMistMqtt() {
       const hwEl = $("mist-hw-status");
@@ -1523,11 +1526,32 @@
         });
         mistMqttClient.on("connect", () => {
           mistMqttClient.subscribe(MIST_TOPIC_STATE);
+          mistMqttClient.subscribe(ROOF_TOPIC_STATE);
           if (hwEl) { hwEl.style.color = "#38bdf8"; hwEl.innerText = "⚡ Kênh tức thì (MQTT): Đã sẵn sàng • Đang chờ ESP-12E..."; }
+          if ($("roof-status")) { $("roof-status").innerText = "🟢 MQTT sẵn sàng • Đang chờ ESP32..."; }
         });
         mistMqttClient.on("message", (topic, payload) => {
-          if (topic !== MIST_TOPIC_STATE || !hwEl) return;
           try {
+            if (topic === ROOF_TOPIC_STATE) {
+              const st = JSON.parse(payload.toString());
+              if (Date.now() - lastRoofLocalCmdAt < 1500) return;
+              const stTxt = ROOF_STATE_TXT[st.state] || st.state || "--";
+              const open = (st.state === "OPEN" || st.state === "OPENING" || st.state === "BACKOFF_OPEN");
+              ctrlState.roofMode = st.mode;
+              ctrlState.roofCmd = open ? "OPEN" : "CLOSE";
+              $("roof-status").innerText = `${st.online ? "🟢 Online (MQTT)" : "🔴 Mất kết nối"} • ${stTxt} • D33: ${st.d33 ? "chạm" : "hở"} • D32: ${st.d32 ? "chạm" : "hở"}`;
+              $("dev-roof").classList.toggle("is-open", open);
+              setSeg("roof-seg", st.mode);
+              const pill = $("roof-pill");
+              pill.textContent = (open ? "☀️ " : "🌧️ ") + stTxt + (st.mode ? (st.mode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
+              pill.classList.toggle("on", open);
+              const chip = $("chip-roof");
+              chip.innerHTML = `<i></i>Mái che: ${stTxt}`;
+              chip.className = "pill " + (open ? "on" : "info");
+              updateQuickCtrl();
+              return;
+            }
+            if (topic !== MIST_TOPIC_STATE || !hwEl) return;
             const st = JSON.parse(payload.toString());
             if (!st.online) {
               hwEl.style.color = "#fbbf24";
@@ -1643,8 +1667,13 @@
       let sentInstant = false;
 
       if (roofMode || roofCmd) {
+        lastRoofLocalCmdAt = Date.now();
         setRoofVisual(roofMode, roofCmd);
-        toast(roofCmd ? (roofCmd === "OPEN" ? "Đang mở mái che..." : "Đang đóng mái che...") : `Mái che: chế độ ${roofMode === "AUTO" ? "tự động" : "thủ công"}`, roofCmd === "CLOSE" ? "🌧️" : (roofCmd ? "☀️" : "🤖"));
+        if (mistMqttClient && mistMqttClient.connected) {
+          mistMqttClient.publish(ROOF_TOPIC_CMD, JSON.stringify({ roofMode: roofMode || "", roofCmd: roofCmd || "", ts: Date.now() }));
+          sentInstant = true;
+        }
+        toast((roofCmd ? (roofCmd === "OPEN" ? "Đang mở mái che..." : "Đang đóng mái che...") : `Mái che: chế độ ${roofMode === "AUTO" ? "tự động" : "thủ công"}`) + (sentInstant ? " ⚡ tức thì" : ""), roofCmd === "CLOSE" ? "🌧️" : (roofCmd ? "☀️" : "🤖"));
       }
       if (mistMode || mistCmd) {
         lastMistLocalCmdAt = Date.now();
