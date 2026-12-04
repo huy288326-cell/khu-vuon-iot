@@ -108,7 +108,7 @@
     @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
     /* ============ BỐ CỤC ============ */
-    .app { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
+    .app { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100vh; }
     .sidebar {
       position: sticky; top: 0; height: 100vh; padding: 24px 16px; display: flex; flex-direction: column; gap: 6px;
       border-right: 1px solid var(--stroke); background: rgba(4, 14, 10, .55); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
@@ -135,7 +135,7 @@
     .nav-btn .nav-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 10px var(--danger); display: none; }
     .side-foot { margin-top: auto; padding: 14px; border-radius: 16px; background: var(--glass); border: 1px solid var(--stroke); font-size: .78rem; color: var(--sub); line-height: 1.5; }
     .side-foot b { color: var(--text); }
-    main { padding: 24px clamp(14px, 3vw, 38px) 110px; max-width: 1320px; width: 100%; margin: 0 auto; }
+    main { padding: 24px clamp(14px, 3vw, 38px) 110px; max-width: 1320px; width: min(100%, 1320px); margin: 0; justify-self: center; min-width: 0; }
 
     @media (max-width: 920px) {
       .app { grid-template-columns: 1fr; }
@@ -172,7 +172,7 @@
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ============ VIEW + HIỆU ỨNG XUẤT HIỆN ============ */
-    .view { display: none; }
+    .view { display: none; min-width: 0; }
     .view.active { display: block; }
     .view.active .reveal { animation: revealIn .75s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
     @keyframes revealIn { from { opacity: 0; transform: translateY(22px) scale(.98); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
@@ -469,57 +469,74 @@
     .video-item a { color: #7dd3fc; text-decoration: none; font-weight: 700; }
 
     /* ============ DỮ LIỆU ============ */
-    .data-toolbar { padding: 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; position: sticky; top: 10px; z-index: 30; }
-    .chips { position: relative; display: flex; gap: 4px; padding: 5px; border-radius: 16px; background: rgba(0,0,0,.28); border: 1px solid var(--stroke); overflow-x: auto; scrollbar-width: none; }
-    .chips::-webkit-scrollbar { display: none; }
-    .chip { position: relative; z-index: 1; border: 0; background: none; color: var(--sub); font-weight: 700; font-size: .82rem; padding: 9px 14px; border-radius: 12px; cursor: pointer; white-space: nowrap; transition: color .35s; }
-    .chip:hover { color: var(--text); }
-    .chip.active { color: #03140c; }
-    .chips .seg-thumb { top: 5px; bottom: 5px; }
-    .chips.metric .seg-thumb { background: linear-gradient(135deg, #e0f2fe, #bbf7d0); }
-    .toolbar-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
-    @media (max-width: 760px) { .data-toolbar { position: static; } .toolbar-right { margin-left: 0; } }
-    .data-source { font-size: .78rem; color: var(--sub); margin: -4px 4px 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .data-source b { color: var(--text); }
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 16px; }
-    .kpi { padding: 16px 18px; overflow: hidden; }
-    .kpi .k-top { display: flex; justify-content: space-between; align-items: center; color: var(--sub); font-size: .8rem; font-weight: 600; }
-    .kpi .k-val { font-size: 1.9rem; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 2px; color: var(--c, var(--text)); font-variant-numeric: tabular-nums; font-family: var(--font-display); }
-    .kpi .k-val small { font-size: .5em; color: var(--sub); font-weight: 600; }
-    .kpi .k-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-    .kpi .k-rows div { background: rgba(0,0,0,.2); border-radius: 10px; padding: 7px 9px; font-size: .74rem; color: var(--sub); }
-    .kpi .k-rows b { display: block; color: var(--text); font-size: .9rem; }
-    .kpi .k-rows em { font-style: normal; font-size: .66rem; color: var(--muted); }
-    .trend { font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
-    .trend.up { color: #fda4af; background: rgba(244,63,94,.12); } .trend.down { color: #7dd3fc; background: rgba(56,189,248,.12); } .trend.flat { color: var(--sub); background: rgba(255,255,255,.06); }
-    .bar-mini { height: 8px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; margin-top: 10px; }
-    .bar-mini i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--c); transition: width 1.2s var(--ease); }
-    .chart-card { padding: 18px; margin-bottom: 16px; position: relative; }
-    .chart-box { height: 340px; position: relative; }
-    .chart-box.sm { height: 260px; }
-    .data-2col { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; }
-    @media (max-width: 900px) { .data-2col { grid-template-columns: 1fr; } }
-    .empty-state { position: absolute; inset: 60px 18px 18px; display: none; place-items: center; text-align: center; color: var(--sub); font-size: .88rem; }
-    .empty-state.show { display: grid; }
-    .loading .chart-box, .loading .kpi { position: relative; }
-    .loading .chart-box::after, .loading .kpi::after {
+    #view-data .data-toolbar { padding: 15px 17px; display: flex; gap: 22px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; position: sticky; top: 10px; z-index: 30; border-radius: 22px; }
+    #view-data .filter-block { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    #view-data .filter-label { display: flex; align-items: center; gap: 7px; padding-left: 5px; font-size: .64rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); }
+    #view-data .filter-label .fl-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    #view-data .filter-label .fl-dot.alt { background: #7dd3fc; box-shadow: 0 0 10px #38bdf8; }
+    #view-data .chips { position: relative; display: flex; gap: 3px; padding: 5px; border-radius: 14px; background: rgba(0,0,0,.3); border: 1px solid var(--stroke); overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+    #view-data .chips::-webkit-scrollbar { display: none; }
+    #view-data .chip { position: relative; z-index: 1; border: 0; background: none; color: var(--sub); font-weight: 700; font-size: .8rem; padding: 8px 13px; border-radius: 11px; cursor: pointer; white-space: nowrap; transition: color .35s; }
+    #view-data .chip:hover { color: var(--text); }
+    #view-data .chip.active { color: #03140c; }
+    #view-data .chips .seg-thumb { border-radius: 11px; }
+    #view-data .chips.metric-filter .seg-thumb { background: linear-gradient(135deg, #bae6fd, #86efac); box-shadow: 0 8px 20px -8px rgba(56,189,248,.6); }
+    #view-data .toolbar-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+    @media (max-width: 860px) {
+      #view-data .data-toolbar { position: static; align-items: stretch; gap: 12px; }
+      #view-data .filter-block { flex: 1 1 220px; }
+      #view-data .toolbar-right { margin-left: 0; flex: 1 1 100%; }
+      #view-data .toolbar-right .ghost-btn { flex: 1; justify-content: center; }
+    }
+    #view-data .data-source { font-size: .79rem; color: var(--sub); margin: 0 2px 16px; padding: 11px 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: linear-gradient(100deg, rgba(52,211,153,.09), rgba(56,189,248,.045) 48%, transparent); border: 1px solid var(--stroke); border-left: 3px solid var(--accent); border-radius: 14px; }
+    #view-data .data-source b { color: var(--text); }
+    #view-data .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    #view-data .kpi { padding: 18px 18px 16px; overflow: hidden; border-radius: 20px; }
+    #view-data .kpi::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--c, var(--accent)), transparent 82%); opacity: .85; }
+    #view-data .kpi .k-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--sub); font-size: .78rem; font-weight: 600; }
+    #view-data .kpi .k-val { font-size: 2.05rem; font-weight: 800; letter-spacing: -.02em; margin: 8px 0 4px; color: var(--c, var(--text)); font-variant-numeric: tabular-nums; font-family: var(--font-display); line-height: 1.1; }
+    #view-data .kpi .k-val small { font-size: .5em; color: var(--sub); font-weight: 600; }
+    #view-data .kpi .k-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 10px; }
+    #view-data .kpi .k-rows div { background: rgba(0,0,0,.22); border-radius: 11px; padding: 8px 10px; font-size: .72rem; color: var(--sub); }
+    #view-data .kpi .k-rows b { display: block; color: var(--text); font-size: .92rem; margin-top: 2px; }
+    #view-data .kpi .k-rows em { font-style: normal; font-size: .64rem; color: var(--muted); }
+    #view-data .trend { font-size: .7rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+    #view-data .trend.up { color: #fda4af; background: rgba(244,63,94,.12); }
+    #view-data .trend.down { color: #7dd3fc; background: rgba(56,189,248,.12); }
+    #view-data .trend.flat { color: var(--sub); background: rgba(255,255,255,.06); }
+    #view-data .bar-mini { height: 8px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; margin-top: 12px; }
+    #view-data .bar-mini i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--c, var(--accent)), var(--accent-2)); transition: width 1.2s var(--ease); }
+    #view-data .chart-card { padding: 20px; margin-bottom: 16px; position: relative; border-radius: 22px; min-width: 0; max-width: 100%; }
+    #view-data .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding-bottom: 13px; border-bottom: 1px solid var(--stroke); }
+    #view-data .sec-head h3 { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; font-family: var(--font-display); }
+    #view-data .sec-head .muted { font-size: .71rem; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid var(--stroke); white-space: nowrap; }
+    #view-data .chart-box { height: 350px; position: relative; }
+    #view-data .chart-box.sm { height: 265px; }
+    #view-data .data-2col { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; }
+    @media (max-width: 900px) { #view-data .data-2col { grid-template-columns: 1fr; } }
+    #view-data .empty-state { position: absolute; inset: 64px 18px 18px; display: none; place-items: center; text-align: center; color: var(--sub); font-size: .88rem; }
+    #view-data .empty-state.show { display: grid; }
+    #view-data .loading .chart-box, #view-data .loading .kpi { position: relative; }
+    #view-data .loading .chart-box::after, #view-data .loading .kpi::after {
       content: ""; position: absolute; inset: 0; border-radius: 14px;
       background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.07) 50%, transparent 80%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite;
     }
     @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-    .table-box { overflow-x: auto; border-radius: 14px; }
-    table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; white-space: nowrap; }
-    th, td { padding: 12px 14px; border-bottom: 1px solid var(--stroke); }
-    th { color: var(--sub); font-weight: 700; font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; background: rgba(0,0,0,.18); position: sticky; top: 0; }
-    tbody tr { transition: background .25s; }
-    tbody tr:hover { background: rgba(52,211,153,.06); }
-    tbody tr.new-row { animation: rowIn .8s var(--ease); }
+    #view-data .table-box { overflow-x: auto; border-radius: 14px; border: 1px solid var(--stroke); background: rgba(0,0,0,.14); max-width: 100%; }
+    #view-data table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; white-space: nowrap; }
+    #view-data th, #view-data td { padding: 12px 16px; border-bottom: 1px solid var(--stroke); }
+    #view-data th { color: var(--sub); font-weight: 700; font-size: .71rem; text-transform: uppercase; letter-spacing: .07em; background: rgba(6,20,14,.72); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 2; }
+    #view-data tbody tr { transition: background .25s; }
+    #view-data tbody tr:nth-child(even) { background: rgba(255,255,255,.015); }
+    #view-data tbody tr:hover { background: rgba(52,211,153,.07); }
+    #view-data tbody tr.new-row { animation: rowIn .8s var(--ease); }
     @keyframes rowIn { from { background: rgba(52,211,153,.25); } to { background: transparent; } }
-    tr:last-child td { border-bottom: none; }
-    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .72rem; font-weight: 700; background: rgba(255,255,255,.06); }
-    .tag.rain { color: #7dd3fc; background: rgba(56,189,248,.14); } .tag.dry { color: #fcd34d; background: rgba(251,191,36,.1); }
-    .heat { display: inline-block; min-width: 54px; padding: 3px 8px; border-radius: 8px; font-weight: 700; text-align: center; }
-    .live-panel, .hist-panel { animation: revealIn .6s var(--ease); }
+    #view-data tr:last-child td { border-bottom: none; }
+    #view-data .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .72rem; font-weight: 700; background: rgba(255,255,255,.06); }
+    #view-data .tag.rain { color: #7dd3fc; background: rgba(56,189,248,.14); }
+    #view-data .tag.dry { color: #fcd34d; background: rgba(251,191,36,.1); }
+    #view-data .heat { display: inline-block; min-width: 54px; padding: 3px 8px; border-radius: 8px; font-weight: 700; text-align: center; }
+    #view-data .live-panel, #view-data .hist-panel { animation: revealIn .6s var(--ease); }
 
     /* ============ MODAL MỞ RỘNG ============ */
     .modal-bd { position: fixed; inset: 0; z-index: 900; background: rgba(2, 8, 5, .6); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); opacity: 0; pointer-events: none; transition: opacity .45s var(--ease); }
@@ -1087,21 +1104,27 @@
       <!-- ===================== DỮ LIỆU ===================== -->
       <section class="view" id="view-data">
         <div class="data-toolbar glass reveal" style="--i:0">
-          <div class="chips" id="range-chips">
-            <span class="seg-thumb"></span>
-            <button class="chip" data-days="0">⚡ Trực tiếp</button>
-            <button class="chip" data-days="1">24 giờ</button>
-            <button class="chip active" data-days="3">3 ngày</button>
-            <button class="chip" data-days="7">7 ngày</button>
-            <button class="chip" data-days="30">1 tháng</button>
-            <button class="chip" data-days="90">3 tháng</button>
+          <div class="filter-block">
+            <div class="filter-label"><span class="fl-dot"></span>Khoảng thời gian</div>
+            <div class="chips" id="range-chips" role="tablist" aria-label="Khoảng thời gian">
+              <span class="seg-thumb"></span>
+              <button class="chip" data-days="0">⚡ Trực tiếp</button>
+              <button class="chip" data-days="1">24 giờ</button>
+              <button class="chip active" data-days="3">3 ngày</button>
+              <button class="chip" data-days="7">7 ngày</button>
+              <button class="chip" data-days="30">1 tháng</button>
+              <button class="chip" data-days="90">3 tháng</button>
+            </div>
           </div>
-          <div class="chips metric" id="metric-chips">
-            <span class="seg-thumb"></span>
-            <button class="chip active" data-m="all">Tất cả</button>
-            <button class="chip" data-m="temp">🌡️ Nhiệt</button>
-            <button class="chip" data-m="hum">💧 Ẩm KK</button>
-            <button class="chip" data-m="soil">🌱 Đất</button>
+          <div class="filter-block">
+            <div class="filter-label"><span class="fl-dot alt"></span>Chỉ số</div>
+            <div class="chips metric-filter" id="metric-chips" role="tablist" aria-label="Chỉ số">
+              <span class="seg-thumb"></span>
+              <button class="chip active" data-m="all">Tất cả</button>
+              <button class="chip" data-m="temp">🌡️ Nhiệt</button>
+              <button class="chip" data-m="hum">💧 Ẩm KK</button>
+              <button class="chip" data-m="soil">🌱 Đất</button>
+            </div>
           </div>
           <div class="toolbar-right">
             <button class="ghost-btn" onclick="reloadData()">↻ Tải lại</button>
@@ -1894,20 +1917,38 @@
     }
 
     function renderHistChart(h, sel) {
-      $("hist-empty").classList.toggle("show", !h.series.length);
+      const all = Array.isArray(h.series) ? h.series : [];
+      const hasVal = (s) => sel.some(k => s[k] && s[k][0] !== null && s[k][0] !== undefined);
+      let series = all.filter(hasVal);
+      let rawMode = false;
+      if (series.length < 2 && Array.isArray(localLog) && localLog.length) {
+        const raw = localLog
+          .filter(r => sel.some(k => r[k === "temp" ? 1 : k === "hum" ? 2 : 3] != null))
+          .slice(-80)
+          .map(r => ({ t: r[0], temp: [r[1], r[1], r[1]], hum: [r[2], r[2], r[2]], soil: [r[3], r[3], r[3]] }))
+          .sort((a, b) => a.t - b.t);
+        if (raw.length >= 2) { series = raw; rawMode = true; }
+      }
+      const nPts = series.length;
+      $("hist-empty").classList.toggle("show", !nPts);
       $("hist-title").textContent = "📈 Diễn biến " + (sel.length === 1 ? METRICS[sel[0]].name.toLowerCase() : "môi trường");
-      $("hist-sub").textContent = sel.length === 1 ? "đường = trung bình • vùng mờ = thấp nhất ↔ cao nhất" : `${h.series.length} điểm dữ liệu`;
+      const dotR = nPts === 1 ? 6 : nPts <= 4 ? 4 : nPts <= 16 ? 2.6 : 0;
+      $("hist-sub").textContent = (sel.length === 1 ? "đường = trung bình • vùng mờ = thấp nhất ↔ cao nhất" : `${nPts} mốc dữ liệu`) + (rawMode ? " • mẫu gần nhất" : (nPts > 0 && nPts <= 2 ? " • chấm = mốc hiện có" : ""));
       if (typeof Chart === "undefined") return;
-      const labels = h.series.map(s => labelFor(s.t, h.bucketMs, h.days));
+      const labels = series.map(s => {
+        if (!rawMode) return labelFor(s.t, h.bucketMs, h.days);
+        const d = new Date(s.t);
+        return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      });
       const ds = [];
       sel.forEach(k => {
         const m = METRICS[k];
-        if (sel.length === 1) {
-          ds.push({ label: "Cao nhất", data: h.series.map(s => s[k][2]), borderColor: hexA(m.color, .35), borderWidth: 1, borderDash: [4, 4], pointRadius: 0, fill: false, tension: .35, spanGaps: true });
-          ds.push({ label: "Thấp nhất", data: h.series.map(s => s[k][1]), borderColor: hexA(m.color, .35), borderWidth: 1, borderDash: [4, 4], backgroundColor: hexA(m.color, .14), pointRadius: 0, fill: "-1", tension: .35, spanGaps: true });
+        if (sel.length === 1 && !rawMode) {
+          ds.push({ label: "Cao nhất", data: series.map(s => s[k][2]), borderColor: hexA(m.color, .35), borderWidth: 1, borderDash: [4, 4], pointRadius: 0, fill: false, tension: .35, spanGaps: true });
+          ds.push({ label: "Thấp nhất", data: series.map(s => s[k][1]), borderColor: hexA(m.color, .35), borderWidth: 1, borderDash: [4, 4], backgroundColor: hexA(m.color, .14), pointRadius: 0, fill: "-1", tension: .35, spanGaps: true });
         }
-        ds.push({ label: `${m.name} (${m.unit})`, data: h.series.map(s => s[k][0]), borderColor: m.color, backgroundColor: sel.length === 1 ? m.color : gradientFill(m.color, .18),
-          fill: sel.length === 1 ? false : true, borderWidth: 2.6, tension: .35, pointRadius: 0, pointHoverRadius: 6, pointBackgroundColor: m.color, spanGaps: true });
+        ds.push({ label: `${m.name} (${m.unit})`, data: series.map(s => s[k][0]), borderColor: m.color, backgroundColor: sel.length === 1 ? m.color : gradientFill(m.color, .18),
+          fill: sel.length === 1 ? false : true, borderWidth: 2.6, tension: .35, pointRadius: dotR, pointHoverRadius: 7, pointBorderWidth: 2, pointBorderColor: "rgba(6,20,14,.85)", pointBackgroundColor: m.color, spanGaps: true });
       });
       if (histChart) histChart.destroy();
       const opt = chartBaseOptions();
@@ -2239,7 +2280,10 @@
       requestAnimationFrame(refreshThumbs);
       if (view === "data") {
         if (dataState.days !== 0 && !dataState.hist) loadHistory(dataState.days);
-        setTimeout(() => [histChart, dailyChart, rainChart, npkChart, chartInstance].forEach(c => c && c.resize()), 60);
+        setTimeout(() => {
+          if (dataState.days !== 0 && dataState.hist) renderHistory();
+          [histChart, dailyChart, rainChart, npkChart, chartInstance].forEach(c => c && c.resize());
+        }, 90);
       }
     }
 
