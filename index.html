@@ -1541,7 +1541,7 @@
               const open = (st.state === "OPEN" || st.state === "OPENING" || st.state === "BACKOFF_OPEN");
               ctrlState.roofMode = st.mode;
               ctrlState.roofCmd = open ? "OPEN" : "CLOSE";
-              $("roof-status").innerText = `${st.online ? "🟢 Online (MQTT)" : "🔴 Mất kết nối"} • ${stTxt} • D33: ${st.d33 ? "chạm" : "hở"} • D32: ${st.d32 ? "chạm" : "hở"}`;
+              $("roof-status").innerText = `${(st.online && (Date.now() - lastRoofMqttAt < 12000)) ? "🟢 Online (MQTT)" : "🔴 Mất kết nối"} • ${stTxt} • D33: ${st.d33 ? "chạm" : "hở"} • D32: ${st.d32 ? "chạm" : "hở"}`;
               $("dev-roof").classList.toggle("is-open", open);
               setSeg("roof-seg", st.mode);
               const pill = $("roof-pill");
@@ -1635,7 +1635,7 @@
         if (ctrl.roofState) {
           const stTxt = ROOF_STATE_TXT[ctrl.roofState] || ctrl.roofState;
           const seen = Number(ctrl.roofSeen || 0);
-          const online = seen > 0 && (Date.now() - seen < 12000);
+          const online = (ctrl.roofOnline !== undefined) ? !!ctrl.roofOnline : (seen > 0 && (Date.now() - seen < 15000));
           $("roof-status").innerText =
             `${online ? "🟢 Online" : "🔴 Mất kết nối"} • ${stTxt} • D33: ${ctrl.d33 ? "chạm" : "hở"} • D32: ${ctrl.d32 ? "chạm" : "hở"}`;
           ctrlState.roofMode = ctrl.roofMode;
@@ -3929,6 +3929,14 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
     // Tải ngay lập tức và tự động làm mới mỗi 2 giây
     fetchData();
     setInterval(fetchData, 2000);
+    setInterval(() => {
+      if (lastRoofMqttAt && Date.now() - lastRoofMqttAt > 12000) {
+        const el = $("roof-status");
+        if (el && el.innerText.indexOf("Mất kết nối") < 0) {
+          el.innerText = el.innerText.replace(/🟢[^•]*/, "🔴 Mất kết nối ");
+        }
+      }
+    }, 3000);
   </script>
 </body>
 </html>
