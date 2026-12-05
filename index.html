@@ -1552,7 +1552,9 @@
               const open = (st.state === "OPEN" || st.state === "OPENING" || st.state === "BACKOFF_OPEN");
               ctrlState.roofMode = st.mode;
               ctrlState.roofCmd = open ? "OPEN" : "CLOSE";
-              $("roof-status").innerText = `${st.online ? "🟢 Online (MQTT)" : "🔴 Mất kết nối"} • ${stTxt} • D33: ${st.d33 ? "chạm" : "hở"} • D32: ${st.d32 ? "chạm" : "hở"}`;
+              $("roof-status").innerText = st.online
+                ? `🟢 Online (MQTT) • ${stTxt} • D33: ${st.d33 ? "chạm" : "hở"} • D32: ${st.d32 ? "chạm" : "hở"}`
+                : `🔴 Mất kết nối • D33: ${st.d33 ? "chạm" : "hở"} • D32: ${st.d32 ? "chạm" : "hở"}`;
               $("dev-roof").classList.toggle("is-open", open);
               setSeg("roof-seg", st.mode);
               const pill = $("roof-pill");
