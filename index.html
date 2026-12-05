@@ -1335,7 +1335,7 @@
     let lastLatest = null;
     let lastNpk = null;
     let lastTopRowTime = "";
-    const ctrlState = { roofMode: null, roofCmd: null, mistMode: null, mistOn: null };
+    const ctrlState = { roofMode: null, roofCmd: null, mistMode: null, mistOn: null, roofState: "" };
     const $ = (id) => document.getElementById(id);
 
     // ======================= TIỆN ÍCH =======================
@@ -1509,6 +1509,15 @@
     const MIST_TOPIC_STATE = "khu-vuon-iot/huy288326/mist/state";
     const ROOF_TOPIC_CMD = "khu-vuon-iot/huy288326/roof/cmd";
     const ROOF_TOPIC_STATE = "khu-vuon-iot/huy288326/roof/state";
+    // ESP32 phat heartbeat moi 0.5s. Mat heartbeat ~3s => bao offline gan nhu tuc thi.
+    // Khi dong co dang chay, WiFi co the chop 2-6s do nhieu dien tu => noi rong cua so.
+    const ROOF_HB_IDLE_MS = 3000;
+    const ROOF_HB_MOVING_MS = 8000;
+    function roofHeartbeatTimeout() {
+      const s = ctrlState.roofState;
+      return (s === "OPENING" || s === "CLOSING" || s === "BACKOFF" || s === "BACKOFF_OPEN")
+        ? ROOF_HB_MOVING_MS : ROOF_HB_IDLE_MS;
+    }
     let mistMqttClient = null;
     let lastMistLocalCmdAt = 0;
     let lastRoofLocalCmdAt = 0;
@@ -1528,6 +1537,7 @@
         mistMqttClient.on("connect", () => {
           mistMqttClient.subscribe(MIST_TOPIC_STATE);
           mistMqttClient.subscribe(ROOF_TOPIC_STATE);
+          lastRoofMqttAt = Date.now();
           if (hwEl) { hwEl.style.color = "#38bdf8"; hwEl.innerText = "⚡ Kênh tức thì (MQTT): Đã sẵn sàng • Đang chờ ESP-12E..."; }
           if ($("roof-status")) { $("roof-status").innerText = "🟢 MQTT sẵn sàng • Đang chờ ESP32..."; }
         });
@@ -1536,12 +1546,13 @@
             if (topic === ROOF_TOPIC_STATE) {
               const st = JSON.parse(payload.toString());
               lastRoofMqttAt = Date.now();
+              ctrlState.roofState = st.state || "";
               if (Date.now() - lastRoofLocalCmdAt < 1500) return;
               const stTxt = ROOF_STATE_TXT[st.state] || st.state || "--";
               const open = (st.state === "OPEN" || st.state === "OPENING" || st.state === "BACKOFF_OPEN");
               ctrlState.roofMode = st.mode;
               ctrlState.roofCmd = open ? "OPEN" : "CLOSE";
-              $("roof-status").innerText = `${(st.online && (Date.now() - lastRoofMqttAt < 12000)) ? "🟢 Online (MQTT)" : "🔴 Mất kết nối"} • ${stTxt} • D33: ${st.d33 ? "chạm" : "hở"} • D32: ${st.d32 ? "chạm" : "hở"}`;
+              $("roof-status").innerText = `${st.online ? "🟢 Online (MQTT)" : "🔴 Mất kết nối"} • ${stTxt} • D33: ${st.d33 ? "chạm" : "hở"} • D32: ${st.d32 ? "chạm" : "hở"}`;
               $("dev-roof").classList.toggle("is-open", open);
               setSeg("roof-seg", st.mode);
               const pill = $("roof-pill");
@@ -1626,16 +1637,20 @@
     const ROOF_STATE_TXT = {
       OPEN: "ĐANG MỞ", CLOSING: "ĐANG ĐÓNG...", CLOSED: "ĐÃ ĐÓNG",
       OPENING: "ĐANG MỞ...", BACKOFF: "ĐANG NHẢ CÔNG TẮC D33...",
-      BACKOFF_OPEN: "ĐANG NHẢ CÔNG TẮC D32...", STOPPED: "ĐÃ DỪNG"
+      BACKOFF_OPEN: "ĐANG NHẢ CÔNG TẮC D32...", STOPPED: "ĐÃ DỪNG",
+      OFFLINE: "MẤT KẾT NỐI"
     };
     function updateControlUI(ctrl) {
       if (!ctrl) return;
-      const roofMqttLive = (!!mistMqttClient && mistMqttClient.connected && (Date.now() - lastRoofMqttAt < 30000));
+      // Khi kenh MQTT dang mo, MQTT la nguon duy nhat (heartbeat 3s) de bao offline tuc thi.
+      // Chi dung du phong Google Sheets khi MQTT khong ket noi duoc.
+      const roofMqttLive = (!!mistMqttClient && mistMqttClient.connected);
       if (!roofMqttLive) {
         if (ctrl.roofState) {
+          ctrlState.roofState = ctrl.roofState;
           const stTxt = ROOF_STATE_TXT[ctrl.roofState] || ctrl.roofState;
           const seen = Number(ctrl.roofSeen || 0);
-          const online = (ctrl.roofOnline !== undefined) ? !!ctrl.roofOnline : (seen > 0 && (Date.now() - seen < 15000));
+          const online = (ctrl.roofOnline !== undefined) ? !!ctrl.roofOnline : (seen > 0 && (Date.now() - seen < 8000));
           $("roof-status").innerText =
             `${online ? "🟢 Online" : "🔴 Mất kết nối"} • ${stTxt} • D33: ${ctrl.d33 ? "chạm" : "hở"} • D32: ${ctrl.d32 ? "chạm" : "hở"}`;
           ctrlState.roofMode = ctrl.roofMode;
@@ -3929,14 +3944,17 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
     // Tải ngay lập tức và tự động làm mới mỗi 2 giây
     fetchData();
     setInterval(fetchData, 2000);
+    // Watchdog 0.5s: mat heartbeat ~3s (8s khi dong co chay) => bao offline ngay.
     setInterval(() => {
-      if (lastRoofMqttAt && Date.now() - lastRoofMqttAt > 12000) {
+      if (!(mistMqttClient && mistMqttClient.connected)) return;
+      const stale = !lastRoofMqttAt || (Date.now() - lastRoofMqttAt > roofHeartbeatTimeout());
+      if (stale) {
         const el = $("roof-status");
         if (el && el.innerText.indexOf("Mất kết nối") < 0) {
           el.innerText = el.innerText.replace(/🟢[^•]*/, "🔴 Mất kết nối ");
         }
       }
-    }, 3000);
+    }, 500);
   </script>
 </body>
 </html>
