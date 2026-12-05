@@ -1512,6 +1512,7 @@
     let mistMqttClient = null;
     let lastMistLocalCmdAt = 0;
     let lastRoofLocalCmdAt = 0;
+    let lastRoofMqttAt = 0;
 
     function initMistMqtt() {
       const hwEl = $("mist-hw-status");
@@ -1534,6 +1535,7 @@
           try {
             if (topic === ROOF_TOPIC_STATE) {
               const st = JSON.parse(payload.toString());
+              lastRoofMqttAt = Date.now();
               if (Date.now() - lastRoofLocalCmdAt < 1500) return;
               const stTxt = ROOF_STATE_TXT[st.state] || st.state || "--";
               const open = (st.state === "OPEN" || st.state === "OPENING" || st.state === "BACKOFF_OPEN");
@@ -1628,7 +1630,8 @@
     };
     function updateControlUI(ctrl) {
       if (!ctrl) return;
-      if (ctrl.roofState) {
+      const roofMqttLive = (!!mistMqttClient && mistMqttClient.connected && (Date.now() - lastRoofMqttAt < 5000));
+      if (ctrl.roofState && !roofMqttLive) {
         const stTxt = ROOF_STATE_TXT[ctrl.roofState] || ctrl.roofState;
         const seen = Number(ctrl.roofSeen || 0);
         const online = seen > 0 && (Date.now() - seen < 12000);
