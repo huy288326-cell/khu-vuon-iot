@@ -1630,29 +1630,31 @@
     };
     function updateControlUI(ctrl) {
       if (!ctrl) return;
-      const roofMqttLive = (!!mistMqttClient && mistMqttClient.connected && (Date.now() - lastRoofMqttAt < 5000));
-      if (ctrl.roofState && !roofMqttLive) {
-        const stTxt = ROOF_STATE_TXT[ctrl.roofState] || ctrl.roofState;
-        const seen = Number(ctrl.roofSeen || 0);
-        const online = seen > 0 && (Date.now() - seen < 12000);
-        $("roof-status").innerText =
-          `${online ? "🟢 Online" : "🔴 Mất kết nối"} • ${stTxt} • D33: ${ctrl.d33 ? "chạm" : "hở"} • D32: ${ctrl.d32 ? "chạm" : "hở"}`;
-        ctrlState.roofMode = ctrl.roofMode;
-        ctrlState.roofCmd = ctrl.roofCmd;
-        const open = (ctrl.roofState === "OPEN" || ctrl.roofState === "OPENING");
-        $("dev-roof").classList.toggle("is-open", open);
-        setSeg("roof-seg", ctrl.roofMode);
-        const pill = $("roof-pill");
-        pill.textContent = (open ? "☀️ " : "🌧️ ") + stTxt +
-          (ctrl.roofMode ? (ctrl.roofMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
-        pill.classList.toggle("on", open);
-        const chip = $("chip-roof");
-        chip.innerHTML = `<i></i>Mái che: ${stTxt}`;
-        chip.className = "pill " + (open ? "on" : "info");
-        updateQuickCtrl();
-      } else {
-        $("roof-status").innerText = `Chế độ: ${ctrl.roofMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.roofCmd === "CLOSE" ? "ĐÓNG" : "MỞ"}`;
-        setRoofVisual(ctrl.roofMode, ctrl.roofCmd);
+      const roofMqttLive = (!!mistMqttClient && mistMqttClient.connected && (Date.now() - lastRoofMqttAt < 30000));
+      if (!roofMqttLive) {
+        if (ctrl.roofState) {
+          const stTxt = ROOF_STATE_TXT[ctrl.roofState] || ctrl.roofState;
+          const seen = Number(ctrl.roofSeen || 0);
+          const online = seen > 0 && (Date.now() - seen < 12000);
+          $("roof-status").innerText =
+            `${online ? "🟢 Online" : "🔴 Mất kết nối"} • ${stTxt} • D33: ${ctrl.d33 ? "chạm" : "hở"} • D32: ${ctrl.d32 ? "chạm" : "hở"}`;
+          ctrlState.roofMode = ctrl.roofMode;
+          ctrlState.roofCmd = ctrl.roofCmd;
+          const open = (ctrl.roofState === "OPEN" || ctrl.roofState === "OPENING");
+          $("dev-roof").classList.toggle("is-open", open);
+          setSeg("roof-seg", ctrl.roofMode);
+          const pill = $("roof-pill");
+          pill.textContent = (open ? "☀️ " : "🌧️ ") + stTxt +
+            (ctrl.roofMode ? (ctrl.roofMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
+          pill.classList.toggle("on", open);
+          const chip = $("chip-roof");
+          chip.innerHTML = `<i></i>Mái che: ${stTxt}`;
+          chip.className = "pill " + (open ? "on" : "info");
+          updateQuickCtrl();
+        } else {
+          $("roof-status").innerText = `Chế độ: ${ctrl.roofMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.roofCmd === "CLOSE" ? "ĐÓNG" : "MỞ"}`;
+          setRoofVisual(ctrl.roofMode, ctrl.roofCmd);
+        }
       }
       // Tránh ghi đè trạng thái cũ trong 4s ngay sau khi bấm nút MQTT tức thì
       if (Date.now() - lastMistLocalCmdAt > 4000) {
