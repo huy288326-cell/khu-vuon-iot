@@ -63,14 +63,13 @@
         radial-gradient(900px 700px at 110% 0%, #0b2f3a 0%, transparent 55%),
         linear-gradient(180deg, #06140e, #030c08);
     }
-    .blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .32; animation: blobFloat 26s ease-in-out infinite; }
-    .b1 { width: 520px; height: 520px; background: #10b981; top: -160px; left: -120px; }
-    .b2 { width: 460px; height: 460px; background: #0ea5e9; top: 30%; right: -160px; animation-delay: -8s; }
-    .b3 { width: 560px; height: 560px; background: #65a30d; bottom: -260px; left: 30%; animation-delay: -16s; opacity: .22; }
+    .blob { position: absolute; border-radius: 50%; opacity: .28; pointer-events: none; will-change: transform; animation: blobFloat 32s ease-in-out infinite; }
+    .b1 { width: 560px; height: 560px; background: radial-gradient(circle, rgba(16,185,129,.75) 0%, transparent 70%); top: -180px; left: -140px; }
+    .b2 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(14,165,233,.7) 0%, transparent 70%); top: 28%; right: -160px; animation-delay: -10s; }
+    .b3 { width: 580px; height: 580px; background: radial-gradient(circle, rgba(101,163,13,.65) 0%, transparent 70%); bottom: -260px; left: 28%; animation-delay: -20s; opacity: .22; }
     @keyframes blobFloat {
-      0%, 100% { transform: translate(0, 0) scale(1); }
-      33% { transform: translate(70px, 40px) scale(1.12); }
-      66% { transform: translate(-50px, 70px) scale(.94); }
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(40px, 28px, 0) scale(1.06); }
     }
     .bg-grid {
       position: fixed; inset: 0; z-index: -2; pointer-events: none; opacity: .5;
@@ -174,17 +173,18 @@
     /* ============ VIEW + HIỆU ỨNG XUẤT HIỆN ============ */
     .view { display: none; min-width: 0; }
     .view.active { display: block; }
-    .view.active .reveal { animation: revealIn .75s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
-    @keyframes revealIn { from { opacity: 0; transform: translateY(22px) scale(.98); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+    .view.active .reveal { animation: revealIn .42s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 35ms); }
+    @keyframes revealIn { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
 
     .glass {
       background:
         radial-gradient(120% 80% at 50% -20%, rgba(255,255,255,.075), transparent 55%),
         linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
       border: 1px solid var(--stroke); border-radius: var(--radius);
-      backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
-      box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 -1px 0 rgba(0,0,0,.25) inset, 0 24px 60px -28px rgba(0,0,0,.7);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 18px 42px -24px rgba(0,0,0,.65);
       position: relative;
+      contain: layout style;
     }
     .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
     .sec-head h3 { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; font-family: var(--font-display); }
@@ -195,23 +195,18 @@
 
     /* ============ HIỆU ỨNG NGHIÊNG 3D + ĐÈN RỌI + THU PHÓNG ============ */
     .tilt {
-      position: relative; transform-style: preserve-3d; cursor: pointer;
+      position: relative; cursor: pointer;
       transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, var(--ty, 0px), 0) scale(var(--s, 1));
-      transition: transform .65s var(--ease), box-shadow .5s var(--ease), border-color .4s;
-      will-change: transform;
+      transition: transform .35s var(--ease), border-color .3s;
     }
     .tilt::after {
-      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .45s;
-      background:
-        radial-gradient(440px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--c, #34d399) 24%, transparent), transparent 46%),
-        radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.14), transparent 60%);
-      mix-blend-mode: screen;
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--c, #34d399) 20%, transparent), transparent 48%);
     }
-    .tilt.hovering { --s: 1.028; --ty: -7px; transition: transform .18s linear, box-shadow .5s var(--ease), border-color .4s;
-      border-color: color-mix(in srgb, var(--c, #34d399) 42%, transparent);
-      box-shadow: 0 40px 80px -34px color-mix(in srgb, var(--c, #34d399) 60%, transparent), 0 1px 0 rgba(255,255,255,.1) inset; }
+    .tilt.hovering { --s: 1.02; --ty: -4px; transition: transform .15s linear, border-color .3s;
+      border-color: color-mix(in srgb, var(--c, #34d399) 42%, transparent); }
     .tilt.hovering::after { opacity: 1; }
-    .tilt.pressing { --s: .975; --ty: -2px; transition-duration: .12s; }
+    .tilt.pressing { --s: .98; --ty: -1px; transition-duration: .1s; }
     .ripple { position: absolute; border-radius: 50%; transform: scale(0); background: rgba(255,255,255,.35); pointer-events: none; animation: ripple .7s var(--ease) forwards; }
     @keyframes ripple { to { transform: scale(1); opacity: 0; } }
 
@@ -706,6 +701,38 @@
       .cam-head h2 .muted { display: none; }
       .modal { padding: 18px; border-radius: 22px; width: calc(100vw - 16px); max-height: calc(100dvh - 24px); }
       .modal-table table { min-width: 480px; }
+
+      /* Tối ưu riêng cho điện thoại: lưới 2x2 gọn gàng, nút bấm lớn dễ chạm */
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+      .metric { padding: 14px 12px; border-radius: 18px; }
+      .metric .m-ico { width: 42px; height: 42px; }
+      .metric .m-value { font-size: 1.45rem; }
+      .metric .m-badge { font-size: .64rem; padding: 3px 7px; }
+      .metric .spark { height: 28px; margin-top: 6px; }
+      .metric .m-foot { display: none; }
+      .npk-wrap { padding: 14px; margin-bottom: 12px; }
+      .npk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .npk { padding: 12px 10px; gap: 10px; border-radius: 14px; }
+      .npk .tube { width: 22px; height: 64px; }
+      .npk .m-value { font-size: 1.15rem; }
+      .npk .m-label { font-size: .7rem; }
+      .hero-top { gap: 12px; }
+      .score { width: 82px; height: 82px; }
+      .score-num { font-size: 1.45rem; }
+      .ctrl-btn, .seg button { min-height: 44px; }
+      .ctrl-btns { gap: 8px; }
+      .quick-card { padding: 14px; }
+    }
+
+    /* Tối ưu hiệu năng GPU trên điện thoại & thiết bị cảm ứng */
+    @media (max-width: 920px), (hover: none) {
+      button, a, .tilt, .chip, .nav-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+      .bg-noise, .blob { display: none !important; }
+      .glass, .sidebar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(8, 24, 17, .9) !important; box-shadow: 0 8px 24px -12px rgba(0,0,0,.55) !important; }
+      .tilt { transform: none !important; will-change: auto; }
+      .tilt::after { display: none !important; }
+      .page-title { filter: none; }
+      .view.active .reveal { animation-duration: .25s; animation-delay: 0ms; }
     }
   </style>
 </head>
@@ -2669,29 +2696,46 @@
       $("greet").textContent = h < 5 ? "Khuya rồi, khu vườn vẫn được canh giữ 🌙" : h < 11 ? "Chào buổi sáng ☀️" : h < 13 ? "Chào buổi trưa 🌤️" : h < 18 ? "Chào buổi chiều 🌿" : "Chào buổi tối 🌙";
     }
 
-    // ======================= HẠT SÁNG BAY (ĐOM ĐÓM / PHẤN HOA) =======================
+    // ======================= HẠT SÁNG BAY (TỐI ƯU NHẸ MƯỢT) =======================
     function initFx() {
       const c = $("fx-canvas"), ctx = c.getContext("2d");
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      let W, H, dpr = Math.min(2, devicePixelRatio || 1);
-      const resize = () => { W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; c.style.width = innerWidth + "px"; c.style.height = innerHeight + "px"; };
+      if (!ctx || matchMedia("(prefers-reduced-motion: reduce)").matches || innerWidth < 768) {
+        if (c) c.style.display = "none";
+        return;
+      }
+      let W, H, dpr = 1;
+      const resize = () => { W = c.width = innerWidth; H = c.height = innerHeight; c.style.width = W + "px"; c.style.height = H + "px"; };
       resize(); addEventListener("resize", resize);
-      const N = innerWidth < 700 ? 18 : 36;
-      const spawn = (init) => ({ x: Math.random() * W, y: init ? Math.random() * H : H + 20, r: (Math.random() * 1.8 + .6) * dpr, vy: -(Math.random() * .25 + .08) * dpr, vx: (Math.random() - .5) * .15 * dpr, ph: Math.random() * 6.28, g: Math.random() < .5 });
+
+      // Tạo sẵn 3 sprite phát sáng 1 lần duy nhất thay vì createRadialGradient mỗi frame
+      const mkSprite = (rgb) => {
+        const s = document.createElement("canvas");
+        s.width = s.height = 32;
+        const gctx = s.getContext("2d");
+        const g = gctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+        g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(1, `rgba(${rgb},0)`);
+        gctx.fillStyle = g; gctx.fillRect(0, 0, 32, 32);
+        return s;
+      };
+      const sprGold = mkSprite("250,224,90"), sprLime = mkSprite("163,230,53"), sprMint = mkSprite("52,211,153");
+
+      const N = 22;
+      const spawn = (init) => ({ x: Math.random() * W, y: init ? Math.random() * H : H + 20, sz: Math.random() * 10 + 8, vy: -(Math.random() * .35 + .12), vx: (Math.random() - .5) * .2, ph: Math.random() * 6.28, g: Math.random() < .5 });
       const parts = Array.from({ length: N }, () => spawn(true));
+      let lastT = 0;
       const tick = (t) => {
+        requestAnimationFrame(tick);
+        if (document.hidden || t - lastT < 33) return; // giới hạn ~30 FPS, nghỉ khi ẩn tab
+        lastT = t;
         ctx.clearRect(0, 0, W, H);
         const night = !!window.__night;
         for (const p of parts) {
-          p.y += p.vy; p.x += p.vx + Math.sin(t / 2000 + p.ph) * .2 * dpr;
+          p.y += p.vy; p.x += p.vx + Math.sin(t / 2200 + p.ph) * .2;
           if (p.y < -20) Object.assign(p, spawn(false));
-          const a = ((Math.sin(t / 900 + p.ph) + 1) / 2) * (night ? .85 : .4) + .08;
-          const col = night ? "250,224,90" : (p.g ? "163,230,53" : "52,211,153");
-          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
-          g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`);
-          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 5, 0, 6.283); ctx.fill();
+          ctx.globalAlpha = ((Math.sin(t / 900 + p.ph) + 1) / 2) * (night ? .75 : .35) + .08;
+          ctx.drawImage(night ? sprGold : (p.g ? sprLime : sprMint), p.x - p.sz / 2, p.y - p.sz / 2, p.sz, p.sz);
         }
-        requestAnimationFrame(tick);
+        ctx.globalAlpha = 1;
       };
       requestAnimationFrame(tick);
     }
@@ -2701,7 +2745,7 @@
     let splashDone = false;
     function hideSplash() {
       if (splashDone) return; splashDone = true;
-      setTimeout(() => { $("splash").classList.add("hide"); refreshThumbs(); }, Math.max(0, 1500 - (performance.now() - splashStart)));
+      setTimeout(() => { $("splash").classList.add("hide"); refreshThumbs(); }, Math.max(0, 650 - (performance.now() - splashStart)));
     }
 
     // ======================= KHỞI TẠO GIAO DIỆN =======================
