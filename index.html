@@ -331,7 +331,8 @@
 
     /* ============ NPK ============ */
     .npk-wrap { padding: 20px; margin-bottom: 18px; }
-    .npk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .npk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 1080px) { .npk-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 760px) { .npk-grid { grid-template-columns: 1fr; } }
     .npk { display: flex; gap: 16px; align-items: center; padding: 16px; border-radius: 18px; background: rgba(255,255,255,.035); border: 1px solid var(--stroke); }
     .tube { width: 34px; height: 86px; border-radius: 18px; background: rgba(255,255,255,.06); border: 1px solid var(--stroke-2); position: relative; overflow: hidden; flex: none; }
@@ -1002,6 +1003,10 @@
               <div class="tube"><div class="liquid" id="liq-k"><i></i><i></i><i></i></div></div>
               <div><div class="m-label">Kali (K) trong đất</div><div class="m-value" id="val-k">--</div><span class="m-badge" id="st-k">--</span></div>
             </article>
+            <article class="npk tilt" style="--c:#fb923c">
+              <div class="tube"><div class="liquid" id="liq-soil-temp" style="--p:0.4"><i></i><i></i><i></i></div></div>
+              <div><div class="m-label">Nhiệt độ đất</div><div class="m-value" id="val-soil-temp">--</div><span class="m-badge" id="st-soil-temp">--</span></div>
+            </article>
           </div>
         </div>
 
@@ -1194,22 +1199,26 @@
               <div class="ai-box">
                 <h3>🌱 Nhận diện Cây / Lá <span class="ai-pill pill-info" id="ai-time">Chưa quét</span></h3>
                 <div class="ai-line"><span>Tên cây:</span> <b id="ai-plant-name">--</b> <i id="ai-plant-sci" style="color:#93c5fd;"></i></div>
-                <div class="ai-line"><span>Độ tin cậy &amp; đặc điểm:</span> <span id="ai-plant-feat" style="color:var(--text);">--</span></div>
+                <div class="ai-line"><span>Độ tin cậy &amp; Model AI:</span> <b id="ai-plant-conf" style="color:#4ade80;">--</b> <span id="ai-model-used" style="color:var(--sub);font-size:.82rem;"></span></div>
+                <div class="ai-line"><span>Đặc điểm nhận dạng:</span> <span id="ai-plant-feat" style="color:var(--text);">--</span></div>
               </div>
               <div class="ai-box">
                 <h3>🐛 Tình trạng Sâu Bệnh <span class="ai-pill pill-ok" id="ai-pest-badge">--</span></h3>
-                <div class="ai-line"><span>Phát hiện:</span> <b id="ai-pest-name">--</b></div>
+                <div class="ai-line"><span>Phát hiện:</span> <b id="ai-pest-name">--</b> <span id="ai-pest-level" style="color:#fca5a5;font-size:.84rem;"></span></div>
                 <div class="ai-line"><span>Triệu chứng:</span> <span id="ai-pest-symp" style="color:var(--text);">--</span></div>
                 <div class="ai-line"><span>Cách xử lý:</span> <span id="ai-pest-treat" style="color:#fde68a;">--</span></div>
               </div>
               <div class="ai-box" style="margin-bottom:0;">
-                <h3>💧 Hướng dẫn Chăm Sóc</h3>
+                <h3>💧 Hướng dẫn Chăm Sóc &amp; Thông số AI</h3>
                 <div class="care-mini">
                   <div class="care-chip"><b>💧 Tưới nước</b><span id="ai-c-water">--</span></div>
                   <div class="care-chip"><b>☀️ Ánh sáng</b><span id="ai-c-light">--</span></div>
                   <div class="care-chip"><b>🪴 Đất &amp; Phân bón</b><span id="ai-c-soil">--</span></div>
-                  <div class="care-chip"><b>📝 Lưu ý</b><span id="ai-c-note">--</span></div>
+                  <div class="care-chip"><b>🌡️ Nhiệt độ đất</b><span id="ai-c-soil-temp">--</span></div>
+                  <div class="care-chip"><b>📝 Lưu ý chăm sóc</b><span id="ai-c-note">--</span></div>
+                  <div class="care-chip"><b>🤖 Ngưỡng tự động ESP32</b><span id="ai-c-thresholds">--</span></div>
                 </div>
+                <div class="ai-line" style="margin-top:10px;font-size:.82rem;color:#93c5fd;"><span>Tóm tắt hồ sơ AI:</span> <span id="ai-c-profile-note">--</span></div>
               </div>
             </div>
           </div>
@@ -1523,7 +1532,7 @@
     const HUB_TOPIC_STATE = "khu-vuon-iot/huy288326/hub/state";
     const ROOF_TOPIC_CMD = "khu-vuon-iot/huy288326/roof/cmd";
     const ROOF_TOPIC_STATE = "khu-vuon-iot/huy288326/roof/state";
-    let activePlantProfile = { plantName: "Mặc định", tempMax: 33, humMin: 55, soilMin: 40, lightMax: 85, closeOnRain: true };
+    let activePlantProfile = { plantName: "Mặc định", tempMax: 33, humMin: 55, soilMin: 40, soilTempMin: 18, soilTempMax: 28, lightMax: 85, closeOnRain: true, note: "" };
     // ESP32 phat heartbeat moi 0.5s. Mat heartbeat ~3s => bao offline gan nhu tuc thi.
     // Khi dong co dang chay, WiFi co the chop 2-6s do nhieu dien tu => noi rong cua so.
     const ROOF_HB_IDLE_MS = 3000;
@@ -1750,12 +1759,20 @@
     function renderPlantProfileUI(prof, reason) {
       if (!prof) return;
       activePlantProfile = Object.assign({}, activePlantProfile, prof);
+      const sMin = activePlantProfile.soilTempMin ?? 18;
+      const sMax = activePlantProfile.soilTempMax ?? 28;
+      const threshTxt = `Nhiệt KK ≤ ${activePlantProfile.tempMax}°C • Ẩm KK ≥ ${activePlantProfile.humMin}% • Ẩm đất ≥ ${activePlantProfile.soilMin}% • Nhiệt đất ${sMin}–${sMax}°C • Ánh sáng ≤ ${activePlantProfile.lightMax}% • ${activePlantProfile.closeOnRain ? "Đóng khi mưa" : "Không tự đóng khi mưa"}`;
       const pEl = $("rule-ai-plant");
       const tEl = $("rule-ai-thresholds");
       const rEl = $("rule-ai-reason");
       if (pEl) pEl.textContent = `Cây đang chăm sóc (AI): ${activePlantProfile.plantName || "Mặc định"}`;
-      if (tEl) tEl.textContent = `Ngưỡng AI: Nhiệt độ ≤ ${activePlantProfile.tempMax}°C • Ẩm KK ≥ ${activePlantProfile.humMin}% • Ẩm đất ≥ ${activePlantProfile.soilMin}% • Ánh sáng ≤ ${activePlantProfile.lightMax}% • ${activePlantProfile.closeOnRain ? "Tự đóng khi mưa" : "Không tự đóng khi mưa"}`;
+      if (tEl) tEl.textContent = `Ngưỡng AI: ${threshTxt}`;
       if (rEl && reason) rEl.textContent = `Trạng thái tự động ESP32 Chính: ${reason}`;
+      if ($("ai-c-thresholds")) $("ai-c-thresholds").textContent = threshTxt;
+      if ($("ai-c-profile-note") && activePlantProfile.note) $("ai-c-profile-note").textContent = activePlantProfile.note;
+      if ($("ai-c-soil-temp") && ($("ai-c-soil-temp").textContent === "--" || !$("ai-c-soil-temp").textContent)) {
+        $("ai-c-soil-temp").textContent = `Lý tưởng ${sMin}–${sMax}°C`;
+      }
     }
 
     async function syncAiPlantToHub() {
@@ -1884,6 +1901,20 @@
         const z = zoneOf(k, v);
         if (z) setBadge("st-" + k, z[3], z[4]);
       });
+      const stVal = num(npk.temp_soil !== undefined ? npk.temp_soil : npk.soilTemp);
+      const sMin = activePlantProfile.soilTempMin ?? 18;
+      const sMax = activePlantProfile.soilTempMax ?? 28;
+      if (!isNaN(stVal)) {
+        animateValue($("val-soil-temp"), stVal, "°C");
+        $("liq-soil-temp").style.setProperty("--p", clamp(stVal / 45, 0.05, 1));
+        if (stVal < sMin) setBadge("st-soil-temp", `Lạnh (< ${sMin}°C)`, "warn");
+        else if (stVal > sMax) setBadge("st-soil-temp", `Nóng (> ${sMax}°C)`, "bad");
+        else setBadge("st-soil-temp", `Lý tưởng (${sMin}–${sMax}°C)`, "ok");
+      } else {
+        $("val-soil-temp").textContent = "-- °C";
+        $("liq-soil-temp").style.setProperty("--p", 0.05);
+        setBadge("st-soil-temp", `Ngưỡng AI: ${sMin}–${sMax}°C`, "info");
+      }
       $("npk-time").textContent = "Cập nhật: " + (npk.time ? fmtTime(npk.time) : "--");
       appendLocalNpk(npk);
     }
@@ -2768,28 +2799,39 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       document.getElementById('ai-time').textContent = timeLabel || p.last_detection || "Đã quét";
 
       const badge = document.getElementById('ai-pest-badge');
+      const sMin = activePlantProfile.soilTempMin ?? 18;
+      const sMax = activePlantProfile.soilTempMax ?? 28;
+      const threshTxt = `Nhiệt KK ≤ ${activePlantProfile.tempMax}°C • Ẩm KK ≥ ${activePlantProfile.humMin}% • Ẩm đất ≥ ${activePlantProfile.soilMin}% • Nhiệt đất ${sMin}–${sMax}°C • Ánh sáng ≤ ${activePlantProfile.lightMax}%`;
+
       if (!isPlant) {
         document.getElementById('ai-plant-name').textContent = "Không phát hiện cây";
         document.getElementById('ai-plant-sci').textContent = "";
+        document.getElementById('ai-plant-conf').textContent = "--";
+        document.getElementById('ai-model-used').textContent = p.model_used ? `(${p.model_used})` : "";
         document.getElementById('ai-plant-feat').textContent = "Không phát hiện cây hoặc lá cây nào trước camera.";
 
         badge.textContent = "Không phát hiện cây";
         badge.className = "ai-pill pill-info";
         document.getElementById('ai-pest-name').textContent = "Không phát hiện cây";
+        document.getElementById('ai-pest-level').textContent = "";
         document.getElementById('ai-pest-symp').textContent = "Chưa thấy cây hoặc lá cây trong khung hình.";
         document.getElementById('ai-pest-treat').textContent = "Hướng ống kính OV5640 vào gần tán cây hoặc bề mặt lá (cách 15-40cm, đủ sáng) rồi quét lại.";
 
         document.getElementById('ai-c-water').textContent = "Không phát hiện cây trước camera.";
         document.getElementById('ai-c-light').textContent = "--";
         document.getElementById('ai-c-soil').textContent  = "--";
+        document.getElementById('ai-c-soil-temp').textContent = `Mặc định ${sMin}–${sMax}°C`;
         document.getElementById('ai-c-note').textContent  = "--";
+        document.getElementById('ai-c-thresholds').textContent = threshTxt;
+        document.getElementById('ai-c-profile-note').textContent = activePlantProfile.note || "--";
         return;
       }
 
       document.getElementById('ai-plant-name').textContent = p.ten_cay || "--";
       document.getElementById('ai-plant-sci').textContent = (p.ten_khoa_hoc && p.ten_khoa_hoc !== "N/A") ? ` (${p.ten_khoa_hoc})` : "";
-      const conf = p.do_tin_cay ? `Độ tin cậy ${Math.round(p.do_tin_cay * 100)}% — ` : "";
-      document.getElementById('ai-plant-feat').textContent = conf + (p.dac_diem_nhan_dang || "--");
+      document.getElementById('ai-plant-conf').textContent = p.do_tin_cay ? `${Math.round(p.do_tin_cay * 100)}%` : "--";
+      document.getElementById('ai-model-used').textContent = p.model_used ? `• Model: ${p.model_used}` : "";
+      document.getElementById('ai-plant-feat').textContent = p.dac_diem_nhan_dang || "--";
 
       if (p.co_sau_benh) {
         badge.textContent = "CÓ SÂU BỆNH • " + (p.muc_do || "");
@@ -2799,7 +2841,8 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
         badge.className = "ai-pill pill-ok";
       }
 
-      document.getElementById('ai-pest-name').textContent = p.ten_sau_benh || "--";
+      document.getElementById('ai-pest-name').textContent = p.ten_sau_benh || (p.co_sau_benh ? "Có dấu hiệu sâu bệnh" : "Không phát hiện sâu bệnh");
+      document.getElementById('ai-pest-level').textContent = p.muc_do ? `(Mức độ: ${p.muc_do})` : "";
       document.getElementById('ai-pest-symp').textContent = p.trieu_chung || "--";
       document.getElementById('ai-pest-treat').textContent = p.cach_xu_ly || "--";
 
@@ -2807,7 +2850,10 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       document.getElementById('ai-c-water').textContent = c.tuoi_nuoc || "--";
       document.getElementById('ai-c-light').textContent = c.anh_sang || "--";
       document.getElementById('ai-c-soil').textContent  = c.dat_va_phan_bon || "--";
+      document.getElementById('ai-c-soil-temp').textContent = c.nhiet_do_dat || `Lý tưởng ${sMin}–${sMax}°C`;
       document.getElementById('ai-c-note').textContent  = c.luu_y || "--";
+      document.getElementById('ai-c-thresholds').textContent = threshTxt;
+      document.getElementById('ai-c-profile-note').textContent = activePlantProfile.note || "--";
     }
 
     function renderSavedVideos(list) {
