@@ -1106,10 +1106,22 @@
         </div>
 
         <div class="rules glass reveal" style="--i:2">
-          <div class="sec-head"><h3>🧠 Quy tắc tự động đang áp dụng</h3><span class="muted">Dựa trên dữ liệu cảm biến thời gian thực</span></div>
-          <div class="rule"><div class="r-ico">🌧️</div><div><b>Mái che tự đóng khi có mưa</b><span id="rule-rain">Trạng thái mưa hiện tại: --</span></div></div>
-          <div class="rule"><div class="r-ico">💧</div><div><b>Phun sương tự bật khi không khí khô</b><span id="rule-hum">Độ ẩm không khí hiện tại: --</span></div></div>
-          <div class="rule"><div class="r-ico">⚡</div><div><b>Lệnh gửi song song 2 kênh</b><span>MQTT tức thì (&lt; 0.15s) + Google Apps Script dự phòng để đảm bảo thiết bị luôn nhận lệnh.</span></div></div>
+          <div class="sec-head">
+            <h3>🧠 Quy tắc tự động theo cây AI nhận diện</h3>
+            <span class="muted" id="hub-conn-badge">🔄 Đang kết nối ESP32 Chính (Hub)...</span>
+          </div>
+          <div class="rule">
+            <div class="r-ico">🌱</div>
+            <div style="flex:1">
+              <b id="rule-ai-plant">Cây đang áp dụng: Đang đồng bộ từ AI...</b>
+              <span id="rule-ai-thresholds">Ngưỡng AI: Nhiệt độ ≤ 33°C • Ẩm KK ≥ 55% • Ẩm đất ≥ 40% • Ánh sáng ≤ 85%</span>
+              <span id="rule-ai-reason" style="display:block;margin-top:4px;color:#38bdf8;">Lý do gần nhất: --</span>
+            </div>
+            <button class="ctrl-btn btn-on" style="width:auto;padding:8px 12px;font-size:12px;" onclick="syncAiPlantToHub()">🤖 Đồng bộ AI → ESP32</button>
+          </div>
+          <div class="rule"><div class="r-ico">🌧️</div><div><b>Mái che tự động (ESP32 Chính → ESP-NOW)</b><span id="rule-rain">Trạng thái mưa hiện tại: --</span></div></div>
+          <div class="rule"><div class="r-ico">💧</div><div><b>Phun sương tự động (ESP32 Chính → ESP-NOW → ESP8266)</b><span id="rule-hum">Độ ẩm không khí hiện tại: --</span></div></div>
+          <div class="rule"><div class="r-ico">📡</div><div><b>Kiến trúc Hub Trung Tâm</b><span id="rule-hub-nodes">Web ↔ ESP32 Chính (MQTT) ↔ Mái che &amp; Phun sương (ESP-NOW)</span></div></div>
         </div>
       </section>
 
@@ -1507,8 +1519,11 @@
     const MIST_MQTT_URL = "wss://broker.emqx.io:8084/mqtt";
     const MIST_TOPIC_CMD = "khu-vuon-iot/huy288326/mist/cmd";
     const MIST_TOPIC_STATE = "khu-vuon-iot/huy288326/mist/state";
+    const HUB_TOPIC_CMD = "khu-vuon-iot/huy288326/hub/cmd";
+    const HUB_TOPIC_STATE = "khu-vuon-iot/huy288326/hub/state";
     const ROOF_TOPIC_CMD = "khu-vuon-iot/huy288326/roof/cmd";
     const ROOF_TOPIC_STATE = "khu-vuon-iot/huy288326/roof/state";
+    let activePlantProfile = { plantName: "Mặc định", tempMax: 33, humMin: 55, soilMin: 40, lightMax: 85, closeOnRain: true };
     // ESP32 phat heartbeat moi 0.5s. Mat heartbeat ~3s => bao offline gan nhu tuc thi.
     // Khi dong co dang chay, WiFi co the chop 2-6s do nhieu dien tu => noi rong cua so.
     const ROOF_HB_IDLE_MS = 3000;
@@ -1535,6 +1550,7 @@
           clean: true, connectTimeout: 5000, reconnectPeriod: 3000
         });
         mistMqttClient.on("connect", () => {
+          mistMqttClient.subscribe(HUB_TOPIC_STATE);
           mistMqttClient.subscribe(MIST_TOPIC_STATE);
           mistMqttClient.subscribe(ROOF_TOPIC_STATE);
           lastRoofMqttAt = Date.now();
@@ -1543,6 +1559,56 @@
         });
         mistMqttClient.on("message", (topic, payload) => {
           try {
+            if (topic === HUB_TOPIC_STATE) {
+              const st = JSON.parse(payload.toString());
+              const badge = $("hub-conn-badge");
+              const nodesEl = $("rule-hub-nodes");
+              if (!st.hubOnline) {
+                if (badge) { badge.style.color = "#fbbf24"; badge.textContent = "🟠 ESP32 Chính ngoại tuyến"; }
+                return;
+              }
+              if (badge) { badge.style.color = "#4ade80"; badge.textContent = `🟢 ESP32 Chính Online (${st.ip || "Wi-Fi"} • Kênh ${st.ch || "--"})`; }
+              if (nodesEl) {
+                nodesEl.textContent = `ESP32 Chính Online • Mái che (ESP-NOW): ${st.roofOnline ? "🟢 Online" : "🟡 Chờ"} • Phun sương ESP8266 (ESP-NOW): ${st.mistOnline ? "🟢 Online" : "🟡 Chờ"}`;
+              }
+              if (st.plantProfile) renderPlantProfileUI(st.plantProfile, st.autoReason);
+              // Cap nhat trang thai Mai che tu Hub
+              lastRoofMqttAt = Date.now();
+              if (Date.now() - lastRoofLocalCmdAt >= 1500) {
+                ctrlState.roofState = st.roofState || "";
+                const stTxt = ROOF_STATE_TXT[st.roofState] || st.roofState || "--";
+                const open = (st.roofState === "OPEN" || st.roofState === "OPENING" || st.roofState === "BACKOFF_OPEN");
+                ctrlState.roofMode = st.roofMode;
+                ctrlState.roofCmd = open ? "OPEN" : "CLOSE";
+                $("roof-status").innerText = st.roofOnline
+                  ? `🟢 Online (ESP32 Hub → ESP-NOW) • ${stTxt} • D33: ${st.d33 ? "chạm" : "hở"} • D32: ${st.d32 ? "chạm" : "hở"}`
+                  : `🟡 Hub Online • Đang chờ Mái che (ESP-NOW)...`;
+                $("dev-roof").classList.toggle("is-open", open);
+                setSeg("roof-seg", st.roofMode);
+                const pill = $("roof-pill");
+                pill.textContent = (open ? "☀️ " : "🌧️ ") + stTxt + (st.roofMode ? (st.roofMode === "AUTO" ? " • Tự động AI" : " • Thủ công") : "");
+                pill.classList.toggle("on", open);
+                const chip = $("chip-roof");
+                chip.innerHTML = `<i></i>Mái che: ${stTxt}`;
+                chip.className = "pill " + (open ? "on" : "info");
+              }
+              // Cap nhat trang thai Phun suong ESP8266 tu Hub
+              if (hwEl) {
+                if (!st.mistOnline) {
+                  hwEl.style.color = "#fbbf24";
+                  hwEl.innerText = "⚡ ESP32 Hub Online • Đang chờ ESP8266 Phun sương (ESP-NOW)...";
+                } else {
+                  const isOn = Boolean(st.mistOn);
+                  const pressTag = st.mistPressing ? " (Đang bấm D1 1s...)" : "";
+                  hwEl.style.color = isOn ? "#4ade80" : "#94a3b8";
+                  hwEl.innerText = `⚡ ESP-NOW Online (qua ESP32 Chính) | Phun sương: ${isOn ? "ĐANG BẬT" : "ĐÃ TẮT"}${pressTag}`;
+                  $("mist-status").innerText = `Chế độ: ${st.mistMode === "AUTO" ? "TỰ ĐỘNG AI" : "THỦ CÔNG"} | Lệnh: ${st.mistCmd === "ON" ? "BẬT" : "TẮT"}`;
+                  setMistVisual(st.mistMode, isOn);
+                }
+              }
+              updateQuickCtrl();
+              return;
+            }
             if (topic === ROOF_TOPIC_STATE) {
               const st = JSON.parse(payload.toString());
               lastRoofMqttAt = Date.now();
@@ -1680,6 +1746,38 @@
       }
     }
 
+
+    function renderPlantProfileUI(prof, reason) {
+      if (!prof) return;
+      activePlantProfile = Object.assign({}, activePlantProfile, prof);
+      const pEl = $("rule-ai-plant");
+      const tEl = $("rule-ai-thresholds");
+      const rEl = $("rule-ai-reason");
+      if (pEl) pEl.textContent = `Cây đang chăm sóc (AI): ${activePlantProfile.plantName || "Mặc định"}`;
+      if (tEl) tEl.textContent = `Ngưỡng AI: Nhiệt độ ≤ ${activePlantProfile.tempMax}°C • Ẩm KK ≥ ${activePlantProfile.humMin}% • Ẩm đất ≥ ${activePlantProfile.soilMin}% • Ánh sáng ≤ ${activePlantProfile.lightMax}% • ${activePlantProfile.closeOnRain ? "Tự đóng khi mưa" : "Không tự đóng khi mưa"}`;
+      if (rEl && reason) rEl.textContent = `Trạng thái tự động ESP32 Chính: ${reason}`;
+    }
+
+    async function syncAiPlantToHub() {
+      const rEl = $("rule-ai-reason");
+      if (rEl) rEl.textContent = "Đang đồng bộ ngưỡng chăm sóc cây AI mới nhất xuống ESP32 Chính...";
+      try {
+        if (mistMqttClient && mistMqttClient.connected) {
+          mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({
+            syncPlant: true,
+            plantName: activePlantProfile.plantName,
+            tempMax: activePlantProfile.tempMax,
+            humMin: activePlantProfile.humMin,
+            soilMin: activePlantProfile.soilMin,
+            lightMax: activePlantProfile.lightMax,
+            closeOnRain: activePlantProfile.closeOnRain,
+            ts: Date.now()
+          }));
+        }
+        await fetchData();
+      } catch (e) {}
+    }
+
     async function sendControl(query) {
       const params = new URLSearchParams(query);
       const mistMode = params.get("mistMode");
@@ -1692,7 +1790,7 @@
         lastRoofLocalCmdAt = Date.now();
         setRoofVisual(roofMode, roofCmd);
         if (mistMqttClient && mistMqttClient.connected) {
-          mistMqttClient.publish(ROOF_TOPIC_CMD, JSON.stringify({ roofMode: roofMode || "", roofCmd: roofCmd || "", ts: Date.now() }));
+          mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ roofMode: roofMode || "", roofCmd: roofCmd || "", ts: Date.now() }));
           sentInstant = true;
         }
         toast((roofCmd ? (roofCmd === "OPEN" ? "Đang mở mái che..." : "Đang đóng mái che...") : `Mái che: chế độ ${roofMode === "AUTO" ? "tự động" : "thủ công"}`) + (sentInstant ? " ⚡ tức thì" : ""), roofCmd === "CLOSE" ? "🌧️" : (roofCmd ? "☀️" : "🤖"));
@@ -1703,7 +1801,7 @@
         $("mist-status").innerText = statusText;
         setMistVisual(mistMode, mistCmd ? mistCmd === "ON" : null);
         if (mistMqttClient && mistMqttClient.connected) {
-          mistMqttClient.publish(MIST_TOPIC_CMD, JSON.stringify({ mistMode: mistMode || "", mistCmd: mistCmd || "", ts: Date.now() }));
+          mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ mistMode: mistMode || "", mistCmd: mistCmd || "", ts: Date.now() }));
           sentInstant = true;
         }
         toast(mistCmd ? (mistCmd === "ON" ? "Bật phun sương" : "Tắt phun sương") + (sentInstant ? " ⚡ tức thì" : "") : `Phun sương: chế độ ${mistMode === "AUTO" ? "tự động" : "thủ công"}`, mistCmd === "ON" ? "💧" : (mistCmd ? "⏻" : "🤖"));
@@ -1760,7 +1858,7 @@
       setBadge("st-sky", raining ? "Đang mưa" : night ? "Ban đêm" : "Khô ráo", raining ? "info" : night ? "" : "ok");
 
       $("rule-rain").textContent = `Trạng thái mưa hiện tại: ${latest.rain || "--"}${raining ? " → mái che nên đóng" : ""}`;
-      $("rule-hum").textContent = `Độ ẩm không khí hiện tại: ${formatUnit(latest.hum, "%")}${vals.hum < 50 ? " → nên phun sương" : ""}`;
+      $("rule-hum").textContent = `Độ ẩm không khí hiện tại: ${formatUnit(latest.hum, "%")}${vals.hum < (activePlantProfile.humMin || 55) ? " → dưới ngưỡng AI (" + (activePlantProfile.humMin || 55) + "%) → ESP32 bật phun sương" : " (đạt ngưỡng AI)"}`;
     }
 
     function updateMetrics(latest, recent) {
