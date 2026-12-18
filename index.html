@@ -29,6 +29,7 @@
       --n: #a78bfa;
       --p: #f472b6;
       --k: #fb923c;
+      --tsoil: #f43f5e;
       --ec: #2dd4bf;
       --tds: #38bdf8;
       --danger: #f43f5e;
@@ -333,8 +334,10 @@
 
     /* ============ NPK ============ */
     .npk-wrap { padding: 20px; margin-bottom: 18px; }
-    .npk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    @media (max-width: 760px) { .npk-grid { grid-template-columns: 1fr; } }
+    .npk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 1100px) { .npk-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .npk-grid { grid-template-columns: 1fr; } }
+    .npk-wrap.is-live .liquid { transition: height .08s linear; }
     .npk { display: flex; gap: 16px; align-items: center; padding: 16px; border-radius: 18px; background: rgba(255,255,255,.035); border: 1px solid var(--stroke); }
     .tube { width: 34px; height: 86px; border-radius: 18px; background: rgba(255,255,255,.06); border: 1px solid var(--stroke-2); position: relative; overflow: hidden; flex: none; }
     .liquid { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--p, 0) * 100%); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 80%, #fff), var(--c)); transition: height 1.4s var(--ease); box-shadow: 0 0 20px var(--c); }
@@ -1013,6 +1016,10 @@
               <div class="tube"><div class="liquid" id="liq-k"><i></i><i></i><i></i></div></div>
               <div><div class="m-label">Kali (K) trong đất</div><div class="m-value" id="val-k">--</div><span class="m-badge" id="st-k">--</span></div>
             </article>
+            <article class="npk tilt" data-metric="temp_soil" style="--c:var(--tsoil)">
+              <div class="tube"><div class="liquid" id="liq-temp-soil"><i></i><i></i><i></i></div></div>
+              <div><div class="m-label">Nhiệt độ đất (DS18B20)</div><div class="m-value" id="val-temp-soil">--</div><span class="m-badge" id="st-temp-soil">--</span></div>
+            </article>
           </div>
         </div>
 
@@ -1482,6 +1489,11 @@
         [-1, 80, "#fbbf24", "Thấp", "warn", "Thiếu kali — cây kém chịu hạn, quả nhỏ; nên bổ sung kali."],
         [80, 250, "#34d399", "Đủ", "ok", "Kali đủ giúp cây cứng cáp, tăng chất lượng quả."],
         [250, 1e9, "#f43f5e", "Cao", "bad", "Dư kali — có thể gây thiếu Magie, Canxi."]] },
+      temp_soil: { name: "Nhiệt độ đất", emoji: "🌡️", unit: "°C", color: "#f43f5e", min: 0, max: 50, zones: [
+        [-99, 15, "#38bdf8", "Lạnh", "info", "Đất lạnh (< 15°C) — rễ hấp thụ chậm, hạn chế tưới vào chiều tối."],
+        [15, 30, "#34d399", "Tối ưu", "ok", "Nhiệt độ đất lý tưởng (15–30°C) cho rễ phát triển và vi sinh vật hoạt động."],
+        [30, 35, "#fbbf24", "Hơi nóng", "warn", "Đất hơi nóng (30–35°C) — nên phủ gốc giữ ẩm hoặc tưới mát nhẹ."],
+        [35, 999, "#f43f5e", "Nóng", "bad", "Đất quá nóng (> 35°C) — dễ tổn thương rễ, cần che mát và tưới làm dịu."]] },
       ec: { name: "Độ dẫn điện (EC)", emoji: "⚡", unit: "µS/cm", color: "#2dd4bf", min: 0, max: 2000, zones: [
         [-1, 200, "#fbbf24", "Nghèo dinh dưỡng", "warn", "Thiếu khoáng (< 0.20 mS/cm) — nên kích hoạt bổ sung phân NPK lỏng định lượng."],
         [200, 800, "#34d399", "Tối ưu (Đất ngọt)", "ok", "Khoáng cân bằng (0.20 – 0.80 mS/cm) — duy trì tưới ẩm tiêu chuẩn."],
@@ -1874,6 +1886,8 @@
 
     function updateNpk(npk, fast = false) {
       lastNpk = npk;
+      const npkWrap = document.querySelector(".npk-wrap");
+      if (npkWrap) npkWrap.classList.toggle("is-live", fast);
       ["n", "p", "k"].forEach(k => {
         const v = num(npk[k]), m = METRICS[k];
         if (fast) setInstantValue($("val-" + k), v, "mg/kg", 1);
@@ -1882,6 +1896,21 @@
         const z = zoneOf(k, v);
         if (z) setBadge("st-" + k, z[3], z[4]);
       });
+      const tSoil = num(npk.temp_soil);
+      if (fast) setInstantValue($("val-temp-soil"), tSoil, "°C", 1);
+      else animateValue($("val-temp-soil"), tSoil, "°C", 1);
+      if ($("liq-temp-soil")) {
+        $("liq-temp-soil").style.setProperty("--p", isNaN(tSoil) ? 0 : clamp(tSoil / METRICS.temp_soil.max, 0.04, 1));
+      }
+      const zTs = zoneOf("temp_soil", tSoil);
+      setBadge("st-temp-soil", zTs ? zTs[3] : "--", zTs ? zTs[4] : "");
+
+      if (["n", "p", "k", "temp_soil"].includes(modalKey)) {
+        const mdVal = $("md-value");
+        const mv = modalKey === "temp_soil" ? tSoil : num(npk[modalKey]);
+        if (mdVal && !isNaN(mv)) mdVal.innerHTML = `${mv.toFixed(1)}<span class="unit">${METRICS[modalKey].unit}</span>`;
+      }
+
       $("npk-time").textContent = fast
         ? "⚡ MQTT LIVE • " + fmtTimeTenths(npk.time)
         : "Cập nhật: " + (npk.time ? fmtTime(npk.time) : "--");
@@ -2555,20 +2584,25 @@
           <div class="md-chart"><canvas id="md-canvas"></canvas></div>
           ${traceButtons(key)}`;
       }
-      if (["n", "p", "k"].includes(key)) {
+      if (["n", "p", "k", "temp_soil"].includes(key)) {
         const m = METRICS[key], v = num(lastNpk && lastNpk[key]), z = zoneOf(key, v);
         const tube = srcEl.querySelector(".tube");
+        const tSoil = num(lastNpk && lastNpk.temp_soil);
+        const ec25 = num(lastNpk && lastNpk.ec25);
+        const eyebrowTxt = key === "temp_soil" ? `Cảm biến đất DS18B20 • ${m.name}` : `Dinh dưỡng đất • ${m.name}`;
         return `
-          <div class="md-head"><div style="transform:scale(1.15);transform-origin:left center">${tube ? tube.outerHTML.replace(/id="[^"]*"/g, "") : ""}</div><div><div class="eyebrow">Dinh dưỡng đất • ${m.name}</div>
-            <div class="md-value">${fmtNum(v)}<span class="unit">${m.unit}</span></div>
+          <div class="md-head"><div style="transform:scale(1.15);transform-origin:left center">${tube ? tube.outerHTML.replace(/id="[^"]*"/g, "") : ""}</div><div><div class="eyebrow">${eyebrowTxt}</div>
+            <div class="md-value" id="md-value">${fmtNum(v, 1)}<span class="unit">${m.unit}</span></div>
             <span class="m-badge ${z ? z[4] : ""}" style="display:inline-block;margin-top:8px">${z ? z[3] : "Chưa có dữ liệu"}</span></div></div>
-          <div class="md-advice">💡 ${z ? z[5] : "Đang chờ dữ liệu từ cảm biến NPK..."}</div>
+          <div class="md-advice">💡 ${z ? z[5] : "Đang chờ dữ liệu từ cảm biến NPK / DS18B20..."}</div>
           <div class="scale">${scaleHtml(key, v)}</div>
           <div class="md-stats">
             ${["n", "p", "k"].map(k => `<div style="${k === key ? `border-color:${METRICS[k].color}` : ""}">${METRICS[k].name}<b style="color:${METRICS[k].color}">${fmtNum(num(lastNpk && lastNpk[k]))}</b></div>`).join("")}
+            <div style="${key === "temp_soil" ? `border-color:${METRICS.temp_soil.color}` : ""}">Nhiệt độ đất<b style="color:${METRICS.temp_soil.color}">${isNaN(tSoil) ? "--" : tSoil.toFixed(1) + " °C"}</b></div>
+            ${!isNaN(ec25) ? `<div>EC25 hợp nhất<b style="color:var(--ec)">${ec25.toFixed(1)} µS/cm</b></div>` : ""}
             <div>Lần đo<b style="font-size:.85rem">${lastNpk && lastNpk.time ? fmtTime(lastNpk.time) : "--"}</b></div>
           </div>
-          <p class="muted" style="margin-bottom:14px">Ngưỡng chỉ mang tính tham khảo cho đất trồng rau màu phổ biến.</p>
+          <p class="muted" style="margin-bottom:14px">${key === "temp_soil" ? "Nhiệt độ đất từ DS18B20 dùng để bù nhiệt EC25 và theo dõi vùng rễ." : "Ngưỡng chỉ mang tính tham khảo cho đất trồng rau màu phổ biến."}</p>
           ${traceButtons("npk")}`;
       }
       if (["ec", "tds"].includes(key)) {
