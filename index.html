@@ -139,13 +139,15 @@
     @media (max-width: 920px) {
       .app { grid-template-columns: 1fr; }
       .sidebar {
-        position: fixed; top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; right: 12px; height: auto;
-        flex-direction: row; justify-content: space-around; border-radius: 24px; border: 1px solid var(--stroke-2); padding: 8px; gap: 4px;
-        background: rgba(6, 20, 14, .82); box-shadow: 0 20px 50px -10px rgba(0,0,0,.6);
+        position: fixed; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); left: 10px; right: 10px; height: auto;
+        flex-direction: row; justify-content: space-around; border-radius: 22px; border: 1px solid var(--stroke-2); padding: 6px; gap: 4px;
+        background: rgba(6, 20, 14, .92); box-shadow: 0 12px 32px -8px rgba(0,0,0,.65);
       }
       .brand, .side-foot { display: none; }
-      .nav-btn { flex: 1; flex-direction: column; gap: 4px; font-size: .68rem; padding: 9px 4px; justify-content: center; text-align: center; }
-      .nav-btn .nav-dot { position: absolute; top: 6px; right: 22%; }
+      .nav-btn { flex: 1; flex-direction: column; gap: 3px; font-size: .7rem; font-weight: 700; min-height: 52px; padding: 8px 4px; justify-content: center; text-align: center; border-radius: 16px; }
+      .nav-btn svg { width: 23px; height: 23px; }
+      .nav-btn.active svg { transform: scale(1.08); }
+      .nav-btn .nav-dot { position: absolute; top: 6px; right: 24%; }
     }
 
     /* ============ THANH TRÊN ============ */
@@ -663,8 +665,8 @@
       .greet { display: none; }
       .clock { display: none; }
       .status { max-width: 48vw; font-size: .7rem; padding: 7px 11px 7px 24px; }
-      .page-title { font-size: 1.3rem; }
-      .nav-btn { font-size: .6rem; }
+      .page-title { font-size: 1.28rem; }
+      .nav-btn { font-size: .68rem; }
       .cam-layout { gap: 12px; }
       .cam-frame { max-height: 42vh; }
       #view-data .data-toolbar { align-items: center; }
@@ -702,13 +704,17 @@
       .modal { padding: 18px; border-radius: 22px; width: calc(100vw - 16px); max-height: calc(100dvh - 24px); }
       .modal-table table { min-width: 480px; }
 
-      /* Tối ưu riêng cho điện thoại: lưới 2x2 gọn gàng, nút bấm lớn dễ chạm */
+      /* Tối ưu riêng cho điện thoại: lưới 2x2 gọn gàng, icon sắc nét, nút bấm lớn dễ chạm */
+      .hero-scene { min-height: 140px !important; }
+      .hero-info { padding: 14px 16px 16px !important; }
+      .dev-visual { height: 145px !important; }
       .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-      .metric { padding: 14px 12px; border-radius: 18px; }
-      .metric .m-ico { width: 42px; height: 42px; }
-      .metric .m-value { font-size: 1.45rem; }
+      .metric { padding: 13px 12px; border-radius: 18px; }
+      .metric .m-ico { width: 44px; height: 44px; flex-shrink: 0; }
+      .metric .m-ico svg.glyph { width: 22px; height: 22px; }
+      .metric .m-value { font-size: 1.42rem; }
       .metric .m-badge { font-size: .64rem; padding: 3px 7px; }
-      .metric .spark { height: 28px; margin-top: 6px; }
+      .metric .spark { height: 26px; margin-top: 6px; }
       .metric .m-foot { display: none; }
       .npk-wrap { padding: 14px; margin-bottom: 12px; }
       .npk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -724,15 +730,19 @@
       .quick-card { padding: 14px; }
     }
 
-    /* Tối ưu hiệu năng GPU trên điện thoại & thiết bị cảm ứng */
+    /* Tối ưu hiệu năng GPU, icon & hoạt ảnh trên điện thoại & thiết bị cảm ứng */
     @media (max-width: 920px), (hover: none) {
       button, a, .tilt, .chip, .nav-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
       .bg-noise, .blob { display: none !important; }
-      .glass, .sidebar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(8, 24, 17, .9) !important; box-shadow: 0 8px 24px -12px rgba(0,0,0,.55) !important; }
+      .glass, .sidebar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(8, 24, 17, .92) !important; box-shadow: 0 8px 24px -12px rgba(0,0,0,.55) !important; }
       .tilt { transform: none !important; will-change: auto; }
       .tilt::after { display: none !important; }
       .page-title { filter: none; }
-      .view.active .reveal { animation-duration: .25s; animation-delay: 0ms; }
+      .view.active .reveal { animation-duration: .22s; animation-delay: 0ms; }
+      /* Tắt blur/blend nặng và các vòng lặp SVG trang trí phụ để cuộn 60fps mượt mà */
+      .sunbeam { filter: none !important; mix-blend-mode: normal !important; }
+      .pollen, .bird, .haze, .liquid i, .g-temp .bulb, .twinkle { animation: none !important; }
+      .liquid::before, .g-hum .wave { animation-duration: 4s; }
     }
   </style>
 </head>
