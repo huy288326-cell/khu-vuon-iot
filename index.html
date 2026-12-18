@@ -352,6 +352,7 @@
     .ec-sub { font-size: .78rem; color: var(--sub); margin-top: 2px; }
     .ec-advice { margin-top: 12px; padding: 11px 14px; border-radius: 14px; background: rgba(255,255,255,.035); border: 1px solid var(--stroke); font-size: .82rem; color: var(--sub); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .ec-advice b { color: var(--text); }
+    .ec-wrap.is-live .liquid { transition: height .08s linear; }
 
     /* ============ HÀNG THÔNG TIN NHANH ============ */
     .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -1583,6 +1584,9 @@
     let lastRoofMqttAt = 0;
     let lastEcMqttAt = 0;
     let lastLocalEcSaveAt = 0;
+    let pendingEcMqtt = null;
+    let ecRafScheduled = false;
+    let lastEcAdviceKey = "";
 
     function initMistMqtt() {
       const hwEl = $("mist-hw-status");
@@ -1609,7 +1613,18 @@
               const ec = JSON.parse(payload.toString());
               lastEcMqttAt = Date.now();
               if (!ec.time) ec.time = lastEcMqttAt;
-              updateEc(ec, true);
+              pendingEcMqtt = ec;
+              if (!ecRafScheduled) {
+                ecRafScheduled = true;
+                requestAnimationFrame(() => {
+                  ecRafScheduled = false;
+                  if (pendingEcMqtt) {
+                    const pkt = pendingEcMqtt;
+                    pendingEcMqtt = null;
+                    updateEc(pkt, true);
+                  }
+                });
+              }
               return;
             }
             if (topic === ROOF_TOPIC_STATE) {
@@ -1862,8 +1877,8 @@
     function fmtTimeTenths(v) {
       const d = parseTime(v);
       if (!d) return String(v || "--");
-      const tenth = Math.floor(d.getMilliseconds() / 100);
-      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${tenth}`;
+      const cs = pad(Math.floor(d.getMilliseconds() / 10));
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${cs}`;
     }
 
     function setInstantValue(el, v, unit, dec = 1) {
@@ -1876,6 +1891,8 @@
 
     function updateEc(ec, fast = false) {
       lastEc = ec;
+      const ecWrap = document.querySelector(".ec-wrap");
+      if (ecWrap) ecWrap.classList.toggle("is-live", fast);
       const ecUs = num(ec.ec_us);
       const ecMs = !isNaN(num(ec.ec_ms)) ? num(ec.ec_ms) : (!isNaN(ecUs) ? ecUs / 1000 : NaN);
       const tds  = num(ec.tds);
@@ -1892,18 +1909,23 @@
       $("val-ec-ms").textContent = isNaN(ecMs) ? "-- mS/cm" : `${ecMs.toFixed(3)} mS/cm`;
       $("liq-ec").style.setProperty("--p", isNaN(ecUs) ? 0 : clamp(ecUs / METRICS.ec.max, 0.04, 1));
       const zEc = zoneOf("ec", ecUs);
-      if (zEc) setBadge("st-ec", zEc[3], zEc[4]); else setBadge("st-ec", "--", "");
+      const ecBadgeTxt = zEc ? zEc[3] : "--", ecBadgeTone = zEc ? zEc[4] : "";
+      if ($("st-ec").textContent !== ecBadgeTxt) setBadge("st-ec", ecBadgeTxt, ecBadgeTone);
 
-      $("val-ec-temp").textContent = isNaN(temp) ? "Nhiệt độ bù: -- °C" : `Nhiệt độ bù: ${temp.toFixed(1)} °C`;
+      const tempTxt = isNaN(temp) ? "Nhiệt độ bù: -- °C" : `Nhiệt độ bù: ${temp.toFixed(1)} °C`;
+      if ($("val-ec-temp").textContent !== tempTxt) $("val-ec-temp").textContent = tempTxt;
       $("liq-tds").style.setProperty("--p", isNaN(tds) ? 0 : clamp(tds / METRICS.tds.max, 0.04, 1));
       const zTds = zoneOf("tds", tds);
-      if (zTds) setBadge("st-tds", zTds[3], zTds[4]); else setBadge("st-tds", "--", "");
+      const tdsBadgeTxt = zTds ? zTds[3] : "--", tdsBadgeTone = zTds ? zTds[4] : "";
+      if ($("st-tds").textContent !== tdsBadgeTxt) setBadge("st-tds", tdsBadgeTxt, tdsBadgeTone);
 
       $("ec-time").textContent = fast
-        ? "⚡ MQTT 10Hz • " + fmtTimeTenths(ec.time)
+        ? "⚡ MQTT LIVE • " + fmtTimeTenths(ec.time)
         : "Cập nhật: " + (ec.time ? fmtTime(ec.time) : "--");
       const advEl = $("ec-advice");
-      if (advEl) {
+      const advKey = zEc ? zEc[3] : (ec.level || "");
+      if (advEl && advKey !== lastEcAdviceKey) {
+        lastEcAdviceKey = advKey;
         if (zEc) advEl.innerHTML = `💡 <b>${zEc[3]}:</b> <span>${zEc[5]}</span>`;
         else if (ec.action) advEl.innerHTML = `💡 <b>${ec.level || "Trạng thái"}:</b> <span>${ec.action}</span>`;
       }
