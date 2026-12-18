@@ -1569,6 +1569,7 @@
     const ROOF_TOPIC_CMD = "khu-vuon-iot/huy288326/roof/cmd";
     const ROOF_TOPIC_STATE = "khu-vuon-iot/huy288326/roof/state";
     const EC_TOPIC_STATE = "khu-vuon-iot/huy288326/ec/state";
+    const NPK_TOPIC_STATE = "khu-vuon-iot/huy288326/npk/state";
     // ESP32 phat heartbeat moi 0.5s. Mat heartbeat ~3s => bao offline gan nhu tuc thi.
     // Khi dong co dang chay, WiFi co the chop 2-6s do nhieu dien tu => noi rong cua so.
     const ROOF_HB_IDLE_MS = 3000;
@@ -1587,6 +1588,8 @@
     let pendingEcMqtt = null;
     let ecRafScheduled = false;
     let lastEcAdviceKey = "";
+    let lastNpkMqttAt = 0;
+    let lastLocalNpkSaveAt = 0;
 
     function initMistMqtt() {
       const hwEl = $("mist-hw-status");
@@ -1603,12 +1606,20 @@
           mistMqttClient.subscribe(MIST_TOPIC_STATE);
           mistMqttClient.subscribe(ROOF_TOPIC_STATE);
           mistMqttClient.subscribe(EC_TOPIC_STATE);
+          mistMqttClient.subscribe(NPK_TOPIC_STATE);
           lastRoofMqttAt = Date.now();
           if (hwEl) { hwEl.style.color = "#38bdf8"; hwEl.innerText = "⚡ Kênh tức thì (MQTT): Đã sẵn sàng • Đang chờ ESP-12E..."; }
           if ($("roof-status")) { $("roof-status").innerText = "🟢 MQTT sẵn sàng • Đang chờ ESP32..."; }
         });
         mistMqttClient.on("message", (topic, payload) => {
           try {
+            if (topic === NPK_TOPIC_STATE) {
+              const npk = JSON.parse(payload.toString());
+              lastNpkMqttAt = Date.now();
+              if (!npk.time) npk.time = lastNpkMqttAt;
+              updateNpk(npk, true);
+              return;
+            }
             if (topic === EC_TOPIC_STATE) {
               const ec = JSON.parse(payload.toString());
               lastEcMqttAt = Date.now();
@@ -1861,17 +1872,24 @@
       updateHero(latest);
     }
 
-    function updateNpk(npk) {
+    function updateNpk(npk, fast = false) {
       lastNpk = npk;
       ["n", "p", "k"].forEach(k => {
         const v = num(npk[k]), m = METRICS[k];
-        animateValue($("val-" + k), npk[k], "mg/kg");
+        if (fast) setInstantValue($("val-" + k), v, "mg/kg", 1);
+        else animateValue($("val-" + k), npk[k], "mg/kg");
         $("liq-" + k).style.setProperty("--p", isNaN(v) ? 0 : clamp(v / m.max, 0.04, 1));
         const z = zoneOf(k, v);
         if (z) setBadge("st-" + k, z[3], z[4]);
       });
-      $("npk-time").textContent = "Cập nhật: " + (npk.time ? fmtTime(npk.time) : "--");
-      appendLocalNpk(npk);
+      $("npk-time").textContent = fast
+        ? "⚡ MQTT LIVE • " + fmtTimeTenths(npk.time)
+        : "Cập nhật: " + (npk.time ? fmtTime(npk.time) : "--");
+      const nowMs = Date.now();
+      if (!fast || nowMs - lastLocalNpkSaveAt >= 2000) {
+        lastLocalNpkSaveAt = nowMs;
+        appendLocalNpk(npk);
+      }
     }
 
     function fmtTimeTenths(v) {
@@ -1976,7 +1994,7 @@
           : (json && Array.isArray(json.data) ? json.data : (json && json.latest ? [json.latest] : []));
 
         if (json && json.control) updateControlUI(json.control);
-        if (json && json.latestNpk) updateNpk(json.latestNpk);
+        if (json && json.latestNpk && (Date.now() - lastNpkMqttAt > 3000)) updateNpk(json.latestNpk, false);
         if (json && json.latestEc && (Date.now() - lastEcMqttAt > 3000)) updateEc(json.latestEc, false);
 
         // Tự động nhận link Camera Online từ Google Apps Script nếu chưa nhập tay
