@@ -65,14 +65,13 @@
         radial-gradient(900px 700px at 110% 0%, #0b2f3a 0%, transparent 55%),
         linear-gradient(180deg, #06140e, #030c08);
     }
-    .blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .32; animation: blobFloat 26s ease-in-out infinite; }
-    .b1 { width: 520px; height: 520px; background: #10b981; top: -160px; left: -120px; }
-    .b2 { width: 460px; height: 460px; background: #0ea5e9; top: 30%; right: -160px; animation-delay: -8s; }
-    .b3 { width: 560px; height: 560px; background: #65a30d; bottom: -260px; left: 30%; animation-delay: -16s; opacity: .22; }
+    .blob { position: absolute; border-radius: 50%; opacity: .28; pointer-events: none; will-change: transform; animation: blobFloat 32s ease-in-out infinite; }
+    .b1 { width: 560px; height: 560px; background: radial-gradient(circle, rgba(16,185,129,.75) 0%, transparent 70%); top: -180px; left: -140px; }
+    .b2 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(14,165,233,.7) 0%, transparent 70%); top: 28%; right: -160px; animation-delay: -10s; }
+    .b3 { width: 580px; height: 580px; background: radial-gradient(circle, rgba(101,163,13,.65) 0%, transparent 70%); bottom: -260px; left: 28%; animation-delay: -20s; opacity: .22; }
     @keyframes blobFloat {
-      0%, 100% { transform: translate(0, 0) scale(1); }
-      33% { transform: translate(70px, 40px) scale(1.12); }
-      66% { transform: translate(-50px, 70px) scale(.94); }
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(40px, 28px, 0) scale(1.06); }
     }
     .bg-grid {
       position: fixed; inset: 0; z-index: -2; pointer-events: none; opacity: .5;
@@ -142,13 +141,15 @@
     @media (max-width: 920px) {
       .app { grid-template-columns: 1fr; }
       .sidebar {
-        position: fixed; top: auto; bottom: max(12px, env(safe-area-inset-bottom)); left: 12px; right: 12px; height: auto;
-        flex-direction: row; justify-content: space-around; border-radius: 24px; border: 1px solid var(--stroke-2); padding: 8px; gap: 4px;
-        background: rgba(6, 20, 14, .82); box-shadow: 0 20px 50px -10px rgba(0,0,0,.6);
+        position: fixed; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); left: 10px; right: 10px; height: auto;
+        flex-direction: row; justify-content: space-around; border-radius: 22px; border: 1px solid var(--stroke-2); padding: 6px; gap: 4px;
+        background: rgba(6, 20, 14, .92); box-shadow: 0 12px 32px -8px rgba(0,0,0,.65);
       }
       .brand, .side-foot { display: none; }
-      .nav-btn { flex: 1; flex-direction: column; gap: 4px; font-size: .68rem; padding: 9px 4px; justify-content: center; text-align: center; }
-      .nav-btn .nav-dot { position: absolute; top: 6px; right: 22%; }
+      .nav-btn { flex: 1; flex-direction: column; gap: 3px; font-size: .7rem; font-weight: 700; min-height: 52px; padding: 8px 4px; justify-content: center; text-align: center; border-radius: 16px; }
+      .nav-btn svg { width: 23px; height: 23px; }
+      .nav-btn.active svg { transform: scale(1.08); }
+      .nav-btn .nav-dot { position: absolute; top: 6px; right: 24%; }
     }
 
     /* ============ THANH TRÊN ============ */
@@ -176,17 +177,18 @@
     /* ============ VIEW + HIỆU ỨNG XUẤT HIỆN ============ */
     .view { display: none; min-width: 0; }
     .view.active { display: block; }
-    .view.active .reveal { animation: revealIn .75s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
-    @keyframes revealIn { from { opacity: 0; transform: translateY(22px) scale(.98); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+    .view.active .reveal { animation: revealIn .42s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 35ms); }
+    @keyframes revealIn { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
 
     .glass {
       background:
         radial-gradient(120% 80% at 50% -20%, rgba(255,255,255,.075), transparent 55%),
         linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
       border: 1px solid var(--stroke); border-radius: var(--radius);
-      backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
-      box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 -1px 0 rgba(0,0,0,.25) inset, 0 24px 60px -28px rgba(0,0,0,.7);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 18px 42px -24px rgba(0,0,0,.65);
       position: relative;
+      contain: layout style;
     }
     .sec-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
     .sec-head h3 { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; font-family: var(--font-display); }
@@ -197,23 +199,18 @@
 
     /* ============ HIỆU ỨNG NGHIÊNG 3D + ĐÈN RỌI + THU PHÓNG ============ */
     .tilt {
-      position: relative; transform-style: preserve-3d; cursor: pointer;
+      position: relative; cursor: pointer;
       transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, var(--ty, 0px), 0) scale(var(--s, 1));
-      transition: transform .65s var(--ease), box-shadow .5s var(--ease), border-color .4s;
-      will-change: transform;
+      transition: transform .35s var(--ease), border-color .3s;
     }
     .tilt::after {
-      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .45s;
-      background:
-        radial-gradient(440px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--c, #34d399) 24%, transparent), transparent 46%),
-        radial-gradient(180px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.14), transparent 60%);
-      mix-blend-mode: screen;
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--c, #34d399) 20%, transparent), transparent 48%);
     }
-    .tilt.hovering { --s: 1.028; --ty: -7px; transition: transform .18s linear, box-shadow .5s var(--ease), border-color .4s;
-      border-color: color-mix(in srgb, var(--c, #34d399) 42%, transparent);
-      box-shadow: 0 40px 80px -34px color-mix(in srgb, var(--c, #34d399) 60%, transparent), 0 1px 0 rgba(255,255,255,.1) inset; }
+    .tilt.hovering { --s: 1.02; --ty: -4px; transition: transform .15s linear, border-color .3s;
+      border-color: color-mix(in srgb, var(--c, #34d399) 42%, transparent); }
     .tilt.hovering::after { opacity: 1; }
-    .tilt.pressing { --s: .975; --ty: -2px; transition-duration: .12s; }
+    .tilt.pressing { --s: .98; --ty: -1px; transition-duration: .1s; }
     .ripple { position: absolute; border-radius: 50%; transform: scale(0); background: rgba(255,255,255,.35); pointer-events: none; animation: ripple .7s var(--ease) forwards; }
     @keyframes ripple { to { transform: scale(1); opacity: 0; } }
 
@@ -333,8 +330,9 @@
 
     /* ============ NPK ============ */
     .npk-wrap { padding: 20px; margin-bottom: 18px; }
-    .npk-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    @media (max-width: 760px) { .npk-grid { grid-template-columns: 1fr; } }
+    .npk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 1080px) { .npk-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 760px) { .npk-grid { grid-template-columns: repeat(2, 1fr); } }
     .npk { display: flex; gap: 16px; align-items: center; padding: 16px; border-radius: 18px; background: rgba(255,255,255,.035); border: 1px solid var(--stroke); }
     .tube { width: 34px; height: 86px; border-radius: 18px; background: rgba(255,255,255,.06); border: 1px solid var(--stroke-2); position: relative; overflow: hidden; flex: none; }
     .liquid { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--p, 0) * 100%); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 80%, #fff), var(--c)); transition: height 1.4s var(--ease); box-shadow: 0 0 20px var(--c); }
@@ -677,8 +675,8 @@
       .greet { display: none; }
       .clock { display: none; }
       .status { max-width: 48vw; font-size: .7rem; padding: 7px 11px 7px 24px; }
-      .page-title { font-size: 1.3rem; }
-      .nav-btn { font-size: .6rem; }
+      .page-title { font-size: 1.28rem; }
+      .nav-btn { font-size: .68rem; }
       .cam-layout { gap: 12px; }
       .cam-frame { max-height: 42vh; }
       #view-data .data-toolbar { align-items: center; }
@@ -715,6 +713,48 @@
       .cam-head h2 .muted { display: none; }
       .modal { padding: 18px; border-radius: 22px; width: calc(100vw - 16px); max-height: calc(100dvh - 24px); }
       .modal-table table { min-width: 480px; }
+
+      /* Tối ưu riêng cho điện thoại: lưới 2x2 gọn gàng, icon sắc nét, nút bấm lớn dễ chạm */
+      .hero-scene { min-height: 140px !important; }
+      .hero-info { padding: 14px 16px 16px !important; }
+      .dev-visual { height: 145px !important; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+      .metric { padding: 13px 12px; border-radius: 18px; }
+      .metric .m-ico { width: 44px; height: 44px; flex-shrink: 0; }
+      .metric .m-ico svg.glyph { width: 22px; height: 22px; }
+      .metric .m-value { font-size: 1.42rem; }
+      .metric .m-badge { font-size: .64rem; padding: 3px 7px; }
+      .metric .spark { height: 26px; margin-top: 6px; }
+      .metric .m-foot { display: none; }
+      .npk-wrap { padding: 14px; margin-bottom: 12px; }
+      .npk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .npk { padding: 12px 10px; gap: 10px; border-radius: 14px; }
+      .npk .tube { width: 22px; height: 64px; }
+      .npk .m-value { font-size: 1.15rem; }
+      .npk .m-label { font-size: .7rem; }
+      .ec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px; }
+      .ec-card { padding: 12px 10px; border-radius: 14px; }
+      .ec-card .m-value { font-size: 1.25rem; }
+      .hero-top { gap: 12px; }
+      .score { width: 82px; height: 82px; }
+      .score-num { font-size: 1.45rem; }
+      .ctrl-btn, .seg button { min-height: 44px; }
+      .ctrl-btns { gap: 8px; }
+      .quick-card { padding: 14px; }
+    }
+
+    /* Tối ưu hiệu năng GPU, icon & hoạt ảnh trên điện thoại & thiết bị cảm ứng */
+    @media (max-width: 920px), (hover: none) {
+      button, a, .tilt, .chip, .nav-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+      .bg-noise, .blob { display: none !important; }
+      .glass, .sidebar { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(8, 24, 17, .92) !important; box-shadow: 0 8px 24px -12px rgba(0,0,0,.55) !important; }
+      .tilt { transform: none !important; will-change: auto; }
+      .tilt::after { display: none !important; }
+      .page-title { filter: none; }
+      .view.active .reveal { animation-duration: .22s; animation-delay: 0ms; }
+      .sunbeam { filter: none !important; mix-blend-mode: normal !important; }
+      .pollen, .bird, .haze, .liquid i, .g-temp .bulb, .twinkle { animation: none !important; }
+      .liquid::before, .g-hum .wave { animation-duration: 4s; }
     }
   </style>
 </head>
@@ -1012,6 +1052,10 @@
               <div class="tube"><div class="liquid" id="liq-k"><i></i><i></i><i></i></div></div>
               <div><div class="m-label">Kali (K) trong đất</div><div class="m-value" id="val-k">--</div><span class="m-badge" id="st-k">--</span></div>
             </article>
+            <article class="npk tilt" style="--c:#fb923c">
+              <div class="tube"><div class="liquid" id="liq-soil-temp" style="--p:0.4"><i></i><i></i><i></i></div></div>
+              <div><div class="m-label">Nhiệt độ đất</div><div class="m-value" id="val-soil-temp">--</div><span class="m-badge" id="st-soil-temp">--</span></div>
+            </article>
           </div>
         </div>
 
@@ -1220,22 +1264,26 @@
               <div class="ai-box">
                 <h3>🌱 Nhận diện Cây / Lá <span class="ai-pill pill-info" id="ai-time">Chưa quét</span></h3>
                 <div class="ai-line"><span>Tên cây:</span> <b id="ai-plant-name">--</b> <i id="ai-plant-sci" style="color:#93c5fd;"></i></div>
-                <div class="ai-line"><span>Độ tin cậy &amp; đặc điểm:</span> <span id="ai-plant-feat" style="color:var(--text);">--</span></div>
+                <div class="ai-line"><span>Độ tin cậy &amp; Model AI:</span> <b id="ai-plant-conf" style="color:#4ade80;">--</b> <span id="ai-model-used" style="color:var(--sub);font-size:.82rem;"></span></div>
+                <div class="ai-line"><span>Đặc điểm nhận dạng:</span> <span id="ai-plant-feat" style="color:var(--text);">--</span></div>
               </div>
               <div class="ai-box">
                 <h3>🐛 Tình trạng Sâu Bệnh <span class="ai-pill pill-ok" id="ai-pest-badge">--</span></h3>
-                <div class="ai-line"><span>Phát hiện:</span> <b id="ai-pest-name">--</b></div>
+                <div class="ai-line"><span>Phát hiện:</span> <b id="ai-pest-name">--</b> <span id="ai-pest-level" style="color:#fca5a5;font-size:.84rem;"></span></div>
                 <div class="ai-line"><span>Triệu chứng:</span> <span id="ai-pest-symp" style="color:var(--text);">--</span></div>
                 <div class="ai-line"><span>Cách xử lý:</span> <span id="ai-pest-treat" style="color:#fde68a;">--</span></div>
               </div>
               <div class="ai-box" style="margin-bottom:0;">
-                <h3>💧 Hướng dẫn Chăm Sóc</h3>
+                <h3>💧 Hướng dẫn Chăm Sóc &amp; Thông số AI</h3>
                 <div class="care-mini">
                   <div class="care-chip"><b>💧 Tưới nước</b><span id="ai-c-water">--</span></div>
                   <div class="care-chip"><b>☀️ Ánh sáng</b><span id="ai-c-light">--</span></div>
                   <div class="care-chip"><b>🪴 Đất &amp; Phân bón</b><span id="ai-c-soil">--</span></div>
-                  <div class="care-chip"><b>📝 Lưu ý</b><span id="ai-c-note">--</span></div>
+                  <div class="care-chip"><b>🌡️ Nhiệt độ đất</b><span id="ai-c-soil-temp">--</span></div>
+                  <div class="care-chip"><b>📝 Lưu ý chăm sóc</b><span id="ai-c-note">--</span></div>
+                  <div class="care-chip"><b>🤖 Ngưỡng tự động ESP32</b><span id="ai-c-thresholds">--</span></div>
                 </div>
+                <div class="ai-line" style="margin-top:10px;font-size:.82rem;color:#93c5fd;"><span>Tóm tắt hồ sơ AI:</span> <span id="ai-c-profile-note">--</span></div>
               </div>
             </div>
           </div>
@@ -1835,6 +1883,8 @@
       updateHero(latest);
     }
 
+    let activePlantProfile = { plantName: "Mặc định", tempMax: 33, humMin: 55, soilMin: 40, soilTempMin: 18, soilTempMax: 28, lightMax: 85, closeOnRain: true, note: "" };
+
     function updateNpk(npk) {
       lastNpk = npk;
       ["n", "p", "k"].forEach(k => {
@@ -1844,6 +1894,20 @@
         const z = zoneOf(k, v);
         if (z) setBadge("st-" + k, z[3], z[4]);
       });
+      const stVal = num(npk.temp_soil !== undefined ? npk.temp_soil : npk.soilTemp);
+      const sMin = activePlantProfile.soilTempMin ?? 18;
+      const sMax = activePlantProfile.soilTempMax ?? 28;
+      if (!isNaN(stVal)) {
+        animateValue($("val-soil-temp"), stVal, "°C");
+        $("liq-soil-temp").style.setProperty("--p", clamp(stVal / 45, 0.05, 1));
+        if (stVal < sMin) setBadge("st-soil-temp", `Lạnh (< ${sMin}°C)`, "warn");
+        else if (stVal > sMax) setBadge("st-soil-temp", `Nóng (> ${sMax}°C)`, "bad");
+        else setBadge("st-soil-temp", `Lý tưởng (${sMin}–${sMax}°C)`, "ok");
+      } else {
+        $("val-soil-temp").textContent = "-- °C";
+        $("liq-soil-temp").style.setProperty("--p", 0.05);
+        setBadge("st-soil-temp", `Ngưỡng AI: ${sMin}–${sMax}°C`, "info");
+      }
       $("npk-time").textContent = "Cập nhật: " + (npk.time ? fmtTime(npk.time) : "--");
       appendLocalNpk(npk);
     }
@@ -2679,29 +2743,43 @@
       $("greet").textContent = h < 5 ? "Khuya rồi, khu vườn vẫn được canh giữ 🌙" : h < 11 ? "Chào buổi sáng ☀️" : h < 13 ? "Chào buổi trưa 🌤️" : h < 18 ? "Chào buổi chiều 🌿" : "Chào buổi tối 🌙";
     }
 
-    // ======================= HẠT SÁNG BAY (ĐOM ĐÓM / PHẤN HOA) =======================
+    // ======================= HẠT SÁNG BAY (TỐI ƯU NHẸ MƯỢT) =======================
     function initFx() {
       const c = $("fx-canvas"), ctx = c.getContext("2d");
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      let W, H, dpr = Math.min(2, devicePixelRatio || 1);
-      const resize = () => { W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; c.style.width = innerWidth + "px"; c.style.height = innerHeight + "px"; };
+      if (!ctx || matchMedia("(prefers-reduced-motion: reduce)").matches || innerWidth < 768) {
+        if (c) c.style.display = "none";
+        return;
+      }
+      let W, H;
+      const resize = () => { W = c.width = innerWidth; H = c.height = innerHeight; c.style.width = W + "px"; c.style.height = H + "px"; };
       resize(); addEventListener("resize", resize);
-      const N = innerWidth < 700 ? 18 : 36;
-      const spawn = (init) => ({ x: Math.random() * W, y: init ? Math.random() * H : H + 20, r: (Math.random() * 1.8 + .6) * dpr, vy: -(Math.random() * .25 + .08) * dpr, vx: (Math.random() - .5) * .15 * dpr, ph: Math.random() * 6.28, g: Math.random() < .5 });
+      const mkSprite = (rgb) => {
+        const s = document.createElement("canvas");
+        s.width = s.height = 32;
+        const gctx = s.getContext("2d");
+        const g = gctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+        g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(1, `rgba(${rgb},0)`);
+        gctx.fillStyle = g; gctx.fillRect(0, 0, 32, 32);
+        return s;
+      };
+      const sprGold = mkSprite("250,224,90"), sprLime = mkSprite("163,230,53"), sprMint = mkSprite("52,211,153");
+      const N = 22;
+      const spawn = (init) => ({ x: Math.random() * W, y: init ? Math.random() * H : H + 20, sz: Math.random() * 10 + 8, vy: -(Math.random() * .35 + .12), vx: (Math.random() - .5) * .2, ph: Math.random() * 6.28, g: Math.random() < .5 });
       const parts = Array.from({ length: N }, () => spawn(true));
+      let lastT = 0;
       const tick = (t) => {
+        requestAnimationFrame(tick);
+        if (document.hidden || t - lastT < 33) return;
+        lastT = t;
         ctx.clearRect(0, 0, W, H);
         const night = !!window.__night;
         for (const p of parts) {
-          p.y += p.vy; p.x += p.vx + Math.sin(t / 2000 + p.ph) * .2 * dpr;
+          p.y += p.vy; p.x += p.vx + Math.sin(t / 2200 + p.ph) * .2;
           if (p.y < -20) Object.assign(p, spawn(false));
-          const a = ((Math.sin(t / 900 + p.ph) + 1) / 2) * (night ? .85 : .4) + .08;
-          const col = night ? "250,224,90" : (p.g ? "163,230,53" : "52,211,153");
-          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 5);
-          g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`);
-          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 5, 0, 6.283); ctx.fill();
+          ctx.globalAlpha = ((Math.sin(t / 900 + p.ph) + 1) / 2) * (night ? .75 : .35) + .08;
+          ctx.drawImage(night ? sprGold : (p.g ? sprLime : sprMint), p.x - p.sz / 2, p.y - p.sz / 2, p.sz, p.sz);
         }
-        requestAnimationFrame(tick);
+        ctx.globalAlpha = 1;
       };
       requestAnimationFrame(tick);
     }
@@ -2711,7 +2789,7 @@
     let splashDone = false;
     function hideSplash() {
       if (splashDone) return; splashDone = true;
-      setTimeout(() => { $("splash").classList.add("hide"); refreshThumbs(); }, Math.max(0, 1500 - (performance.now() - splashStart)));
+      setTimeout(() => { $("splash").classList.add("hide"); refreshThumbs(); }, Math.max(0, 650 - (performance.now() - splashStart)));
     }
 
     // ======================= KHỞI TẠO GIAO DIỆN =======================
@@ -2809,28 +2887,39 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       document.getElementById('ai-time').textContent = timeLabel || p.last_detection || "Đã quét";
 
       const badge = document.getElementById('ai-pest-badge');
+      const sMin = activePlantProfile.soilTempMin ?? 18;
+      const sMax = activePlantProfile.soilTempMax ?? 28;
+      const threshTxt = `Nhiệt KK ≤ ${activePlantProfile.tempMax}°C • Ẩm KK ≥ ${activePlantProfile.humMin}% • Ẩm đất ≥ ${activePlantProfile.soilMin}% • Nhiệt đất ${sMin}–${sMax}°C • Ánh sáng ≤ ${activePlantProfile.lightMax}%`;
+
       if (!isPlant) {
         document.getElementById('ai-plant-name').textContent = "Không phát hiện cây";
         document.getElementById('ai-plant-sci').textContent = "";
+        document.getElementById('ai-plant-conf').textContent = "--";
+        document.getElementById('ai-model-used').textContent = p.model_used ? `(${p.model_used})` : "";
         document.getElementById('ai-plant-feat').textContent = "Không phát hiện cây hoặc lá cây nào trước camera.";
 
         badge.textContent = "Không phát hiện cây";
         badge.className = "ai-pill pill-info";
         document.getElementById('ai-pest-name').textContent = "Không phát hiện cây";
+        document.getElementById('ai-pest-level').textContent = "";
         document.getElementById('ai-pest-symp').textContent = "Chưa thấy cây hoặc lá cây trong khung hình.";
         document.getElementById('ai-pest-treat').textContent = "Hướng ống kính OV5640 vào gần tán cây hoặc bề mặt lá (cách 15-40cm, đủ sáng) rồi quét lại.";
 
         document.getElementById('ai-c-water').textContent = "Không phát hiện cây trước camera.";
         document.getElementById('ai-c-light').textContent = "--";
         document.getElementById('ai-c-soil').textContent  = "--";
+        document.getElementById('ai-c-soil-temp').textContent = `Mặc định ${sMin}–${sMax}°C`;
         document.getElementById('ai-c-note').textContent  = "--";
+        document.getElementById('ai-c-thresholds').textContent = threshTxt;
+        document.getElementById('ai-c-profile-note').textContent = activePlantProfile.note || "--";
         return;
       }
 
       document.getElementById('ai-plant-name').textContent = p.ten_cay || "--";
       document.getElementById('ai-plant-sci').textContent = (p.ten_khoa_hoc && p.ten_khoa_hoc !== "N/A") ? ` (${p.ten_khoa_hoc})` : "";
-      const conf = p.do_tin_cay ? `Độ tin cậy ${Math.round(p.do_tin_cay * 100)}% — ` : "";
-      document.getElementById('ai-plant-feat').textContent = conf + (p.dac_diem_nhan_dang || "--");
+      document.getElementById('ai-plant-conf').textContent = p.do_tin_cay ? `${Math.round(p.do_tin_cay * 100)}%` : "--";
+      document.getElementById('ai-model-used').textContent = p.model_used ? `• Model: ${p.model_used}` : "";
+      document.getElementById('ai-plant-feat').textContent = p.dac_diem_nhan_dang || "--";
 
       if (p.co_sau_benh) {
         badge.textContent = "CÓ SÂU BỆNH • " + (p.muc_do || "");
@@ -2840,7 +2929,8 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
         badge.className = "ai-pill pill-ok";
       }
 
-      document.getElementById('ai-pest-name').textContent = p.ten_sau_benh || "--";
+      document.getElementById('ai-pest-name').textContent = p.ten_sau_benh || (p.co_sau_benh ? "Có dấu hiệu sâu bệnh" : "Không phát hiện sâu bệnh");
+      document.getElementById('ai-pest-level').textContent = p.muc_do ? `(Mức độ: ${p.muc_do})` : "";
       document.getElementById('ai-pest-symp').textContent = p.trieu_chung || "--";
       document.getElementById('ai-pest-treat').textContent = p.cach_xu_ly || "--";
 
@@ -2848,7 +2938,10 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       document.getElementById('ai-c-water').textContent = c.tuoi_nuoc || "--";
       document.getElementById('ai-c-light').textContent = c.anh_sang || "--";
       document.getElementById('ai-c-soil').textContent  = c.dat_va_phan_bon || "--";
+      document.getElementById('ai-c-soil-temp').textContent = c.nhiet_do_dat || `Lý tưởng ${sMin}–${sMax}°C`;
       document.getElementById('ai-c-note').textContent  = c.luu_y || "--";
+      document.getElementById('ai-c-thresholds').textContent = threshTxt;
+      document.getElementById('ai-c-profile-note').textContent = activePlantProfile.note || "--";
     }
 
     function renderSavedVideos(list) {
