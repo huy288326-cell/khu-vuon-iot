@@ -1252,6 +1252,8 @@
                 </g>
               </svg>
             </div>
+            <div class="card-sub" id="pump-auto-info">Độ ẩm đất: chờ dữ liệu từ mạch mái che</div>
+            <button class="ctrl-btn btn-on" onclick="sendControl('waterPumpCmd=AUTO')">Tự động tưới • Bật dưới 50% · Tắt từ 55%</button>
             <div class="card-sub" id="pump-status">Bơm nước: -- | Bơm phân: --</div>
             <div class="hw-line" id="pump-hw-status">⚡ Kênh tức thì (MQTT): Đang kết nối...</div>
             <div class="ctrl-btns">
@@ -1268,7 +1270,7 @@
           <div class="rule"><div class="r-ico">🌧️</div><div><b>Mái che tự đóng khi có mưa</b><span id="rule-rain">Trạng thái mưa hiện tại: --</span></div></div>
           <div class="rule"><div class="r-ico">💧</div><div><b>Phun sương tự bật khi không khí khô</b><span id="rule-hum">Độ ẩm không khí hiện tại: --</span></div></div>
           <div class="rule"><div class="r-ico">💡</div><div><b>Đèn chỉ tự bật khi trời tối và cây ưa sáng</b><span id="rule-light">Ánh sáng hiện tại: --</span></div></div>
-          <div class="rule"><div class="r-ico">🚰</div><div><b>Bơm nước (GPIO19) &amp; bơm phân (GPIO23)</b><span>Điều khiển thủ công trên board ESP32 Mai_Che (dùng chung với mái che &amp; phun sương).</span></div></div>
+          <div class="rule"><div class="r-ico">🚰</div><div><b>Bơm nước (GPIO19) &amp; bơm phân (GPIO23)</b><span>Bơm nước tự bật khi độ ẩm đất dưới 50% và tắt từ 55%. Bơm phân điều khiển riêng.</span></div></div>
           <div class="rule"><div class="r-ico">⚡</div><div><b>Lệnh gửi song song 2 kênh</b><span>MQTT tức thì (&lt; 0.15s) + Google Apps Script dự phòng để đảm bảo thiết bị luôn nhận lệnh.</span></div></div>
         </div>
       </section>
@@ -1779,7 +1781,7 @@
                              hold ? null : (hs.lightOn !== undefined ? !!hs.lightOn : null),
                              hs.lightOnline !== undefined ? !!hs.lightOnline : null);
               // Bơm nước / bơm phân (Mai_Che GPIO19 / GPIO23)
-              if (hs.waterPumpOn !== undefined || hs.fertPumpOn !== undefined || hs.pumpOnline !== undefined) {
+              if (!mistBoardFresh() && (hs.waterPumpOn !== undefined || hs.fertPumpOn !== undefined || hs.pumpOnline !== undefined)) {
                 setPumpVisual(hs.waterPumpOn, hs.fertPumpOn, hs.pumpOnline);
               }
               // Trạng thái tổng hợp Mái che + Phun sương từ Hub
@@ -1870,7 +1872,10 @@
             if (!fromBoard && mistBoardFresh()) return;
             if (fromBoard) {
               lastMistBoardAt = Date.now();
-              setPumpVisual(st.pump, null, true);
+              setPumpVisual(st.pump, st.fertilizer, true);
+              const soil = Number.isFinite(st.soil) ? st.soil.toFixed(1) + "%" : "chờ dữ liệu";
+              const mode = st.pumpMode === "AUTO" ? "Tự động" : st.pumpMode === "MANUAL" ? "Thủ công" : "Chờ mạch";
+              $("pump-auto-info").textContent = mode + " • Độ ẩm đất: " + soil;
             }
             if (!st.online) {
               hwEl.style.color = "#fbbf24";
@@ -2061,7 +2066,7 @@
         }
       }
       // Bơm nước / bơm phân (nếu GAS có trả về; MQTT vẫn là kênh chính)
-      if (ctrl.waterPumpOn !== undefined || ctrl.fertPumpOn !== undefined || ctrl.pumpOnline !== undefined) {
+      if (!mistBoardFresh() && (ctrl.waterPumpOn !== undefined || ctrl.fertPumpOn !== undefined || ctrl.pumpOnline !== undefined)) {
         setPumpVisual(ctrl.waterPumpOn, ctrl.fertPumpOn, ctrl.pumpOnline);
       }
       updateLightRule();
@@ -2114,16 +2119,14 @@
         toast(lightToast, lightCmd === "OFF" ? "⏻" : "💡");
       }
       if (waterPumpCmd || fertPumpCmd) {
-        if (waterPumpCmd) setPumpVisual(waterPumpCmd === "ON", null, null);
-        if (fertPumpCmd) setPumpVisual(null, fertPumpCmd === "ON", null);
-        if (mistMqttClient && mistMqttClient.connected) {
-          mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ pumpCmd: waterPumpCmd || "", fertilizerCmd: fertPumpCmd || "", ts: Date.now() }));
-          sentInstant = true;
+        if (!mistMqttClient?.connected) {
+          toast("Chưa kết nối MQTT, chưa gửi lệnh bơm", "⚠️");
+          return;
         }
-        const pumpToast = waterPumpCmd
-          ? ((waterPumpCmd === "ON" ? "Bật bơm nước" : "Tắt bơm nước") + (sentInstant ? " ⚡ tức thì" : ""))
-          : ((fertPumpCmd === "ON" ? "Bật bơm phân" : "Tắt bơm phân") + (sentInstant ? " ⚡ tức thì" : ""));
-        toast(pumpToast, waterPumpCmd ? "🚰" : "🌿");
+        const command = waterPumpCmd ? { pumpCmd: waterPumpCmd } : { fertilizerCmd: fertPumpCmd };
+        mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ ...command, ts: Date.now() }), { qos: 1 });
+        $("pump-hw-status").textContent = "Đã gửi lệnh, chờ mạch mái che phản hồi…";
+        return;
       }
 
       $("last-update").innerText = sentInstant ? "⚡ Đã gửi tức thì!" : "Đang gửi lệnh...";
