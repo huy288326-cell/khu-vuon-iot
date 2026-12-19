@@ -1267,7 +1267,7 @@
           <div class="sec-head"><h3>🧠 Quy tắc tự động đang áp dụng</h3><span class="muted">Dựa trên dữ liệu cảm biến thời gian thực</span></div>
           <div class="rule"><div class="r-ico">🌧️</div><div><b>Mái che tự đóng khi có mưa</b><span id="rule-rain">Trạng thái mưa hiện tại: --</span></div></div>
           <div class="rule"><div class="r-ico">💧</div><div><b>Phun sương tự bật khi không khí khô</b><span id="rule-hum">Độ ẩm không khí hiện tại: --</span></div></div>
-          <div class="rule"><div class="r-ico">💡</div><div><b>Đèn tự bật khi thiếu sáng hoặc AI báo sâu bệnh</b><span id="rule-light">Ánh sáng hiện tại: --</span></div></div>
+          <div class="rule"><div class="r-ico">💡</div><div><b>Đèn chỉ tự bật khi trời tối và cây ưa sáng</b><span id="rule-light">Ánh sáng hiện tại: --</span></div></div>
           <div class="rule"><div class="r-ico">🚰</div><div><b>Bơm nước (GPIO19) &amp; bơm phân (GPIO23)</b><span>Điều khiển thủ công trên board ESP32 Mai_Che (dùng chung với mái che &amp; phun sương).</span></div></div>
           <div class="rule"><div class="r-ico">⚡</div><div><b>Lệnh gửi song song 2 kênh</b><span>MQTT tức thì (&lt; 0.15s) + Google Apps Script dự phòng để đảm bảo thiết bị luôn nhận lệnh.</span></div></div>
         </div>
@@ -1714,6 +1714,19 @@
     let lastRoofLocalCmdAt = 0;
     let lastRoofMqttAt = 0;
     let lastLightLocalCmdAt = 0;
+    const LIGHT_CMD_TOPIC = "khu-vuon-iot/huy288326/light/cmd";
+    const LIGHT_STATE_TOPIC = "khu-vuon-iot/huy288326/light/state";
+    let lightReport = null;
+    let lightSeenAt = 0;
+    const freshLight = () => Date.now() - lightSeenAt < 10000;
+    setInterval(() => {
+      if (lightSeenAt && !freshLight()) {
+        lightSeenAt = 0;
+        lightReport = null;
+        setLightVisual(null, null, false);
+        updateLightRule();
+      }
+    }, 2000);
     let lastHubMqttAt = 0;
     let lastEcMqttAt = 0;
     let lastLocalEcSaveAt = 0;
@@ -1738,6 +1751,7 @@
           mistMqttClient.subscribe(MIST_TOPIC_STATE);
           mistMqttClient.subscribe(ROOF_TOPIC_STATE);
           mistMqttClient.subscribe(HUB_TOPIC_STATE);
+          mistMqttClient.subscribe(LIGHT_STATE_TOPIC);
           mistMqttClient.subscribe(EC_TOPIC_STATE);
           mistMqttClient.subscribe(NPK_TOPIC_STATE);
           lastRoofMqttAt = Date.now();
@@ -1746,6 +1760,14 @@
         });
         mistMqttClient.on("message", (topic, payload) => {
           try {
+            if (topic === LIGHT_STATE_TOPIC) {
+              const st = JSON.parse(payload.toString());
+              lightSeenAt = st.online ? Date.now() : 0;
+              lightReport = st.online ? st : null;
+              setLightVisual(st.mode, st.on, !!st.online);
+              updateLightRule();
+              return;
+            }
             if (topic === HUB_TOPIC_STATE) {
               const hs = JSON.parse(payload.toString());
               lastHubMqttAt = Date.now();
@@ -1753,7 +1775,7 @@
               ctrlState.pestActive = !!hs.pestActive;
               ctrlState.autoReason = hs.autoReason || "";
               const hold = (Date.now() - lastLightLocalCmdAt) <= 2500;
-              setLightVisual(hold ? null : (hs.lightMode || null),
+              if (!freshLight()) setLightVisual(hold ? null : (hs.lightMode || null),
                              hold ? null : (hs.lightOn !== undefined ? !!hs.lightOn : null),
                              hs.lightOnline !== undefined ? !!hs.lightOnline : null);
               // Bơm nước / bơm phân (Mai_Che GPIO19 / GPIO23)
@@ -1887,20 +1909,10 @@
     function updateLightRule() {
       const el = $("rule-light");
       if (!el) return;
-      const lv = ctrlState.lightLevel;
-      let txt;
-      if (lv !== null && lv !== undefined && !isNaN(lv)) {
-        txt = `Ánh sáng hiện tại: ${Math.round(lv)}%`;
-        if (ctrlState.pestActive) txt += " • AI báo sâu bệnh (hiệu lực 30 phút)";
-        if (lv < 35) txt += " → thiếu sáng: đèn nên bật";
-        else if (lv < 50 && ctrlState.pestActive) txt += " → sâu bệnh + thiếu sáng (<50%): đèn nên bật";
-        else if (lv >= 45) txt += " → đủ sáng: đèn tắt";
-        else txt += " → vùng trễ 35–45%: giữ nguyên trạng thái đèn";
-      } else if (lastLatest && lastLatest.sky) {
-        txt = `Trạng thái ánh sáng: ${lastLatest.sky} (mức % cập nhật khi Hub online)`;
-      } else {
-        txt = "Ánh sáng hiện tại: --";
-      }
+      const sky = lightReport?.dark == null ? "Chờ cảm biến ánh sáng" : (lightReport.dark ? "Trời tối" : "Trời sáng");
+      const plant = !lightReport?.profileKnown ? "Chưa xác định nhu cầu ánh sáng" :
+        (lightReport.sunLoving ? "Cây ưa sáng" : "Cây không thuộc nhóm ưa sáng");
+      const txt = sky + " • " + plant;
       el.textContent = txt;
     }
     function updateQuickCtrl() {
@@ -1960,10 +1972,10 @@
       if (hw) {
         if (ctrlState.lightOnline) {
           hw.style.color = isOn ? "#fde047" : "#94a3b8";
-          hw.innerText = `⚡ ESP32-C3 Online (ESP-NOW) | GPIO3: ${isOn ? "HIGH" : "LOW"}`;
+          hw.innerText = `⚡ ESP32-C3 Online | GPIO3: ${isOn ? "HIGH" : "LOW"}`;
         } else {
           hw.style.color = "#fbbf24";
-          hw.innerText = "⚡ Node đèn ngoại tuyến — đang chờ ESP-NOW...";
+          hw.innerText = "Đang chờ mạch đèn kết nối…";
         }
       }
       updateQuickCtrl();
@@ -2043,7 +2055,7 @@
       }
       // Đèn chiếu sáng (đồng bộ dự phòng qua Google Sheets khi MQTT chưa có)
       if (ctrl.lightMode !== undefined || ctrl.lightOn !== undefined || ctrl.lightCmd !== undefined) {
-        if (Date.now() - lastLightLocalCmdAt > 4000) {
+        if (!freshLight() && Date.now() - lastLightLocalCmdAt > 4000) {
           const on = (ctrl.lightOn !== undefined) ? !!ctrl.lightOn : (ctrl.lightCmd === "ON");
           setLightVisual(ctrl.lightMode || null, on, ctrl.lightOnline !== undefined ? !!ctrl.lightOnline : null);
         }
@@ -2089,9 +2101,11 @@
       }
       if (lightMode || lightCmd) {
         lastLightLocalCmdAt = Date.now();
-        setLightVisual(lightMode || (lightCmd ? "MANUAL" : null), lightCmd ? (lightCmd === "ON") : null, null);
+        $("light-status").innerText = "Đang chờ phản hồi từ ESP32-C3…";
         if (mistMqttClient && mistMqttClient.connected) {
-          mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ lightMode: lightMode || "", lightCmd: lightCmd || "", ts: Date.now() }));
+          const message = JSON.stringify({ lightMode: lightMode || "", lightCmd: lightCmd || "", ts: Date.now() });
+          mistMqttClient.publish(LIGHT_CMD_TOPIC, message, { qos: 1 });
+          mistMqttClient.publish(HUB_TOPIC_CMD, message);
           sentInstant = true;
         }
         const lightToast = lightCmd
