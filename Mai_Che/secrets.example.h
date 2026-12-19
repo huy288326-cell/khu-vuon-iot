@@ -1,0 +1,3 @@
+#pragma once
+#define KV_WIFI_SSID "YOUR_WIFI_SSID"
+#define KV_WIFI_PASS "YOUR_WIFI_PASSWORD"
