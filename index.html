@@ -1253,7 +1253,7 @@
               </svg>
             </div>
             <div class="card-sub" id="pump-auto-info">Độ ẩm đất: chờ dữ liệu từ mạch mái che</div>
-            <button class="ctrl-btn btn-on" onclick="sendControl('waterPumpCmd=AUTO')">Tự động tưới • Bật dưới 50% · Tắt từ 55%</button>
+            <button class="ctrl-btn btn-on" onclick="sendControl('waterPumpCmd=AUTO')">Tự động tưới • Bật dưới 10% · Tắt từ 55%</button>
             <div class="card-sub" id="pump-status">Bơm nước: -- | Bơm phân: --</div>
             <div class="hw-line" id="pump-hw-status">⚡ Kênh tức thì (MQTT): Đang kết nối...</div>
             <div class="ctrl-btns">
@@ -1270,7 +1270,7 @@
           <div class="rule"><div class="r-ico">🌧️</div><div><b>Mái che tự đóng khi có mưa</b><span id="rule-rain">Trạng thái mưa hiện tại: --</span></div></div>
           <div class="rule"><div class="r-ico">💧</div><div><b>Phun sương tự bật khi không khí khô</b><span id="rule-hum">Độ ẩm không khí hiện tại: --</span></div></div>
           <div class="rule"><div class="r-ico">💡</div><div><b>Đèn chỉ tự bật khi trời tối và cây ưa sáng</b><span id="rule-light">Ánh sáng hiện tại: --</span></div></div>
-          <div class="rule"><div class="r-ico">🚰</div><div><b>Bơm nước (GPIO19) &amp; bơm phân (GPIO23)</b><span>Bơm nước tự bật khi độ ẩm đất dưới 50% và tắt từ 55%. Bơm phân điều khiển riêng.</span></div></div>
+          <div class="rule"><div class="r-ico">🚰</div><div><b>Bơm nước (GPIO19) &amp; bơm phân (GPIO23)</b><span>Bơm nước tự bật khi độ ẩm đất dưới 10% và tắt từ 55%. Bơm phân điều khiển riêng.</span></div></div>
           <div class="rule"><div class="r-ico">⚡</div><div><b>Lệnh gửi song song 2 kênh</b><span>MQTT tức thì (&lt; 0.15s) + Google Apps Script dự phòng để đảm bảo thiết bị luôn nhận lệnh.</span></div></div>
         </div>
       </section>
