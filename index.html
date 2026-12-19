@@ -1709,6 +1709,8 @@
     }
     let mistMqttClient = null;
     let lastMistLocalCmdAt = 0;
+    let lastMistBoardAt = 0;
+    const mistBoardFresh = () => Date.now() - lastMistBoardAt < 12000;
     let lastRoofLocalCmdAt = 0;
     let lastRoofMqttAt = 0;
     let lastLightLocalCmdAt = 0;
@@ -1776,7 +1778,7 @@
                 chip.innerHTML = `<i></i>Mái che: ${stTxt}`;
                 chip.className = "pill " + (open ? "on" : "info");
               }
-              if (hs.mistMode !== undefined && Date.now() - lastMistLocalCmdAt >= 1500) {
+              if (!mistBoardFresh() && hs.mistMode !== undefined && Date.now() - lastMistLocalCmdAt >= 1500) {
                 const mistOnline = hs.mistOnline !== false;
                 const mistIsOn = !!hs.mistOn;
                 setMistVisual(hs.mistMode || null, mistIsOn);
@@ -1842,6 +1844,12 @@
             }
             if (topic !== MIST_TOPIC_STATE || !hwEl) return;
             const st = JSON.parse(payload.toString());
+            const fromBoard = typeof st.pump === "boolean" && st.online;
+            if (!fromBoard && mistBoardFresh()) return;
+            if (fromBoard) {
+              lastMistBoardAt = Date.now();
+              setPumpVisual(st.pump, null, true);
+            }
             if (!st.online) {
               hwEl.style.color = "#fbbf24";
               hwEl.innerText = "⚡ ESP32 Mai_Che đang ngoại tuyến (sẽ nhận khi có WiFi)";
@@ -1849,7 +1857,7 @@
             }
             const isOn = (st.on !== undefined) ? Boolean(st.on) : (st.cmd === "ON");
             hwEl.style.color = isOn ? "#4ade80" : "#94a3b8";
-            hwEl.innerText = `⚡ ESP32 Mai_Che Online (ESP-NOW) | Phun sương (GPIO18): ${isOn ? "ĐANG BẬT" : "ĐÃ TẮT"}`;
+            hwEl.innerText = st.pressing ? "GPIO18 đang nhấn nút phun sương…" : `ESP32 mái che • Phun sương: ${isOn ? "BẬT" : "TẮT"}${fromBoard ? " • Bơm nước: " + (st.pump ? "BẬT" : "TẮT") : ""}`;
             $("mist-status").innerText = `Chế độ: ${st.mode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${st.cmd === "ON" ? "BẬT" : "TẮT"}`;
             setMistVisual(st.mode, isOn);
           } catch (e) {}
@@ -1978,7 +1986,7 @@
       if (hw) {
         if (ctrlState.pumpOnline) {
           hw.style.color = (w || f) ? "#4ade80" : "#94a3b8";
-          hw.innerText = `⚡ ESP32 Mai_Che Online (ESP-NOW) | GPIO19: ${w ? "HIGH" : "LOW"} | GPIO23: ${f ? "HIGH" : "LOW"}`;
+          hw.innerText = `ESP32 mái che • GPIO19: ${w ? "HIGH" : "LOW"} • GPIO23: ${ctrlState.fertPumpOn == null ? "chưa xác nhận" : (f ? "HIGH" : "LOW")}`;
         } else {
           hw.style.color = "#fbbf24";
           hw.innerText = "⚡ Mai_Che chưa phản hồi trạng thái bơm (ESP-NOW)...";
@@ -2029,9 +2037,9 @@
         }
       }
       // Tránh ghi đè trạng thái cũ trong 4s ngay sau khi bấm nút MQTT tức thì
-      if (Date.now() - lastMistLocalCmdAt > 4000) {
+      if (!mistBoardFresh() && Date.now() - lastMistLocalCmdAt > 4000) {
         $("mist-status").innerText = `Chế độ: ${ctrl.mistMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.mistCmd === "ON" ? "BẬT" : "TẮT"}`;
-        setMistVisual(ctrl.mistMode, ctrl.mistCmd === "ON");
+        setMistVisual(ctrl.mistMode, ctrl.hubOnline && ctrl.mistOnline ? ctrl.mistOn : null);
       }
       // Đèn chiếu sáng (đồng bộ dự phòng qua Google Sheets khi MQTT chưa có)
       if (ctrl.lightMode !== undefined || ctrl.lightOn !== undefined || ctrl.lightCmd !== undefined) {
@@ -2072,7 +2080,7 @@
         lastMistLocalCmdAt = Date.now();
         const statusText = `Chế độ: ${mistMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${mistCmd === "ON" ? "BẬT" : (mistCmd === "OFF" ? "TẮT" : "--")}`;
         $("mist-status").innerText = statusText;
-        setMistVisual(mistMode, mistCmd ? mistCmd === "ON" : null);
+        setMistVisual(mistMode, null);
         if (mistMqttClient && mistMqttClient.connected) {
           mistMqttClient.publish(MIST_TOPIC_CMD, JSON.stringify({ mistMode: mistMode || "", mistCmd: mistCmd || "", ts: Date.now() }));
           sentInstant = true;
@@ -2095,7 +2103,7 @@
         if (waterPumpCmd) setPumpVisual(waterPumpCmd === "ON", null, null);
         if (fertPumpCmd) setPumpVisual(null, fertPumpCmd === "ON", null);
         if (mistMqttClient && mistMqttClient.connected) {
-          mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ waterPumpCmd: waterPumpCmd || "", fertPumpCmd: fertPumpCmd || "", ts: Date.now() }));
+          mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ pumpCmd: waterPumpCmd || "", fertilizerCmd: fertPumpCmd || "", ts: Date.now() }));
           sentInstant = true;
         }
         const pumpToast = waterPumpCmd
@@ -2108,11 +2116,13 @@
       try {
         const res = await fetch(`${BASE_URL}?action=setControl&${query}&_=${Date.now()}`, { redirect: "follow", cache: "no-store" });
         const json = await res.json();
-        if (json && json.control) { lastMistLocalCmdAt = 0; updateControlUI(json.control); }
+        if (!json?.control || json.status === "error") throw new Error("Apps Script không xác nhận");
+        if (mistCmd && json.control.mistCmd !== mistCmd) throw new Error("Lệnh phun sương chưa đồng bộ");
+        updateControlUI(json.control);
         $("last-update").innerText = sentInstant ? "⚡ Đã gửi & đồng bộ!" : "Đã gửi lệnh!";
       } catch (err) {
         console.error("Control error:", err);
-        if (!sentInstant) toast("Không gửi được lệnh — kiểm tra kết nối mạng", "⚠️");
+        $("last-update").innerText = sentInstant ? "Đã gửi MQTT, chưa xác nhận lưu trên Google Sheets" : "Chưa gửi được lệnh";
       }
     }
 
