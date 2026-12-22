@@ -1061,6 +1061,22 @@
           </article>
         </div>
 
+        <div class="glass reveal" id="coconut-ai-card" style="--i:4;margin-bottom:14px;padding:16px 18px;border:1px solid rgba(56,189,248,0.22);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
+          <div style="min-width:220px;flex:1;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+              <span style="font-size:1.15rem;">🥥</span>
+              <strong style="font-size:.98rem;">Trợ lý Coconut AI (ESP32-S3)</strong>
+              <span class="badge" id="coconut-status-badge" style="background:rgba(148,163,184,.16);color:#94a3b8;">Đang chờ kết nối</span>
+            </div>
+            <div id="coconut-last-q" style="font-size:.86rem;color:#94a3b8;margin-bottom:4px;">Hỏi gần nhất: --</div>
+            <div id="coconut-last-r" style="font-size:.94rem;color:#e2e8f0;line-height:1.45;">Gọi <b>"Chào Coconut"</b> hoặc <b>"Coconut ơi"</b> trên mạch để hỏi về khu vườn &amp; điều khiển bơm.</div>
+          </div>
+          <div style="text-align:right;font-size:.8rem;color:#64748b;" id="coconut-meta">
+            <div>Cảm xúc: <span id="coconut-emo">--</span></div>
+            <div id="coconut-time">--</div>
+          </div>
+        </div>
+
         <div class="soil-bento">
           <div class="npk-wrap glass reveal" style="--i:5">
             <div class="sec-head">
@@ -1736,6 +1752,7 @@
     const LIGHT_TOPIC_STATE = "khu-vuon-iot/huy288326/light/state";
     const ROOF_TOPIC_CMD = "khu-vuon-iot/huy288326/roof/cmd";
     const ROOF_TOPIC_STATE = "khu-vuon-iot/huy288326/roof/state";
+    const AI_TOPIC_STATE = "khu-vuon-iot/huy288326/ai/state";
     const HUB_TOPIC_CMD = "khu-vuon-iot/huy288326/hub/cmd";
     const EC_TOPIC_STATE = "khu-vuon-iot/huy288326/ec/state";
     const NPK_TOPIC_STATE = "khu-vuon-iot/huy288326/npk/state";
@@ -1790,6 +1807,7 @@
           mistMqttClient.subscribe(MIST_TOPIC_STATE);
           mistMqttClient.subscribe(LIGHT_TOPIC_STATE);
           mistMqttClient.subscribe(ROOF_TOPIC_STATE);
+          mistMqttClient.subscribe(AI_TOPIC_STATE);
           mistMqttClient.subscribe(EC_TOPIC_STATE);
           mistMqttClient.subscribe(NPK_TOPIC_STATE);
           lastRoofMqttAt = Date.now();
@@ -1822,6 +1840,20 @@
                   }
                 });
               }
+              return;
+            }
+            if (topic === AI_TOPIC_STATE) {
+              const ai = JSON.parse(payload.toString());
+              const b = $("coconut-status-badge");
+              if (b) {
+                b.textContent = ai.online ? "🟢 Đang hoạt động" : "🟡 Sẵn sàng";
+                b.style.background = ai.online ? "rgba(34,197,94,.16)" : "rgba(250,204,21,.16)";
+                b.style.color = ai.online ? "#4ade80" : "#facc15";
+              }
+              if (ai.q && $("coconut-last-q")) $("coconut-last-q").textContent = "Hỏi gần nhất: \"" + ai.q + "\"";
+              if (ai.r && $("coconut-last-r")) $("coconut-last-r").textContent = ai.r;
+              if (ai.e && $("coconut-emo")) $("coconut-emo").textContent = ai.e;
+              if ($("coconut-time")) $("coconut-time").textContent = new Date().toLocaleTimeString("vi-VN");
               return;
             }
             if (topic === ROOF_TOPIC_STATE) {
