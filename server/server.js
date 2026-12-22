@@ -166,8 +166,10 @@ async function runGeminiEnhanceOnBuffer(jpegBuf) {
 let espSocket = null;
 let espConnectedAt = 0;
 let latestFrame = null;
+let latestPreview = null;
 let latestCapture = null;
 let nextBinaryIsCapture = false;
+let nextBinaryIsPreview = false;
 let latestFrameAt = 0;
 let lastFramePullAt = 0;
 let espStreamActive = false;
@@ -365,12 +367,14 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (pathname === "/frame" || pathname === "/capture") {
+  if (pathname === "/frame" || pathname === "/capture" || pathname === "/preview") {
     if (pathname === "/frame") {
       lastFramePullAt = Date.now();
       syncEspStreamState();
     }
-    const imgBuf = pathname === "/capture" ? (latestCapture || latestFrame) : latestFrame;
+    const imgBuf = pathname === "/preview"
+      ? (latestPreview || latestCapture || latestFrame)
+      : (pathname === "/capture" ? (latestCapture || latestFrame) : latestFrame);
     if (!imgBuf) {
       res.writeHead(503, { "Content-Type": "text/plain; charset=utf-8" });
       res.end("Chưa có khung hình từ ESP32-S3 CAM.");
@@ -433,7 +437,7 @@ const server = http.createServer(async (req, res) => {
       if (pathname === "/detect") {
         const resArg = parsed.searchParams.get("res");
         cmdObj = resArg ? { cmd: "detect", res: resArg } : { cmd: "detect" };
-        timeoutMs = 70000;
+        timeoutMs = 90000;
       } else if (pathname === "/analyze") {
         cmdObj = { cmd: "analyze" };
         timeoutMs = 65000;
@@ -515,12 +519,32 @@ wssEsp.on("connection", (ws) => {
     if (isBinary) {
       const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
       if (buf.length > 200 && buf[0] === 0xff && buf[1] === 0xd8) {
-        if (nextBinaryIsCapture) {
+        if (nextBinaryIsPreview) {
+          nextBinaryIsPreview = false;
+          latestPreview = buf;
+          latestFrame = buf;
+          latestFrameAt = Date.now();
+          console.log(`[ESP] Da nhan anh xem truoc: ${(buf.length / 1024).toFixed(1)} KB`);
+          const tag = JSON.stringify({ type: "next_bin", kind: "preview" });
+          for (const vws of viewerSockets) {
+            if (vws.readyState === WebSocket.OPEN) {
+              vws.send(tag, () => {});
+              vws.send(buf, { binary: true }, () => {});
+            }
+          }
+        } else if (nextBinaryIsCapture) {
           nextBinaryIsCapture = false;
           latestCapture = buf;
           latestFrame = buf;
           latestFrameAt = Date.now();
           console.log(`[ESP] Da nhan anh chup do phan giai cao: ${(buf.length / 1024).toFixed(1)} KB`);
+          const tag = JSON.stringify({ type: "next_bin", kind: "capture" });
+          for (const vws of viewerSockets) {
+            if (vws.readyState === WebSocket.OPEN) {
+              vws.send(tag, () => {});
+              vws.send(buf, { binary: true }, () => {});
+            }
+          }
         } else {
           broadcastFrame(buf);
         }
@@ -529,8 +553,24 @@ wssEsp.on("connection", (ws) => {
     }
     try {
       const msg = JSON.parse(data.toString("utf8"));
-      if (msg.type === "capture_next") {
+      if (msg.type === "preview_next") {
+        nextBinaryIsPreview = true;
+      } else if (msg.type === "capture_next") {
         nextBinaryIsCapture = true;
+      } else if (msg.type === "stage") {
+        latestStatus = {
+          ...latestStatus,
+          cam_stage: msg.stage || "idle",
+          cam_stage_msg: msg.msg || "",
+          stage_seq: msg.stage_seq || (latestStatus.stage_seq || 0) + 1,
+          cam_too_dark: Boolean(msg.too_dark),
+          cam_retry: msg.retry || 0,
+          cam_brightness: msg.brightness !== undefined ? msg.brightness : latestStatus.cam_brightness
+        };
+        const outTxt = JSON.stringify(msg);
+        for (const vws of viewerSockets) {
+          if (vws.readyState === WebSocket.OPEN) vws.send(outTxt, () => {});
+        }
       } else if (msg.type === "status" && msg.data) {
         latestStatus = { ...latestStatus, ...msg.data, esp_online: true };
       } else if (msg.type === "ack" && msg.id && pendingCmds.has(msg.id)) {
