@@ -1061,18 +1061,31 @@
           </article>
         </div>
 
-        <div class="glass reveal" id="coconut-ai-card" style="--i:4;margin-bottom:14px;padding:16px 18px;border:1px solid rgba(56,189,248,0.22);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
-          <div style="min-width:220px;flex:1;">
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-              <span style="font-size:1.15rem;">🥥</span>
-              <strong style="font-size:.98rem;">Trợ lý Coconut AI (ESP32-S3)</strong>
-              <span class="badge" id="coconut-status-badge" style="background:rgba(148,163,184,.16);color:#94a3b8;">Đang chờ kết nối</span>
+        <div class="glass reveal" id="coconut-ai-card" style="--i:4;margin-bottom:14px;padding:16px 18px;border:1px solid rgba(56,189,248,0.22);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:14px;min-width:240px;flex:1;">
+            <div id="coconut-face-box" style="width:64px;height:64px;border-radius:14px;background:radial-gradient(circle at 50% 35%,rgba(15,23,42,.95),#020617);border:1.5px solid rgba(56,189,248,.45);box-shadow:0 0 18px rgba(56,189,248,.18);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg id="coconut-face-svg" viewBox="0 0 64 64" width="56" height="56">
+                <rect x="6" y="6" width="52" height="52" rx="10" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="1"/>
+                <g id="cf-eyes" fill="#38bdf8">
+                  <rect id="cf-eye-l" x="17" y="22" width="10" height="8" rx="3"/>
+                  <rect id="cf-eye-r" x="37" y="22" width="10" height="8" rx="3"/>
+                </g>
+                <path id="cf-brow-l" d="M16 18 L27 18" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.85"/>
+                <path id="cf-brow-r" d="M37 18 L48 18" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.85"/>
+                <path id="cf-mouth" d="M23 43 Q32 46 41 43" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+              </svg>
             </div>
-            <div id="coconut-last-q" style="font-size:.86rem;color:#94a3b8;margin-bottom:4px;">Hỏi gần nhất: --</div>
-            <div id="coconut-last-r" style="font-size:.94rem;color:#e2e8f0;line-height:1.45;">Gọi <b>"Chào Coconut"</b> hoặc <b>"Coconut ơi"</b> trên mạch để hỏi về khu vườn &amp; điều khiển bơm.</div>
+            <div style="flex:1;min-width:180px;">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
+                <strong style="font-size:.98rem;">Trợ lý Coconut AI (ESP32-S3)</strong>
+                <span class="badge" id="coconut-status-badge" style="background:rgba(148,163,184,.16);color:#94a3b8;">Đang chờ kết nối</span>
+              </div>
+              <div id="coconut-last-q" style="font-size:.86rem;color:#94a3b8;margin-bottom:4px;">Hỏi gần nhất: --</div>
+              <div id="coconut-last-r" style="font-size:.94rem;color:#e2e8f0;line-height:1.45;">Gọi <b>"Chào Coconut"</b> hoặc <b>"Coconut ơi"</b> trên mạch để hỏi về khu vườn &amp; điều khiển bơm.</div>
+            </div>
           </div>
           <div style="text-align:right;font-size:.8rem;color:#64748b;" id="coconut-meta">
-            <div>Cảm xúc: <span id="coconut-emo">--</span></div>
+            <div>Biểu cảm: <span id="coconut-emo" style="color:#38bdf8;font-weight:600;">neutral</span></div>
             <div id="coconut-time">--</div>
           </div>
         </div>
@@ -1852,7 +1865,31 @@
               }
               if (ai.q && $("coconut-last-q")) $("coconut-last-q").textContent = "Hỏi gần nhất: \"" + ai.q + "\"";
               if (ai.r && $("coconut-last-r")) $("coconut-last-r").textContent = ai.r;
-              if (ai.e && $("coconut-emo")) $("coconut-emo").textContent = ai.e;
+              const emo = (ai.e || "neutral").toLowerCase();
+              if ($("coconut-emo")) $("coconut-emo").textContent = emo;
+              const EMO_MAP = {
+                happy:     { c:"#34d399", m:"M21 41 Q32 51 43 41", bl:"M16 17 Q21 14 27 17", br:"M37 17 Q43 14 48 17", eh:8 },
+                proud:     { c:"#38bdf8", m:"M22 43 Q32 48 42 41", bl:"M16 16 L27 19", br:"M37 19 L48 16", eh:6 },
+                love:      { c:"#f59e0b", m:"M22 42 Q32 50 42 42", bl:"M16 16 Q21 13 27 16", br:"M37 16 Q43 13 48 16", eh:9 },
+                shy:       { c:"#fbbf24", m:"M24 44 Q32 46 40 44", bl:"M16 19 L27 17", br:"M37 17 L48 19", eh:6 },
+                grumpy:    { c:"#f43f5e", m:"M22 46 Q32 40 42 46", bl:"M16 16 L27 21", br:"M37 21 L48 16", eh:5 },
+                sad:       { c:"#60a5fa", m:"M23 47 Q32 41 41 47", bl:"M16 20 L27 16", br:"M37 16 L48 20", eh:5 },
+                surprised: { c:"#a78bfa", m:"M28 43 A4 4 0 1 0 36 43 A4 4 0 1 0 28 43", bl:"M16 14 Q21 11 27 14", br:"M37 14 Q43 11 48 14", eh:11 },
+                thinking:  { c:"#38bdf8", m:"M25 44 L39 44", bl:"M16 16 L27 18", br:"M37 15 Q43 13 48 16", eh:7 },
+                neutral:   { c:"#38bdf8", m:"M23 43 Q32 46 41 43", bl:"M16 18 L27 18", br:"M37 18 L48 18", eh:8 }
+              };
+              const cfg = EMO_MAP[emo] || EMO_MAP.neutral;
+              if ($("coconut-face-box")) {
+                $("coconut-face-box").style.borderColor = cfg.c;
+                $("coconut-face-box").style.boxShadow = `0 0 18px ${cfg.c}33`;
+              }
+              if ($("coconut-emo")) $("coconut-emo").style.color = cfg.c;
+              if ($("cf-eyes")) $("cf-eyes").setAttribute("fill", cfg.c);
+              if ($("cf-eye-l")) $("cf-eye-l").setAttribute("height", cfg.eh);
+              if ($("cf-eye-r")) $("cf-eye-r").setAttribute("height", cfg.eh);
+              if ($("cf-brow-l")) { $("cf-brow-l").setAttribute("stroke", cfg.c); $("cf-brow-l").setAttribute("d", cfg.bl); }
+              if ($("cf-brow-r")) { $("cf-brow-r").setAttribute("stroke", cfg.c); $("cf-brow-r").setAttribute("d", cfg.br); }
+              if ($("cf-mouth")) { $("cf-mouth").setAttribute("stroke", cfg.c); $("cf-mouth").setAttribute("d", cfg.m); }
               if ($("coconut-time")) $("coconut-time").textContent = new Date().toLocaleTimeString("vi-VN");
               return;
             }
