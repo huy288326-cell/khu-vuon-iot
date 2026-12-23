@@ -135,6 +135,17 @@
     .nav-btn:hover svg { transform: scale(1.15) rotate(-6deg); }
     .nav-btn.active { color: #03140c; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 12px 30px -12px rgba(52, 211, 153, .7); }
     .nav-btn .nav-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 10px var(--danger); display: none; }
+    .nav-link-3d { text-decoration: none; border: 1px solid rgba(52, 211, 153, .28); background: rgba(52, 211, 153, .07); color: #a7f3d0; }
+    .nav-link-3d:hover { background: rgba(52, 211, 153, .16); color: #ecfdf5; border-color: rgba(52, 211, 153, .55); }
+    .btn-3d-lab {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px;
+      text-decoration: none; font-weight: 700; font-size: .82rem; color: #03140c;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 10px 26px -10px rgba(52, 211, 153, .7);
+      transition: transform .25s var(--spring), filter .2s;
+      white-space: nowrap;
+    }
+    .btn-3d-lab:hover { transform: translateY(-1px); filter: brightness(1.06); }
     .side-foot { margin-top: auto; padding: 14px; border-radius: 16px; background: var(--glass); border: 1px solid var(--stroke); font-size: .78rem; color: var(--sub); line-height: 1.5; }
     .side-foot b { color: var(--text); }
     main { padding: 24px clamp(14px, 3vw, 38px) 110px; max-width: 1320px; width: min(100%, 1320px); margin: 0; justify-self: center; min-width: 0; }
@@ -839,6 +850,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 4 3 5-7"/></svg>
         <span>Dữ liệu</span>
       </button>
+      <a class="nav-btn nav-link-3d" href="https://ndhquag.github.io/smartgd/" title="Mở Studio Mô phỏng 3D">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="M3 7l9 5 9-5M12 22V12"/></svg>
+        <span>Mô phỏng 3D</span>
+      </a>
       <div class="side-foot">
         🌿 <b>Mẹo:</b> rê chuột hoặc chạm vào bất kỳ thẻ nào để <b>phóng to</b> và xem <b>chi tiết mở rộng</b>.
       </div>
@@ -851,6 +866,7 @@
           <h1 class="page-title" id="page-title">Tổng quan khu vườn</h1>
         </div>
         <div class="top-right">
+          <a class="btn-3d-lab" href="https://ndhquag.github.io/smartgd/" title="Chuyển sang Studio Mô phỏng 3D">3D Lab ↗</a>
           <div class="clock" id="clock">--:--</div>
           <div class="status" id="last-update">Đang kết nối...</div>
           <button class="icon-btn refresh-btn" id="refresh-btn" onclick="manualRefresh()" title="Làm mới">
