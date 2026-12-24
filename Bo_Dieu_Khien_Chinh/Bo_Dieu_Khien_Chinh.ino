@@ -261,14 +261,33 @@ struct PlantCareProfile {
 struct KQADC { int raw; float mv; };
 
 KQADC docADC(uint8_t pin) {
-  uint32_t raw = 0;
-  float mv = 0;
-  for (uint8_t i = 0; i < SO_MAU_TRUNG_BINH; i++) {
-    raw += analogRead(pin);
-    mv  += analogReadMilliVolts(pin);
-    delayMicroseconds(150);
+  // Doc 12 mau va loai bo 2 mau cuc dai + 2 mau cuc tieu (trimmed mean) de chong nhieu ADC
+  constexpr uint8_t N = 12;
+  int rawArr[N];
+  float mvArr[N];
+  for (uint8_t i = 0; i < N; i++) {
+    rawArr[i] = analogRead(pin);
+    mvArr[i]  = analogReadMilliVolts(pin);
+    delayMicroseconds(200);
   }
-  return { (int)(raw / SO_MAU_TRUNG_BINH), mv / SO_MAU_TRUNG_BINH };
+  for (uint8_t i = 1; i < N; i++) {
+    int rk = rawArr[i]; float mk = mvArr[i];
+    int j = i - 1;
+    while (j >= 0 && mvArr[j] > mk) {
+      rawArr[j + 1] = rawArr[j];
+      mvArr[j + 1]  = mvArr[j];
+      j--;
+    }
+    rawArr[j + 1] = rk;
+    mvArr[j + 1]  = mk;
+  }
+  uint32_t rawSum = 0;
+  float mvSum = 0;
+  for (uint8_t i = 2; i < N - 2; i++) {
+    rawSum += rawArr[i];
+    mvSum  += mvArr[i];
+  }
+  return { (int)(rawSum / (N - 4)), mvSum / (N - 4) };
 }
 
 float gioiHanPct(float v) { return constrain(v, 0.0f, 100.0f); }
@@ -381,6 +400,15 @@ void oledBatNguon(bool bat) {
   }
 }
 
+// Co hop le & bo loc EMA chong so lieu ao / chan ADC tha noi
+bool g_dhtHopLe  = false;
+bool g_datHopLe  = false;
+bool g_muaHopLe  = false;
+bool g_sangHopLe = false;
+unsigned long g_lanDhtHopLeMs = 0;
+float g_emaDat  = -1.0f;
+float g_emaSang = -1.0f;
+
 // ---------------------------------------------------------------------------
 // 7. DOC CAM BIEN
 // ---------------------------------------------------------------------------
@@ -389,32 +417,49 @@ void docCamBien() {
   KQADC s = docADC(CHAN_DO_AM_DAT);
   KQADC r = docADC(CHAN_MUA);
 
-  // Anh sang: tuy chieu dau ra cua cam bien (xem DAO_CHIEU_ANH_SANG)
-  //   DAO_CHIEU_ANH_SANG = true  -> ADC thap = SANG, ADC cao = TOI
-  //   DAO_CHIEU_ANH_SANG = false -> ADC cao  = SANG, ADC thap = TOI
-  float anhSang = DAO_CHIEU_ANH_SANG
-                    ? phanTramNguoc(a.mv, MV_ANH_SANG_SANG, MV_ANH_SANG_TOI)
-                    : phanTramThuan(a.mv, MV_ANH_SANG_TOI, MV_ANH_SANG_SANG);
-  // Dat: ADC thap = AM
-  float doAmDat = phanTramNguoc(s.mv, MV_DAT_KHO, MV_DAT_AM);
-  // Mua: ADC thap = UOT
-  float doUot   = phanTramNguoc(r.mv, MV_MUA_KHO, MV_MUA_UOT);
+  // Kiem tra chan ADC co bi dut day / cham GND / cham VCC hay khong
+  g_sangHopLe = (a.mv >= 30.0f && a.mv <= 3270.0f);
+  g_datHopLe  = (s.mv >= 50.0f && s.mv <= 3250.0f);
+  g_muaHopLe  = (r.mv >= 50.0f && r.mv <= 3270.0f);
+
+  float anhSangRaw = DAO_CHIEU_ANH_SANG
+                       ? phanTramNguoc(a.mv, MV_ANH_SANG_SANG, MV_ANH_SANG_TOI)
+                       : phanTramThuan(a.mv, MV_ANH_SANG_TOI, MV_ANH_SANG_SANG);
+  float doAmDatRaw = phanTramNguoc(s.mv, MV_DAT_KHO, MV_DAT_AM);
+  float doUot      = phanTramNguoc(r.mv, MV_MUA_KHO, MV_MUA_UOT);
+
+  // Loc muot EMA (alpha = 0.25) de tranh nhay so 42% -> 54% gay kich hoat nham
+  if (g_sangHopLe) {
+    g_emaSang = (g_emaSang < 0.0f) ? anhSangRaw : (g_emaSang * 0.75f + anhSangRaw * 0.25f);
+  }
+  if (g_datHopLe) {
+    g_emaDat = (g_emaDat < 0.0f) ? doAmDatRaw : (g_emaDat * 0.75f + doAmDatRaw * 0.25f);
+  }
+  float anhSang = (g_emaSang >= 0.0f) ? g_emaSang : anhSangRaw;
+  float doAmDat = (g_emaDat >= 0.0f)  ? g_emaDat  : doAmDatRaw;
 
   float t = dht11.readTemperature(false, true);
   float h = dht11.readHumidity();
 
-  // DHT11 doc loi: giu lai gia tri hop le truoc do thay vi gui so 0
-  if (!isnan(t) && !isnan(h)) {
+  // Chi chap nhan DHT trong dai vat ly hop ly (0..60 C, 5..100 %); mat qua 15s -> bao NAN
+  if (!isnan(t) && !isnan(h) && t >= 0.0f && t <= 60.0f && h >= 5.0f && h <= 100.0f) {
     moiNhat.nhietDo = t;
     moiNhat.doAmKK  = h;
+    g_dhtHopLe      = true;
+    g_lanDhtHopLeMs = millis();
   } else {
-    Serial.println("[DHT] Doc that bai - giu gia tri truoc do");
+    if (g_lanDhtHopLeMs == 0 || (millis() - g_lanDhtHopLeMs > 15000UL)) {
+      moiNhat.nhietDo = NAN;
+      moiNhat.doAmKK  = NAN;
+      g_dhtHopLe      = false;
+    }
+    Serial.println("[DHT] Doc that bai / ngoai dai hop ly");
   }
 
   moiNhat.anhSang  = anhSang;
   moiNhat.doAmDat  = doAmDat;
-  moiNhat.coMua    = (doUot >= NGUONG_MUA_PCT);
-  moiNhat.troiSang = (anhSang >= NGUONG_SANG_PCT);
+  moiNhat.coMua    = g_muaHopLe ? (doUot >= NGUONG_MUA_PCT) : false;
+  moiNhat.troiSang = g_sangHopLe ? (anhSang >= NGUONG_SANG_PCT) : true;
   moiNhat.stt      = ++soLanDoc;
 
   Serial.printf("[DOC] #%lu | ADC sang=%d (%.2f V) dat=%d (%.2f V) mua=%d (%.2f V)\n",
@@ -938,6 +983,10 @@ uint32_t g_pumpLastRxMs    = 0;
 bool     g_autoRoofClosed  = false;
 bool     g_autoMistOn      = false;
 bool     g_autoLightOn     = false;
+uint8_t  g_roofConfirmCnt  = 0;
+uint8_t  g_mistConfirmCnt  = 0;
+uint8_t  g_lightConfirmCnt = 0;
+uint32_t g_camBoostUntilMs = 0;     // tro sang tam thoi 20s khi Camera AI bao toi (khong ghi de AUTO)
 uint32_t g_aiPestUntilMs   = 0;      // >millis() = ket qua AI bao sau benh con hieu luc (30 phut)
 String   g_aiPestName      = "";
 uint32_t g_lastAutoEvalMs  = 0;
@@ -1228,42 +1277,47 @@ void chayTuDongTheoAI(unsigned long now) {
 
   String reason = "";
 
-  // 1) MAI CHE TU DONG
+  // 1) MAI CHE TU DONG (chi kich hoat khi cam bien hop le & xac nhan lien tiep >= 3 chu ky = 6s)
   if (g_roofMode == "AUTO") {
     bool wantClose = g_autoRoofClosed;
-    if (g_plant.closeOnRain && moiNhat.coMua) {
+    if (g_plant.closeOnRain && g_muaHopLe && moiNhat.coMua) {
       wantClose = true;
       reason = "Mưa -> Đóng mái che bảo vệ " + g_plant.plantName;
-    } else if (!isnan(moiNhat.nhietDo) && moiNhat.nhietDo >= g_plant.tempMax && moiNhat.anhSang >= g_plant.lightMax) {
+    } else if (g_dhtHopLe && g_sangHopLe && !isnan(moiNhat.nhietDo) && moiNhat.nhietDo >= g_plant.tempMax && moiNhat.anhSang >= g_plant.lightMax) {
       wantClose = true;
       reason = "Nắng nóng (" + String(moiNhat.nhietDo, 1) + "C/" + String(moiNhat.anhSang, 0) + "%) >= ngưỡng AI -> Đóng mái che";
-    } else if (!moiNhat.coMua &&
-               (isnan(moiNhat.nhietDo) || moiNhat.nhietDo <= g_plant.tempMax - 2.0f || moiNhat.anhSang <= g_plant.lightMax - 12.0f)) {
+    } else if ((!g_muaHopLe || !moiNhat.coMua) &&
+               (!g_dhtHopLe || isnan(moiNhat.nhietDo) || moiNhat.nhietDo <= g_plant.tempMax - 2.0f || !g_sangHopLe || moiNhat.anhSang <= g_plant.lightMax - 12.0f)) {
       wantClose = false;
     }
 
-    if (wantClose != g_autoRoofClosed || (wantClose && g_roofActualState == 0) || (!wantClose && g_roofActualState == 2)) {
-      g_autoRoofClosed = wantClose;
-      g_roofCmd = wantClose ? "CLOSE" : "OPEN";
-      guiLenhMaiCheEspNow(wantClose ? ROOF_CMD_CLOSE : ROOF_CMD_OPEN);
-      Serial.printf("[AI-AUTO] Mai che -> %s (%s)\n", g_roofCmd.c_str(), reason.c_str());
+    if (wantClose != g_autoRoofClosed) {
+      if (++g_roofConfirmCnt >= 3) {
+        g_roofConfirmCnt = 0;
+        g_autoRoofClosed = wantClose;
+        g_roofCmd = wantClose ? "CLOSE" : "OPEN";
+        guiLenhMaiCheEspNow(wantClose ? ROOF_CMD_CLOSE : ROOF_CMD_OPEN);
+        Serial.printf("[AI-AUTO] Mai che -> %s (%s)\n", g_roofCmd.c_str(), reason.c_str());
+      }
+    } else {
+      g_roofConfirmCnt = 0;
     }
   }
 
-  // 2) PHUN SUONG TU DONG (GUI QUA ESP-NOW -> ESP8266)
+  // 2) PHUN SUONG TU DONG (bo qua cam bien loi & xac nhan lien tiep >= 3 chu ky = 6s)
   if (g_mistMode == "AUTO") {
     bool wantMist = g_autoMistOn;
-    if (moiNhat.coMua) {
+    if (g_muaHopLe && moiNhat.coMua) {
       wantMist = false;
       if (!reason.length()) reason = "Trời mưa -> Tắt phun sương";
     } else {
-      bool dryAir  = !isnan(moiNhat.doAmKK)  && (moiNhat.doAmKK  < g_plant.humMin);
-      bool hotAir  = !isnan(moiNhat.nhietDo) && (moiNhat.nhietDo >= g_plant.tempMax);
-      bool drySoil = (moiNhat.doAmDat < g_plant.soilMin);
+      bool dryAir  = g_dhtHopLe && !isnan(moiNhat.doAmKK)  && (moiNhat.doAmKK  < g_plant.humMin);
+      bool hotAir  = g_dhtHopLe && !isnan(moiNhat.nhietDo) && (moiNhat.nhietDo >= g_plant.tempMax);
+      bool drySoil = g_datHopLe && (moiNhat.doAmDat < g_plant.soilMin);
 
-      bool okAir   = isnan(moiNhat.doAmKK)  || (moiNhat.doAmKK  >= g_plant.humMin + 8.0f);
-      bool okTemp  = isnan(moiNhat.nhietDo) || (moiNhat.nhietDo <= g_plant.tempMax - 2.0f);
-      bool okSoil  = (moiNhat.doAmDat >= g_plant.soilMin + 8.0f);
+      bool okAir   = !g_dhtHopLe || isnan(moiNhat.doAmKK)  || (moiNhat.doAmKK  >= g_plant.humMin + 8.0f);
+      bool okTemp  = !g_dhtHopLe || isnan(moiNhat.nhietDo) || (moiNhat.nhietDo <= g_plant.tempMax - 2.0f);
+      bool okSoil  = !g_datHopLe || (moiNhat.doAmDat >= g_plant.soilMin + 8.0f);
 
       if (dryAir || hotAir || drySoil) {
         wantMist = true;
@@ -1278,23 +1332,32 @@ void chayTuDongTheoAI(unsigned long now) {
       }
     }
 
-    if (wantMist != g_autoMistOn || (wantMist != g_mistActualOn && !g_mistPressing)) {
-      g_autoMistOn = wantMist;
-      g_mistCmd = wantMist ? "ON" : "OFF";
-      guiLenhPhunSuongEspNow(wantMist ? MIST_CMD_ON : MIST_CMD_OFF);
-      Serial.printf("[AI-AUTO] Phun suong (ESP-NOW) -> %s\n", g_mistCmd.c_str());
+    if (wantMist != g_autoMistOn) {
+      if (++g_mistConfirmCnt >= 3) {
+        g_mistConfirmCnt = 0;
+        g_autoMistOn = wantMist;
+        g_mistCmd = wantMist ? "ON" : "OFF";
+        guiLenhPhunSuongEspNow(wantMist ? MIST_CMD_ON : MIST_CMD_OFF);
+        Serial.printf("[AI-AUTO] Phun suong (ESP-NOW) -> %s\n", g_mistCmd.c_str());
+      }
+    } else {
+      g_mistConfirmCnt = 0;
     }
   }
 
-  // 3) DEN CHIEU SANG TU DONG (GUI QUA ESP-NOW -> NODE DEN ESP32-C3)
-  //    - Cam bien anh sang: < 35% -> BAT, >= 45% -> TAT (tre chong nhap nhay)
-  //    - AI bao sau benh (hieu luc 30 phut) + anh sang < 50% -> BAT
+  // 3) DEN CHIEU SANG TU DONG (ho tro tro sang tam 20s cho Camera AI + debounce 6s)
   if (g_lightMode == "AUTO") {
+    bool camBoost = (g_camBoostUntilMs != 0 && (int32_t)(g_camBoostUntilMs - now) > 0);
     bool wantLight = g_autoLightOn;
     float lux = moiNhat.anhSang;
-    bool pestBoost = aiPestActiveNow() && (lux < 50.0f);
+    bool pestBoost = g_sangHopLe && aiPestActiveNow() && (lux < 50.0f);
     String r3 = "";
-    if (pestBoost) {
+    if (camBoost) {
+      wantLight = true;
+      r3 = "Trợ sáng tạm thời cho Camera AI";
+    } else if (!g_sangHopLe) {
+      wantLight = false;
+    } else if (pestBoost) {
       wantLight = true;
       r3 = "AI báo sâu bệnh" + (g_aiPestName.length() ? " (" + g_aiPestName + ")" : "") +
            " + ánh sáng " + String(lux, 0) + "%<50% -> Bật đèn chiếu sáng";
@@ -1308,12 +1371,17 @@ void chayTuDongTheoAI(unsigned long now) {
       wantLight = true;
     }
 
-    if (wantLight != g_autoLightOn || wantLight != g_lightActualOn) {
-      g_autoLightOn = wantLight;
-      g_lightCmd = wantLight ? "ON" : "OFF";
-      guiLenhDenEspNow(wantLight ? LIGHT_CMD_ON : LIGHT_CMD_OFF);
-      Serial.printf("[AI-AUTO] Den chieu sang (ESP-NOW) -> %s (%s)\n", g_lightCmd.c_str(),
-                    r3.length() ? r3.c_str() : "Dong bo trang thai");
+    if (wantLight != g_autoLightOn) {
+      if (camBoost || ++g_lightConfirmCnt >= 3) {
+        g_lightConfirmCnt = 0;
+        g_autoLightOn = wantLight;
+        g_lightCmd = wantLight ? "ON" : "OFF";
+        guiLenhDenEspNow(wantLight ? LIGHT_CMD_ON : LIGHT_CMD_OFF);
+        Serial.printf("[AI-AUTO] Den chieu sang (ESP-NOW) -> %s (%s)\n", g_lightCmd.c_str(),
+                      r3.length() ? r3.c_str() : "Dong bo trang thai");
+      }
+    } else {
+      g_lightConfirmCnt = 0;
     }
     if (r3.length()) reason = reason.length() ? (reason + " | " + r3) : r3;
   }
@@ -1434,6 +1502,7 @@ void onHubMqttMessage(char *topic, byte *payload, unsigned int length) {
   // 3b) Bom nuoc (GPIO19) & bom bon phan (GPIO23) tren Mai_Che -> ESP-NOW
   String wp = hubJsonStr(msg, "waterPumpCmd");
   String fp = hubJsonStr(msg, "fertPumpCmd");
+  if (!fp.length()) fp = hubJsonStr(msg, "fertilizerCmd");
   if (wp.length()) {
     wp.toUpperCase();
     if (wp == "ON")          guiLenhPumpEspNow(PUMP_CMD_WATER_ON);
@@ -1447,6 +1516,15 @@ void onHubMqttMessage(char *topic, byte *payload, unsigned int length) {
     else if (fp == "TOGGLE") guiLenhPumpEspNow(PUMP_CMD_FERT_TOGGLE);
   }
   if (msg.indexOf("\"allPumpsOff\":true") >= 0) guiLenhPumpEspNow(PUMP_CMD_ALL_OFF);
+
+  // 3c) Camera AI bao anh qua toi -> tro sang tam thoi 20s ma khong ep mat che do AUTO
+  if (msg.indexOf("\"tooDark\":true") >= 0 || hubJsonStr(msg, "camAlert") == "TOO_DARK") {
+    float boostSec = 20.0f;
+    hubJsonFloat(msg, "tempBoostSec", boostSec);
+    boostSec = constrain(boostSec, 5.0f, 60.0f);
+    g_camBoostUntilMs = millis() + (uint32_t)(boostSec * 1000.0f);
+    g_lastAutoEvalMs = 0;
+  }
 
   // 4) Cap nhat truc tiep ho so nguong cham soc cay AI tu Web
   String pName = hubJsonStr(msg, "plantName");

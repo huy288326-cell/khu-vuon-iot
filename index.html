@@ -1604,8 +1604,21 @@
       const s = String(v || "").trim();
       const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
       if (m) return new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0));
-      const d = new Date(s);
-      return isNaN(d.getTime()) ? null : d;
+      let d = new Date(s);
+      if (isNaN(d.getTime())) return null;
+      // Google Sheets đôi khi xuất giờ Việt Nam (+07) nhưng gắn hậu tố 'Z' (UTC) -> lệch tương lai +7h
+      if (/Z$/i.test(s) && (d.getTime() - Date.now() > 10 * 60 * 1000)) {
+        const shifted = new Date(d.getTime() - 7 * 3600 * 1000);
+        if (Math.abs(Date.now() - shifted.getTime()) < Math.abs(Date.now() - d.getTime())) {
+          d = shifted;
+        }
+      }
+      return d;
+    }
+    function isStaleTime(v, maxAgeMs) {
+      const d = parseTime(v);
+      if (!d) return true;
+      return (Date.now() - d.getTime()) > maxAgeMs;
     }
     function fmtTime(v, withDate = true) {
       const d = parseTime(v);
@@ -1783,8 +1796,10 @@
     const ROOF_TOPIC_STATE = "khu-vuon-iot/huy288326/roof/state";
     const AI_TOPIC_STATE = "khu-vuon-iot/huy288326/ai/state";
     const HUB_TOPIC_CMD = "khu-vuon-iot/huy288326/hub/cmd";
+    const HUB_TOPIC_STATE = "khu-vuon-iot/huy288326/hub/state";
     const EC_TOPIC_STATE = "khu-vuon-iot/huy288326/ec/state";
     const NPK_TOPIC_STATE = "khu-vuon-iot/huy288326/npk/state";
+    let lastHubMqttAt = 0;
     // ESP32 phat heartbeat moi 0.5s. Mat heartbeat ~3s => bao offline gan nhu tuc thi.
     // Khi dong co dang chay, WiFi co the chop 2-6s do nhieu dien tu => noi rong cua so.
     const ROOF_HB_IDLE_MS = 3000;
@@ -1812,7 +1827,7 @@
       if (pill) pill.textContent = cmd === "ON" ? "Đang bật" : "Đang tắt";
       if (status) status.textContent = `Đã gửi lệnh ${cmd === "ON" ? "bật" : "tắt"} động cơ phân bón`;
       if (mistMqttClient && mistMqttClient.connected) {
-        mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ fertilizerCmd: cmd, ts: Date.now() }));
+        mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ fertPumpCmd: cmd, fertilizerCmd: cmd, ts: Date.now() }));
         toast(`Đã gửi lệnh ${cmd === "ON" ? "bật" : "tắt"} động cơ phân bón qua MQTT`, "🌱");
       } else {
         if (pill) pill.textContent = "MQTT ngoại tuyến";
@@ -1836,6 +1851,7 @@
           mistMqttClient.subscribe(MIST_TOPIC_STATE);
           mistMqttClient.subscribe(LIGHT_TOPIC_STATE);
           mistMqttClient.subscribe(ROOF_TOPIC_STATE);
+          mistMqttClient.subscribe(HUB_TOPIC_STATE);
           mistMqttClient.subscribe(AI_TOPIC_STATE);
           mistMqttClient.subscribe(EC_TOPIC_STATE);
           mistMqttClient.subscribe(NPK_TOPIC_STATE);
@@ -1846,6 +1862,30 @@
         });
         mistMqttClient.on("message", (topic, payload) => {
           try {
+            if (topic === HUB_TOPIC_STATE) {
+              const hub = JSON.parse(payload.toString());
+              if (!hub || hub.hubOnline === false) return;
+              lastHubMqttAt = Date.now();
+              if (hub.fertPumpOn !== undefined) {
+                const fPill = $("fert-pill"), fSt = $("fert-status");
+                if (fPill) fPill.textContent = hub.fertPumpOn ? "Đang bật" : "Đang tắt";
+                if (fSt) fSt.textContent = hub.pumpOnline ? (hub.fertPumpOn ? "⚡ Bơm phân bón đang chạy (ESP-NOW)" : "⚡ Bơm phân bón đang nghỉ (ESP-NOW)") : "Mạch bơm đang ngoại tuyến";
+              }
+              // Cập nhật số liệu thực tế tức thì từ ESP32 chính (bỏ qua giá trị 0/NaN khi cảm biến lỗi)
+              const tVal = num(hub.temp), hVal = num(hub.hum), sVal = num(hub.soil);
+              const liveRow = {
+                time: lastHubMqttAt,
+                temp: (!isNaN(tVal) && tVal > 0 && tVal < 80) ? tVal : (lastLatest ? lastLatest.temp : ""),
+                hum: (!isNaN(hVal) && hVal > 0 && hVal <= 100) ? hVal : (lastLatest ? lastLatest.hum : ""),
+                soil: (!isNaN(sVal) && sVal >= 0 && sVal <= 100) ? sVal : (lastLatest ? lastLatest.soil : ""),
+                rain: hub.rain ? "Có mưa" : "Không mưa",
+                sky: (hub.light !== undefined && num(hub.light) < 40) ? "Trời tối" : "Trời sáng"
+              };
+              lastLatest = liveRow;
+              updateMetrics(liveRow, recentRows.length ? [...recentRows.slice(0, -1), liveRow] : [liveRow]);
+              if ($("last-update")) $("last-update").innerText = "⚡ MQTT LIVE • " + fmtTime(lastHubMqttAt, false);
+              return;
+            }
             if (topic === NPK_TOPIC_STATE) {
               const npk = JSON.parse(payload.toString());
               lastNpkMqttAt = Date.now();
@@ -2216,14 +2256,23 @@
     function updateNpk(npk, fast = false) {
       lastNpk = npk;
       const npkWrap = document.querySelector(".npk-wrap");
-      if (npkWrap) npkWrap.classList.toggle("is-live", fast);
+      const stale = !fast && isStaleTime(npk.time, 30 * 60 * 1000);
+      const irZero = (npk.r_ir !== undefined && npk.r_ir !== "" && num(npk.r_ir) <= 0.001);
+      const invalidOpt = irZero;
+      if (npkWrap) npkWrap.classList.toggle("is-live", fast && !invalidOpt);
       ["n", "p", "k"].forEach(k => {
-        const v = num(npk[k]), m = METRICS[k];
+        const v = invalidOpt ? NaN : num(npk[k]), m = METRICS[k];
+        if (invalidOpt) {
+          setInstantValue($("val-" + k), NaN, "mg/kg", 1);
+          $("liq-" + k).style.setProperty("--p", 0);
+          setBadge("st-" + k, "Chưa đo / IR=0", "warn");
+          return;
+        }
         if (fast) setInstantValue($("val-" + k), v, "mg/kg", 1);
         else animateValue($("val-" + k), npk[k], "mg/kg");
         $("liq-" + k).style.setProperty("--p", isNaN(v) ? 0 : clamp(v / m.max, 0.04, 1));
         const z = zoneOf(k, v);
-        if (z) setBadge("st-" + k, z[3], z[4]);
+        if (z) setBadge("st-" + k, stale ? `${z[3]} (cũ)` : z[3], stale ? "warn" : z[4]);
       });
       const tSoil = num(npk.temp_soil);
       if (fast) setInstantValue($("val-temp-soil"), tSoil, "°C", 1);
@@ -2232,19 +2281,21 @@
         $("liq-temp-soil").style.setProperty("--p", isNaN(tSoil) ? 0 : clamp(tSoil / METRICS.temp_soil.max, 0.04, 1));
       }
       const zTs = zoneOf("temp_soil", tSoil);
-      setBadge("st-temp-soil", zTs ? zTs[3] : "--", zTs ? zTs[4] : "");
+      setBadge("st-temp-soil", zTs ? (stale ? `${zTs[3]} (cũ)` : zTs[3]) : "--", zTs ? (stale ? "warn" : zTs[4]) : "");
 
       if (["n", "p", "k", "temp_soil"].includes(modalKey)) {
         const mdVal = $("md-value");
-        const mv = modalKey === "temp_soil" ? tSoil : num(npk[modalKey]);
-        if (mdVal && !isNaN(mv)) mdVal.innerHTML = `${mv.toFixed(1)}<span class="unit">${METRICS[modalKey].unit}</span>`;
+        const mv = modalKey === "temp_soil" ? tSoil : (invalidOpt ? NaN : num(npk[modalKey]));
+        if (mdVal) mdVal.innerHTML = isNaN(mv) ? "--" : `${mv.toFixed(1)}<span class="unit">${METRICS[modalKey].unit}</span>`;
       }
 
-      $("npk-time").textContent = fast
-        ? "⚡ MQTT LIVE • " + fmtTimeTenths(npk.time)
-        : "Cập nhật: " + (npk.time ? fmtTime(npk.time) : "--");
+      $("npk-time").textContent = invalidOpt
+        ? `⚠️ Thiếu tín hiệu IR (r_ir=0) • ${npk.time ? fmtTime(npk.time) : "--"}`
+        : fast
+          ? "⚡ MQTT LIVE • " + fmtTimeTenths(npk.time)
+          : (stale ? "⚠️ Dữ liệu cũ: " : "Cập nhật: ") + (npk.time ? fmtTime(npk.time) : "--");
       const nowMs = Date.now();
-      if (!fast || nowMs - lastLocalNpkSaveAt >= 2000) {
+      if (!invalidOpt && (!fast || nowMs - lastLocalNpkSaveAt >= 2000)) {
         lastLocalNpkSaveAt = nowMs;
         appendLocalNpk(npk);
       }
@@ -2268,11 +2319,32 @@
     function updateEc(ec, fast = false) {
       lastEc = ec;
       const ecWrap = document.querySelector(".ec-wrap");
-      if (ecWrap) ecWrap.classList.toggle("is-live", fast);
       const ecUs = num(ec.ec_us);
       const ecMs = !isNaN(num(ec.ec_ms)) ? num(ec.ec_ms) : (!isNaN(ecUs) ? ecUs / 1000 : NaN);
       const tds  = num(ec.tds);
       const temp = num(ec.temp);
+      const vSig = num(ec.v_sig);
+      const dryOrUnplugged = (!isNaN(ecUs) && ecUs <= 0) || (!isNaN(vSig) && vSig < 5 && (isNaN(ecUs) || ecUs < 5));
+      const stale = !fast && isStaleTime(ec.time, 10 * 60 * 1000);
+      if (ecWrap) ecWrap.classList.toggle("is-live", fast && !dryOrUnplugged);
+
+      if (dryOrUnplugged) {
+        setInstantValue($("val-ec"), NaN, "µS/cm", 1);
+        setInstantValue($("val-tds"), NaN, "ppm", 1);
+        $("val-ec-ms").textContent = "Chưa cắm đầu dò / đất khô";
+        $("liq-ec").style.setProperty("--p", 0);
+        $("liq-tds").style.setProperty("--p", 0);
+        setBadge("st-ec", "Chưa tiếp xúc đất", "");
+        setBadge("st-tds", "Chưa đo", "");
+        $("val-ec-temp").textContent = isNaN(temp) ? "Nhiệt độ bù: -- °C" : `Nhiệt độ bù: ${temp.toFixed(1)} °C`;
+        $("ec-time").textContent = `⚠️ Đầu dò khô / EC=0 • ${ec.time ? fmtTime(ec.time) : "--"}`;
+        const advEl = $("ec-advice");
+        if (advEl && lastEcAdviceKey !== "__DRY__") {
+          lastEcAdviceKey = "__DRY__";
+          advEl.innerHTML = `🔌 <b>Đầu dò EC chưa tiếp xúc đất ẩm (EC = 0 µS/cm):</b> <span>Cắm sâu 2 điện cực vào đất ẩm để đọc số liệu thực tế; không dùng số 0 để đánh giá thiếu phân.</span>`;
+        }
+        return;
+      }
 
       if (fast) {
         setInstantValue($("val-ec"), ecUs, "µS/cm", 1);
@@ -2285,19 +2357,19 @@
       $("val-ec-ms").textContent = isNaN(ecMs) ? "-- mS/cm" : `${ecMs.toFixed(3)} mS/cm`;
       $("liq-ec").style.setProperty("--p", isNaN(ecUs) ? 0 : clamp(ecUs / METRICS.ec.max, 0.04, 1));
       const zEc = zoneOf("ec", ecUs);
-      const ecBadgeTxt = zEc ? zEc[3] : "--", ecBadgeTone = zEc ? zEc[4] : "";
+      const ecBadgeTxt = zEc ? (stale ? `${zEc[3]} (cũ)` : zEc[3]) : "--", ecBadgeTone = zEc ? (stale ? "warn" : zEc[4]) : "";
       if ($("st-ec").textContent !== ecBadgeTxt) setBadge("st-ec", ecBadgeTxt, ecBadgeTone);
 
       const tempTxt = isNaN(temp) ? "Nhiệt độ bù: -- °C" : `Nhiệt độ bù: ${temp.toFixed(1)} °C`;
       if ($("val-ec-temp").textContent !== tempTxt) $("val-ec-temp").textContent = tempTxt;
       $("liq-tds").style.setProperty("--p", isNaN(tds) ? 0 : clamp(tds / METRICS.tds.max, 0.04, 1));
       const zTds = zoneOf("tds", tds);
-      const tdsBadgeTxt = zTds ? zTds[3] : "--", tdsBadgeTone = zTds ? zTds[4] : "";
+      const tdsBadgeTxt = zTds ? (stale ? `${zTds[3]} (cũ)` : zTds[3]) : "--", tdsBadgeTone = zTds ? (stale ? "warn" : zTds[4]) : "";
       if ($("st-tds").textContent !== tdsBadgeTxt) setBadge("st-tds", tdsBadgeTxt, tdsBadgeTone);
 
       $("ec-time").textContent = fast
         ? "⚡ MQTT LIVE • " + fmtTimeTenths(ec.time)
-        : "Cập nhật: " + (ec.time ? fmtTime(ec.time) : "--");
+        : (stale ? "⚠️ Dữ liệu cũ: " : "Cập nhật: ") + (ec.time ? fmtTime(ec.time) : "--");
       const advEl = $("ec-advice");
       const advKey = zEc ? zEc[3] : (ec.level || "");
       if (advEl && advKey !== lastEcAdviceKey) {
@@ -2340,9 +2412,12 @@
 
     function renderEcSheetReport(ec) {
       const us = ec ? num(ec.ec_us) : NaN;
-      const zone = zoneOf("ec", us);
+      const valid = Number.isFinite(us) && us > 0;
+      const zone = valid ? zoneOf("ec", us) : null;
       const ranges = ["< 0,20", "0,20 đến dưới 0,80", "0,80 đến 1,50", "> 1,50 (kể cả 2,00+)"];
-      $("ec-sheet-sample").textContent = zone ? `${fmtTime(ec.time)} • EC: ${(us / 1000).toLocaleString('vi-VN', {maximumFractionDigits:4})} mS/cm • TDS ước tính: ${formatUnit(ec.tds, 'ppm')} • ${zone[3]}` : "Chưa có bản ghi EC hợp lệ từ Google Sheets.";
+      $("ec-sheet-sample").textContent = zone
+        ? `${fmtTime(ec.time)} • EC: ${(us / 1000).toLocaleString('vi-VN', {maximumFractionDigits:4})} mS/cm • TDS ước tính: ${formatUnit(ec.tds, 'ppm')} • ${zone[3]}`
+        : (ec && us === 0 ? `${fmtTime(ec.time)} • EC = 0 µS/cm (đầu dò chưa tiếp xúc đất ẩm)` : "Chưa có bản ghi EC hợp lệ từ Google Sheets.");
       $("ec-sheet-report").innerHTML = METRICS.ec.zones.map((z,i) => `<tr${z === zone ? ' style="background:rgba(52,211,153,.15)"' : ''}><td>${ranges[i]}</td><td>${z === zone ? '✓ ' : ''}${z[3]}</td><td>${z[5]}</td></tr>`).join('');
     }
 
@@ -2389,10 +2464,14 @@
         if (rowsSig !== lastDataRowsSig) {
           lastDataRowsSig = rowsSig;
           appendLocalLog(dataRows);
-          lastLatest = latest;
-          statusEl.innerText = "Cập nhật: " + fmtTime(latest.time);
+          const hubLive = (Date.now() - lastHubMqttAt < 6000);
+          if (!hubLive) {
+            lastLatest = latest;
+            const envStale = isStaleTime(latest.time, 5 * 60 * 1000);
+            statusEl.innerText = (envStale ? "⚠️ Dữ liệu cũ: " : "Cập nhật: ") + fmtTime(latest.time);
+          }
           recentRows = dataRows.slice(-20);
-          updateMetrics(latest, recentRows);
+          if (!hubLive) updateMetrics(latest, recentRows);
           renderLiveTable(recentRows);
           updateChart(recentRows);
           if (modalKey) refreshDetail();
@@ -4471,23 +4550,19 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       const now = Date.now();
       if (now - lastTooDarkCmdAt < 5000) return;
       lastTooDarkCmdAt = now;
-      lastLightLocalCmdAt = now;
       const bTxt = (brightness !== undefined && brightness !== null && brightness >= 0) ? ` (độ sáng ${Math.round(brightness)})` : "";
+      // Chỉ gửi cảnh báo tạm thời (20s) cho mạch chính tự trợ sáng — KHÔNG ghi đè chế độ AUTO sang MANUAL
       if (mistMqttClient && mistMqttClient.connected) {
         mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({
           camAlert: "TOO_DARK",
           tooDark: true,
-          lightMode: "MANUAL",
-          lightCmd: "ON",
+          tempBoostSec: 20,
           reason: "Ảnh quá tối" + bTxt,
           ts: now
         }));
-        mistMqttClient.publish(LIGHT_TOPIC_CMD, JSON.stringify({ lightMode: "MANUAL", lightCmd: "ON", ts: now }));
-        setLightVisual("MANUAL", true);
-        toast("Ảnh tối" + bTxt + " → Đã báo mạch chính bật đèn để chụp lại", "💡");
+        toast("Ảnh tối" + bTxt + " → Đã báo mạch chính trợ sáng tạm thời (giữ nguyên chế độ AUTO)", "💡");
       } else {
-        sendControl("lightMode=MANUAL&lightCmd=ON");
-        toast("Ảnh tối" + bTxt + " → Đang gửi lệnh bật đèn (kênh dự phòng)", "💡");
+        toast("Ảnh tối" + bTxt + " — MQTT chưa kết nối để báo trợ sáng", "⚠️");
       }
     }
 
