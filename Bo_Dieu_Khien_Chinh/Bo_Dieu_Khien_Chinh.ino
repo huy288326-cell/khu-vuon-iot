@@ -108,8 +108,13 @@ const bool DAO_CHIEU_ANH_SANG = true;
 // Nguong doi ADC -> phan tram (moc thap / cao cua dai do)
 const float MV_ANH_SANG_TOI = 200;    // ADC ~0.2 V
 const float MV_ANH_SANG_SANG = 3000;  // ADC ~3.0 V
-const float MV_DAT_KHO = 2900;        // ADC cao   = kho
-const float MV_DAT_AM  = 1200;        // ADC thap  = am
+// Mac dinh phu hop cam bien do am dat cap nguon 3.3V (ngoai khong khi ~2150-2250 mV -> 0%)
+// Co the hieu chuan 1 cham tu Web (luu vao Flash Preferences)
+const float MV_DAT_KHO_MAC_DINH = 2200.0f;
+const float MV_DAT_AM_MAC_DINH  = 1150.0f;
+float g_mvDatKho = MV_DAT_KHO_MAC_DINH;
+float g_mvDatAm  = MV_DAT_AM_MAC_DINH;
+float g_lastSoilMv = 0.0f;
 const float MV_MUA_KHO = 3200;        // ADC cao   = kho (khong mua)
 const float MV_MUA_UOT = 1000;        // ADC thap  = uot (co mua)
 
@@ -421,11 +426,12 @@ void docCamBien() {
   g_sangHopLe = (a.mv >= 30.0f && a.mv <= 3270.0f);
   g_datHopLe  = (s.mv >= 50.0f && s.mv <= 3250.0f);
   g_muaHopLe  = (r.mv >= 50.0f && r.mv <= 3270.0f);
+  g_lastSoilMv = s.mv;
 
   float anhSangRaw = DAO_CHIEU_ANH_SANG
                        ? phanTramNguoc(a.mv, MV_ANH_SANG_SANG, MV_ANH_SANG_TOI)
                        : phanTramThuan(a.mv, MV_ANH_SANG_TOI, MV_ANH_SANG_SANG);
-  float doAmDatRaw = phanTramNguoc(s.mv, MV_DAT_KHO, MV_DAT_AM);
+  float doAmDatRaw = phanTramNguoc(s.mv, g_mvDatKho, g_mvDatAm);
   float doUot      = phanTramNguoc(r.mv, MV_MUA_KHO, MV_MUA_UOT);
 
   // Loc muot EMA (alpha = 0.25) de tranh nhay so 42% -> 54% gay kich hoat nham
@@ -1102,6 +1108,8 @@ void luuHoSoCayVaoFlash() {
   prefs.putString("rMode", g_roofMode);
   prefs.putString("mMode", g_mistMode);
   prefs.putString("lMode", g_lightMode);
+  prefs.putFloat("mvDatKho", g_mvDatKho);
+  prefs.putFloat("mvDatAm",  g_mvDatAm);
 }
 
 void napHoSoCayTuFlash() {
@@ -1114,6 +1122,12 @@ void napHoSoCayTuFlash() {
   g_roofMode          = prefs.getString("rMode", "AUTO");
   g_mistMode          = prefs.getString("mMode", "AUTO");
   g_lightMode         = prefs.getString("lMode", "AUTO");
+  g_mvDatKho          = prefs.getFloat("mvDatKho", MV_DAT_KHO_MAC_DINH);
+  g_mvDatAm           = prefs.getFloat("mvDatAm",  MV_DAT_AM_MAC_DINH);
+  if (g_mvDatKho <= g_mvDatAm + 100.0f) {
+    g_mvDatKho = MV_DAT_KHO_MAC_DINH;
+    g_mvDatAm  = MV_DAT_AM_MAC_DINH;
+  }
 }
 
 // --- ESP-NOW MASTER (GUI LENH SANG ESP8266 PHUN SUONG & ESP32 MAI CHE) ---
@@ -1408,6 +1422,8 @@ void pubHubMqttState(bool force) {
   j += "\"temp\":" + String(isnan(moiNhat.nhietDo) ? 0.0f : moiNhat.nhietDo, 1) + ",";
   j += "\"hum\":" + String(isnan(moiNhat.doAmKK) ? 0.0f : moiNhat.doAmKK, 1) + ",";
   j += "\"soil\":" + String(moiNhat.doAmDat, 0) + ",";
+  j += "\"soilMv\":" + String(g_lastSoilMv, 0) + ",\"soilValid\":" + String(g_datHopLe ? "true" : "false") + ",";
+  j += "\"mvDatKho\":" + String(g_mvDatKho, 0) + ",\"mvDatAm\":" + String(g_mvDatAm, 0) + ",";
   j += "\"light\":" + String(moiNhat.anhSang, 0) + ",";
   j += "\"rain\":" + String(moiNhat.coMua ? "true" : "false") + ",";
   j += "\"roofMode\":\"" + g_roofMode + "\",\"roofCmd\":\"" + g_roofCmd + "\",";
@@ -1524,6 +1540,28 @@ void onHubMqttMessage(char *topic, byte *payload, unsigned int length) {
     boostSec = constrain(boostSec, 5.0f, 60.0f);
     g_camBoostUntilMs = millis() + (uint32_t)(boostSec * 1000.0f);
     g_lastAutoEvalMs = 0;
+  }
+
+  // 3d) Hieu chuan 1 cham cam bien do am dat (GPIO35) tu Web -> luu Flash
+  if (msg.indexOf("\"calSoilDry\":true") >= 0 && g_lastSoilMv >= 200.0f) {
+    g_mvDatKho = g_lastSoilMv;
+    if (g_mvDatAm >= g_mvDatKho - 150.0f) g_mvDatAm = max(300.0f, g_mvDatKho - 900.0f);
+    g_emaDat = 0.0f;
+    luuHoSoCayVaoFlash();
+    Serial.printf("[CAL-DAT] Luu moc KHO 0%% = %.0f mV (AM 100%% = %.0f mV)\n", g_mvDatKho, g_mvDatAm);
+  }
+  if (msg.indexOf("\"calSoilWet\":true") >= 0 && g_lastSoilMv >= 50.0f && g_lastSoilMv < g_mvDatKho - 100.0f) {
+    g_mvDatAm = g_lastSoilMv;
+    g_emaDat = 100.0f;
+    luuHoSoCayVaoFlash();
+    Serial.printf("[CAL-DAT] Luu moc AM 100%% = %.0f mV (KHO 0%% = %.0f mV)\n", g_mvDatAm, g_mvDatKho);
+  }
+  if (msg.indexOf("\"calSoilReset\":true") >= 0) {
+    g_mvDatKho = MV_DAT_KHO_MAC_DINH;
+    g_mvDatAm  = MV_DAT_AM_MAC_DINH;
+    g_emaDat   = -1.0f;
+    luuHoSoCayVaoFlash();
+    Serial.printf("[CAL-DAT] Khoi phuc mac dinh KHO=%.0f mV AM=%.0f mV\n", g_mvDatKho, g_mvDatAm);
   }
 
   // 4) Cap nhat truc tiep ho so nguong cham soc cay AI tu Web

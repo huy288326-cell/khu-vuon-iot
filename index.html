@@ -415,8 +415,12 @@
     .ctrl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
     @media (max-width: 1120px) { .ctrl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 680px) { .ctrl-grid { grid-template-columns: 1fr; } }
-    .ctrl-bottom { display: grid; grid-template-columns: 1fr 1.65fr; gap: 16px; align-items: stretch; }
+    .ctrl-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; margin-bottom: 16px; }
     @media (max-width: 960px) { .ctrl-bottom { grid-template-columns: 1fr; } }
+    .soil-cal-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(240,180,91,.07); border: 1px solid rgba(240,180,91,.28); }
+    .soil-cal-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .soil-cal-btn { padding: 7px 12px; border-radius: 10px; border: 1px solid var(--stroke-2); background: rgba(255,255,255,.06); color: var(--text); font-size: .78rem; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s; }
+    .soil-cal-btn:hover { background: rgba(52,211,153,.18); border-color: rgba(52,211,153,.45); }
     .device { padding: 20px; display: flex; flex-direction: column; gap: 12px; --c: #34d399; }
     .dev-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .dev-head h3 { font-size: 1.1rem; font-weight: 800; margin-top: 4px; font-family: var(--font-display); }
@@ -1327,8 +1331,20 @@
         </div>
 
         <div class="ctrl-bottom">
-          <article class="device glass reveal" id="dev-fertilizer" style="--i:3">
-            <div class="dev-head"><div><div class="eyebrow">ESP32 • GPIO23</div><h3>Động cơ phân bón</h3></div><span class="dev-state" id="fert-pill">Đang chờ lệnh</span></div>
+          <article class="device glass reveal" id="dev-water-pump" style="--i:3; --c: #38bdf8">
+            <div class="dev-head"><div><div class="eyebrow">ESP32 • GPIO19 • THỦ CÔNG</div><h3>Máy bơm tưới nước</h3></div><span class="dev-state" id="water-pill">Đang chờ lệnh</span></div>
+            <div class="fert-hero">
+              <div class="fert-ico" style="background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.32)">🚿</div>
+              <div class="card-sub" id="water-status" style="margin-top:0">Trạng thái: điều khiển thủ công qua MQTT → ESP-NOW</div>
+            </div>
+            <div class="ctrl-btns">
+              <button class="ctrl-btn btn-on" onclick="sendWaterPumpCommand('ON')">🚿 Bật bơm tưới</button>
+              <button class="ctrl-btn btn-off" onclick="sendWaterPumpCommand('OFF')">⏻ Tắt bơm tưới</button>
+            </div>
+          </article>
+
+          <article class="device glass reveal" id="dev-fertilizer" style="--i:4">
+            <div class="dev-head"><div><div class="eyebrow">ESP32 • GPIO23 • THỦ CÔNG</div><h3>Động cơ phân bón</h3></div><span class="dev-state" id="fert-pill">Đang chờ lệnh</span></div>
             <div class="fert-hero">
               <div class="fert-ico">🧪</div>
               <div class="card-sub" id="fert-status" style="margin-top:0">Trạng thái: chưa xác nhận từ thiết bị</div>
@@ -1338,14 +1354,25 @@
               <button class="ctrl-btn btn-off" onclick="sendFertilizerCommand('OFF')">⏻ Tắt động cơ</button>
             </div>
           </article>
+        </div>
 
-          <div class="rules glass reveal" style="--i:4">
-            <div class="sec-head"><h3>🧠 Quy tắc tự động đang áp dụng</h3><span class="muted">Thời gian thực</span></div>
-            <div class="rules-grid">
-              <div class="rule"><div class="r-ico">🌧️</div><div><b>Mái che tự đóng khi có mưa</b><span id="rule-rain">Trạng thái mưa hiện tại: --</span></div></div>
-              <div class="rule"><div class="r-ico">💧</div><div><b>Phun sương tự bật khi không khí khô</b><span id="rule-hum">Độ ẩm không khí hiện tại: --</span></div></div>
-              <div class="rule"><div class="r-ico">💡</div><div><b>Đèn tự bật khi trời tối &amp; cây ưa sáng</b><span id="rule-light">Trạng thái ánh sáng: --</span></div></div>
-              <div class="rule"><div class="r-ico">⚡</div><div><b>Lệnh gửi song song 2 kênh</b><span>MQTT tức thì (&lt; 0.15s) + Google Apps Script dự phòng.</span></div></div>
+        <div class="rules glass reveal" style="--i:5">
+          <div class="sec-head"><h3>🧠 Quy tắc tự động &amp; Hiệu chuẩn cảm biến đất</h3><span class="muted">Thời gian thực</span></div>
+          <div class="rules-grid">
+            <div class="rule"><div class="r-ico">🌧️</div><div><b>Mái che tự đóng khi có mưa</b><span id="rule-rain">Trạng thái mưa hiện tại: --</span></div></div>
+            <div class="rule"><div class="r-ico">💧</div><div><b>Phun sương tự bật khi không khí khô</b><span id="rule-hum">Độ ẩm không khí hiện tại: --</span></div></div>
+            <div class="rule"><div class="r-ico">💡</div><div><b>Đèn tự bật khi trời tối &amp; cây ưa sáng</b><span id="rule-light">Trạng thái ánh sáng: --</span></div></div>
+            <div class="rule"><div class="r-ico">⚡</div><div><b>Lệnh gửi song song 2 kênh</b><span>MQTT tức thì (&lt; 0.15s) + Google Apps Script dự phòng.</span></div></div>
+          </div>
+          <div class="soil-cal-bar">
+            <div>
+              <b>🎯 Hiệu chuẩn cảm biến độ ẩm đất (GPIO35)</b>
+              <div class="muted" id="soil-cal-info" style="font-size:.78rem;margin-top:2px">Nếu để cảm biến ngoài không khí trống mà báo ~50%, hãy bấm "Đặt mốc Khô (0%)" để lưu lại điện áp thực tế vào Flash ESP32.</div>
+            </div>
+            <div class="soil-cal-btns">
+              <button type="button" class="soil-cal-btn" onclick="sendSoilCalibration('dry')">🌵 Đặt mốc Khô (0%)</button>
+              <button type="button" class="soil-cal-btn" onclick="sendSoilCalibration('wet')">💧 Đặt mốc Ẩm (100%)</button>
+              <button type="button" class="soil-cal-btn" onclick="sendSoilCalibration('reset')">↺ Mặc định</button>
             </div>
           </div>
         </div>
@@ -1822,6 +1849,34 @@
     let lastNpkMqttAt = 0;
     let lastLocalNpkSaveAt = 0;
 
+    function sendWaterPumpCommand(cmd) {
+      const pill = $("water-pill"), status = $("water-status");
+      if (pill) { pill.textContent = cmd === "ON" ? "Đang chạy" : "Đang tắt"; pill.classList.toggle("on", cmd === "ON"); }
+      if (status) status.textContent = `Đã gửi lệnh ${cmd === "ON" ? "bật" : "tắt"} máy bơm tưới nước (GPIO19)`;
+      if (mistMqttClient && mistMqttClient.connected) {
+        mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ waterPumpCmd: cmd, ts: Date.now() }));
+        toast(`Đã gửi lệnh ${cmd === "ON" ? "bật" : "tắt"} máy bơm tưới nước qua MQTT ⚡`, cmd === "ON" ? "🚿" : "⏻");
+      } else {
+        if (pill) pill.textContent = "MQTT ngoại tuyến";
+        if (status) status.textContent = "Chưa gửi được lệnh. Hãy kiểm tra kết nối MQTT.";
+        toast("MQTT chưa kết nối, không gửi được lệnh máy bơm", "⚠️");
+      }
+    }
+
+    function sendSoilCalibration(mode) {
+      if (!(mistMqttClient && mistMqttClient.connected)) {
+        toast("MQTT chưa kết nối — không thể gửi lệnh hiệu chuẩn", "⚠️");
+        return;
+      }
+      const payload = mode === "dry" ? { calSoilDry: true, ts: Date.now() }
+        : mode === "wet" ? { calSoilWet: true, ts: Date.now() }
+        : { calSoilReset: true, ts: Date.now() };
+      mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify(payload));
+      toast(mode === "dry" ? "Đã gửi lệnh lưu mốc Khô (0%) vào Flash ESP32"
+        : mode === "wet" ? "Đã gửi lệnh lưu mốc Ẩm (100%) vào Flash ESP32"
+        : "Đã khôi phục mốc hiệu chuẩn mặc định", "🎯");
+    }
+
     function sendFertilizerCommand(cmd) {
       const pill = $("fert-pill"), status = $("fert-status");
       if (pill) pill.textContent = cmd === "ON" ? "Đang bật" : "Đang tắt";
@@ -1866,10 +1921,21 @@
               const hub = JSON.parse(payload.toString());
               if (!hub || hub.hubOnline === false) return;
               lastHubMqttAt = Date.now();
+              if (hub.waterPumpOn !== undefined) {
+                const wPill = $("water-pill"), wSt = $("water-status");
+                if (wPill) { wPill.textContent = hub.waterPumpOn ? "🚿 Đang chạy" : "⏸ Đang tắt"; wPill.classList.toggle("on", !!hub.waterPumpOn); }
+                if (wSt) wSt.textContent = hub.pumpOnline ? (hub.waterPumpOn ? "⚡ Máy bơm tưới đang chạy (GPIO19 • ESP-NOW)" : "⚡ Máy bơm tưới đang nghỉ (GPIO19 • ESP-NOW)") : "Mạch bơm (Mai_Che) đang ngoại tuyến";
+              }
               if (hub.fertPumpOn !== undefined) {
                 const fPill = $("fert-pill"), fSt = $("fert-status");
-                if (fPill) fPill.textContent = hub.fertPumpOn ? "Đang bật" : "Đang tắt";
-                if (fSt) fSt.textContent = hub.pumpOnline ? (hub.fertPumpOn ? "⚡ Bơm phân bón đang chạy (ESP-NOW)" : "⚡ Bơm phân bón đang nghỉ (ESP-NOW)") : "Mạch bơm đang ngoại tuyến";
+                if (fPill) { fPill.textContent = hub.fertPumpOn ? "🌱 Đang bật" : "⏸ Đang tắt"; fPill.classList.toggle("on", !!hub.fertPumpOn); }
+                if (fSt) fSt.textContent = hub.pumpOnline ? (hub.fertPumpOn ? "⚡ Bơm phân bón đang chạy (GPIO23 • ESP-NOW)" : "⚡ Bơm phân bón đang nghỉ (GPIO23 • ESP-NOW)") : "Mạch bơm (Mai_Che) đang ngoại tuyến";
+              }
+              if (hub.soilMv !== undefined && $("soil-cal-info")) {
+                const mv = Math.round(num(hub.soilMv));
+                const kMv = hub.mvDatKho !== undefined ? Math.round(num(hub.mvDatKho)) : 2200;
+                const aMv = hub.mvDatAm !== undefined ? Math.round(num(hub.mvDatAm)) : 1150;
+                $("soil-cal-info").textContent = `Điện áp GPIO35 thực tế: ${mv} mV | Mốc Khô 0%: ${kMv} mV • Mốc Ẩm 100%: ${aMv} mV${hub.soilValid === false ? " ⚠️ (Chân cảm biến ngoài dải / chưa cắm)" : ""}`;
               }
               // Cập nhật số liệu thực tế tức thì từ ESP32 chính (bỏ qua giá trị 0/NaN khi cảm biến lỗi)
               const tVal = num(hub.temp), hVal = num(hub.hum), sVal = num(hub.soil);
