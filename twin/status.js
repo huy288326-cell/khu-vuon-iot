@@ -1,9 +1,9 @@
 // Chỉ nhận phản hồi từ thiết bị. Lệnh gửi và dữ liệu Sheets không xác nhận trạng thái.
 (() => {
-  const names = {roof:'Mái che', light:'Đèn', mist:'Phun sương'};
+  const names = {roof:'Mái che', light:'Đèn', mist:'Phun sương',water:'Bơm tưới',fert:'Phân bón'};
   const roof = {OPEN:'Mở', CLOSED:'Đóng', OPENING:'Đang mở', CLOSING:'Đang đóng',
     BACKOFF:'Nhả chốt', BACKOFF_OPEN:'Nhả chốt', STOPPED:'Dừng'};
-  const state = {roof:null, light:null, mist:null};
+  const state = {roof:null, light:null, mist:null, water:null, fert:null};
   const expires = {};
   const events = new EventTarget();
   function set(key, online, value) {
@@ -14,10 +14,19 @@
       : key === 'roof' ? roof[next] : next ? 'Bật' : 'Tắt';
     const ttl = key === 'roof' && ['CLOSING','OPENING','BACKOFF','BACKOFF_OPEN'].includes(next) ? 8000 : 6000;
     expires[key] = next === null ? 0 : Date.now()+ttl;
+    if (key==='water'||key==='fert') {
+      const card=document.getElementById(key==='water'?'dev-water-pump':'dev-fertilizer');
+      card.classList.toggle('running',next===true);
+      const pill=document.getElementById(key+'-pill');
+      pill.classList.toggle('on',next===true);
+      pill.textContent=next===null?text:next?'Đang chạy':'Đã tắt';
+      document.getElementById(key+'-status').textContent=next===null?'Chưa xác nhận được trạng thái từ mạch.':'Phản hồi từ ESP32 qua ESP-NOW';
+    }
     const full = names[key]+' · '+text;
+    const changed=label.textContent!==full;
     if (label.textContent !== full) label.textContent = full;
-    label.className = 'pill '+(next === null ? 'unknown' : next === true || next === 'OPEN' ? 'on' : '');
-    if (next === state[key]) return;
+    if(!label.hidden) label.className = 'pill '+(next === null ? 'unknown' : next === true || next === 'OPEN' ? 'on' : '');
+    if (!changed && next === state[key]) return;
     state[key] = next;
     events.dispatchEvent(new Event('change'));
   }
@@ -37,7 +46,11 @@
       if (!data || typeof data !== 'object') return;
       if (key === 'hub') {
         if (data.hubOnline === false) return offline();
-        for (const k in names) {
+        if ('pumpOnline' in data) {
+          set('water',data.pumpOnline,data.waterPumpOn);
+          set('fert',data.pumpOnline,data.fertPumpOn);
+        }
+        for (const k of ['roof','mist','light']) {
           if (k+'Online' in data) set(k,data[k+'Online'],data[k+(k==='roof'?'State':'On')]);
         }
       } else set(key,data.online,key==='roof'?data.state:data.on);

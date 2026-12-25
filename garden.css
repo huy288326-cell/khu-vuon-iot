@@ -283,3 +283,48 @@ html.still {scroll-behavior:auto}
   .orbit [data-device="mist"] {bottom:17%}
   .orbit [data-device="light"] {top:5%}
 }
+
+/* Điều khiển tại mô hình */
+.orbit [data-pick] {position:absolute;left:0;top:0;width:32px;height:32px;background:none;border:0;cursor:pointer}
+.orbit [data-pick]::before,.device-strip button::before {
+  content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--device);
+  box-shadow:0 0 0 2px #04211b,0 0 0 4px #ffffff69,0 0 16px 3px var(--device);
+}
+.orbit [data-pick]:hover::before {scale:1.38}
+.device-strip:not([hidden]) {display:flex;grid-column:1/-1;justify-content:center;gap:7px;padding:12px;flex-wrap:wrap;border-top:1px solid var(--stroke)}
+.device-strip button {background:#051b18a8;border:1px solid var(--stroke-2);border-radius:22px;cursor:pointer;min-height:39px;font-weight:600;font-size:.77rem;color:var(--text);padding:7px 15px}
+.device-strip button::before {width:7px;height:7px;margin-right:8px;box-shadow:0 0 10px var(--device)}
+.device-strip button:is(:hover,[aria-pressed=true]) {border-color:var(--device);color:var(--device)}
+.show-device .hero-info,.show-device .orbit :is([data-pick],[data-device]) {display:none}
+#device-panel {
+  margin:18px 0 18px 18px;align-self:center;padding:22px;border-radius:24px;
+  background:linear-gradient(142deg,#ffffff14,transparent 47%),#041b19bd;
+  border:1px solid color-mix(in srgb,var(--device) 44%,transparent);
+  box-shadow:inset 1px 1px 0 #fff2,0 16px 35px #0003;position:relative;
+  animation:fadeUp .4s var(--ease) .22s backwards
+}
+#device-panel .eyebrow,#device-status {color:var(--device)}
+#device-title {padding-right:34px;font-size:1.32rem}
+#device-status {font-size:.83rem;margin:10px 0;font-weight:600}
+#device-note {font-size:.81rem;margin-bottom:14px}
+#close-device {position:absolute;right:12px;top:12px;font-size:1.4rem}
+.motor-art {color:#65dfff;border-radius:18px;background:radial-gradient(ellipse at 48% 54%,#23647b45,transparent 69%),#04131185;border:1px solid var(--stroke)}
+#dev-fertilizer .motor-art {color:#ffc76c;background:radial-gradient(ellipse at center,#90733433,transparent 72%),#061614}
+.motor-art svg {width:100%;height:158px;display:block}
+.motor-art .flow {opacity:.12}
+.running .flow {opacity:1;animation:feed .68s linear infinite}
+.running .wheel {animation:turn .85s linear infinite}
+#dev-fertilizer.running .wheel {animation-direction:reverse;animation-duration:1.45s}
+@keyframes turn {to {transform:rotate(360deg)}}
+@keyframes feed {to {stroke-dashoffset:-40}}
+@media(max-width:740px){
+  #device-panel {margin:12px 12px 0;padding:16px}
+  .device-strip:not([hidden]) {gap:5px;padding:10px 5px}
+  .device-strip button {font-size:.69rem;padding:6px 10px}
+  .twin-tools span {font-size:.66rem}
+  .orbit [data-device="mist"] {left:2%;bottom:16%}
+}
+.orbit [data-pick] {pointer-events:none}
+.orbit .garden-model {mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
+.show-device .garden-model {mask-image:radial-gradient(ellipse 69% 67%,#000 63%,transparent 99%)}
+@media(max-width:420px){.twin-tools:not([hidden]) span {font-size:.59rem;margin-right:0}}

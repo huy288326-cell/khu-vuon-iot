@@ -1,3 +1,4 @@
+import { setupDevices } from './devices.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from './RoomEnvironment.js';
 import { buildSmartGardenModel } from './garden-models.js';
@@ -36,6 +37,7 @@ function start() {
   function request() {
     if (!frame && visible && !lost && !document.hidden) frame=requestAnimationFrame(draw);
   }
+  const devices=setupDevices({model,stage,canvas,camera,request});
   function draw(now) {
     frame=0;
     if (!visible || document.hidden || lost) return;
@@ -67,11 +69,12 @@ function start() {
     const span=Math.max(3.57+rise*.95,6.1/camera.aspect);
     const distance=span/(2*Math.tan(17*Math.PI/180))/zoom/(1+.24*(stage.depth||0));
     camera.position.setFromSphericalCoords(distance,Math.PI/2-pitch,yaw).add(center);
-    camera.lookAt(center);
+    model.rootGroup.updateMatrixWorld(true);
+    const active=devices.frame(center,elapsed,still,now);
     renderer.render(scene,camera);
     message.hidden=true;
     tools.hidden=false;
-    if (progress!==goal || (!still && state.mist)) request();
+    if (active || progress!==goal || (!still && state.mist)) request();
   }
   function resize() {
     const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -98,21 +101,31 @@ function start() {
   }
   canvas.addEventListener('pointerdown',e=>{
     if (e.button!==0 || !e.isPrimary || drag) return;
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+    drag={sx:e.clientX,sy:e.clientY,moved:false,id:e.pointerId,x:e.clientX,y:e.clientY};
     canvas.setPointerCapture(drag.id);
     canvas.classList.add('dragging');
   });
   canvas.addEventListener('pointermove',e=>{
     if (!drag || e.pointerId!==drag.id) return;
     if (e.pointerType==='mouse' && e.buttons!==1) return stop();
+    if(!drag.moved && Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6)return;
+    drag.moved=true;
+    if(devices.focused())devices.reset();
     yaw-=(e.clientX-drag.x)*.012;
     pitch=clamp(pitch+(e.clientY-drag.y)*.009,-.65,1.48);
     drag.x=e.clientX;drag.y=e.clientY;
     request();
   });
-  for (const type of ['pointerup','pointercancel','lostpointercapture','contextmenu']) canvas.addEventListener(type,stop);
+  canvas.addEventListener('pointerup',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const tap=!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6;
+    stop();
+    if(tap)devices.pick(e);
+  });
+  for (const type of ['pointercancel','lostpointercapture','contextmenu']) canvas.addEventListener(type,stop);
   window.addEventListener('blur',stop);
   function adjust(key) {
+    if(devices.zoom(key))return true;
     switch(key) {
       case 'home':case 'Home': yaw=.54;pitch=.37;zoom=1;break;
       case 'in':case '+':case '=': zoom=Math.min(2.4,zoom*1.18);break;
@@ -123,6 +136,7 @@ function start() {
       case 'ArrowDown':pitch=Math.max(-.65,pitch-.13);break;
       default:return false;
     }
+    devices.reset();
     request();
     return true;
   }

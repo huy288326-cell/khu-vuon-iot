@@ -776,7 +776,7 @@
       .modal-table table { min-width: 480px; }
     }
   </style>
-  <link rel="stylesheet" href="./garden.css?v=twin1">
+  <link rel="stylesheet" href="./garden.css?v=pick1">
 </head>
 <body>
   <!-- Nền -->
@@ -880,12 +880,23 @@
               <button type="button" onclick="go('data')">Xem dữ liệu <span aria-hidden="true">→</span></button>
             </div>
           </div>
+          <aside id="device-panel" hidden aria-labelledby="device-title">
+            <button class="icon-btn" id="close-device" aria-label="Đóng bảng và trở lại toàn cảnh">×</button>
+            <div class="eyebrow" id="device-kind"></div>
+            <h2 id="device-title"></h2>
+            <div id="device-status" role="status"></div>
+            <p id="device-note"></p>
+            <div class="ctrl-btns">
+              <button type="button" class="ctrl-btn btn-on"></button>
+              <button type="button" class="ctrl-btn btn-off"></button>
+            </div>
+          </aside>
           <div class="orbit" role="group" aria-label="Chọn thiết bị để đến thẻ điều khiển">
             <canvas id="orbit-fx" aria-hidden="true"></canvas>
             <canvas class="garden-model" tabindex="0" aria-label="Khu vườn 3D. Kéo chuột trái hoặc dùng phím mũi tên để xoay, phím cộng trừ để thu phóng, Home đặt lại."></canvas>
             <div class="twin-msg" role="status">Đang dựng mô hình 3D…</div>
             <div class="twin-tools" hidden>
-              <span>Kéo để xoay</span>
+              <span>Chạm điểm sáng · Kéo xoay</span>
               <button type="button" data-camera="out" aria-label="Thu nhỏ">−</button>
               <button type="button" data-camera="home" aria-label="Đặt lại góc nhìn">↺</button>
               <button type="button" data-camera="in" aria-label="Phóng to">+</button>
@@ -903,6 +914,7 @@
               <span class="pill" id="live-mist">Phun sương · Chờ</span>
             </button>
           </div>
+          <div class="device-strip" aria-label="Chọn thiết bị trên mô hình" hidden></div>
           <!-- Giữ hoạt cảnh thời tiết cho hộp chi tiết. -->
           <div hidden>
             <svg class="wx" id="scene" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice">
@@ -1336,8 +1348,8 @@
         <div class="ctrl-bottom">
           <article class="device glass reveal" id="dev-water-pump" style="--i:3; --c: #38bdf8">
             <div class="dev-head"><div><div class="eyebrow">ESP32 • GPIO19 • THỦ CÔNG</div><h3>Máy bơm tưới nước</h3></div><span class="dev-state" id="water-pill">Đang chờ lệnh</span></div>
+            <div class="motor-art" aria-hidden="true"></div>
             <div class="fert-hero">
-              <div class="fert-ico" style="background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.32)">🚿</div>
               <div class="card-sub" id="water-status" style="margin-top:0">Trạng thái: điều khiển thủ công qua MQTT → ESP-NOW</div>
             </div>
             <div class="ctrl-btns">
@@ -1348,8 +1360,8 @@
 
           <article class="device glass reveal" id="dev-fertilizer" style="--i:4">
             <div class="dev-head"><div><div class="eyebrow">ESP32 • GPIO23 • THỦ CÔNG</div><h3>Động cơ phân bón</h3></div><span class="dev-state" id="fert-pill">Đang chờ lệnh</span></div>
+            <div class="motor-art" aria-hidden="true"></div>
             <div class="fert-hero">
-              <div class="fert-ico">🧪</div>
               <div class="card-sub" id="fert-status" style="margin-top:0">Trạng thái: chưa xác nhận từ thiết bị</div>
             </div>
             <div class="ctrl-btns">
@@ -1610,8 +1622,11 @@
 
   <div class="toasts" id="toasts"></div>
 
-  <script src="./twin/status.js"></script>
-  <script type="module" src="./twin/view.js"></script>
+  <span id="live-water" hidden>Bơm tưới · Chờ</span>
+  <span id="live-fert" hidden>Phân bón · Chờ</span>
+  <script src="./twin/motors.js"></script>
+  <script src="./twin/status.js?v=pick1"></script>
+  <script type="module" src="./twin/view.js?v=pick1"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <script>
@@ -1853,7 +1868,7 @@
 
     function sendWaterPumpCommand(cmd) {
       const pill = $("water-pill"), status = $("water-status");
-      if (pill) { pill.textContent = cmd === "ON" ? "Đang chạy" : "Đang tắt"; pill.classList.toggle("on", cmd === "ON"); }
+      if (pill) pill.textContent = "Chờ phản hồi";
       if (status) status.textContent = `Đã gửi lệnh ${cmd === "ON" ? "bật" : "tắt"} máy bơm tưới nước (GPIO19)`;
       if (mistMqttClient && mistMqttClient.connected) {
         mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ waterPumpCmd: cmd, ts: Date.now() }));
@@ -1881,7 +1896,7 @@
 
     function sendFertilizerCommand(cmd) {
       const pill = $("fert-pill"), status = $("fert-status");
-      if (pill) pill.textContent = cmd === "ON" ? "Đang bật" : "Đang tắt";
+      if (pill) pill.textContent = "Chờ phản hồi";
       if (status) status.textContent = `Đã gửi lệnh ${cmd === "ON" ? "bật" : "tắt"} động cơ phân bón`;
       if (mistMqttClient && mistMqttClient.connected) {
         mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ fertPumpCmd: cmd, fertilizerCmd: cmd, ts: Date.now() }));
@@ -1933,16 +1948,6 @@
                 $("light-status").textContent = "Phản hồi từ bộ điều khiển chính qua MQTT";
               } else if (hub.lightOnline === false) {
                 $("light-hw-status").textContent = "Đèn đang ngoại tuyến";
-              }
-              if (hub.waterPumpOn !== undefined) {
-                const wPill = $("water-pill"), wSt = $("water-status");
-                if (wPill) { wPill.textContent = hub.waterPumpOn ? "🚿 Đang chạy" : "⏸ Đang tắt"; wPill.classList.toggle("on", !!hub.waterPumpOn); }
-                if (wSt) wSt.textContent = hub.pumpOnline ? (hub.waterPumpOn ? "⚡ Máy bơm tưới đang chạy (GPIO19 • ESP-NOW)" : "⚡ Máy bơm tưới đang nghỉ (GPIO19 • ESP-NOW)") : "Mạch bơm (Mai_Che) đang ngoại tuyến";
-              }
-              if (hub.fertPumpOn !== undefined) {
-                const fPill = $("fert-pill"), fSt = $("fert-status");
-                if (fPill) { fPill.textContent = hub.fertPumpOn ? "🌱 Đang bật" : "⏸ Đang tắt"; fPill.classList.toggle("on", !!hub.fertPumpOn); }
-                if (fSt) fSt.textContent = hub.pumpOnline ? (hub.fertPumpOn ? "⚡ Bơm phân bón đang chạy (GPIO23 • ESP-NOW)" : "⚡ Bơm phân bón đang nghỉ (GPIO23 • ESP-NOW)") : "Mạch bơm (Mai_Che) đang ngoại tuyến";
               }
               if (hub.soilMv !== undefined && $("soil-cal-info")) {
                 const mv = Math.round(num(hub.soilMv));
@@ -4860,6 +4865,6 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       }
     }, 500);
   </script>
-  <script src="./garden.js?v=twin1"></script>
+  <script src="./garden.js?v=pick1"></script>
 </body>
 </html>
