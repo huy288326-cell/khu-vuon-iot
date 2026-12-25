@@ -12,7 +12,7 @@ export function setupDevices({model,stage,canvas,camera,request}) {
   const canopy=model.partMap.get('roof-canopy').children[0];
   const status=panel.querySelector('#device-status');
   const el=id=>document.getElementById(id);
-  let focusZoom=1,selected=null, returnTo=null, start=0, from=null, flying=false;
+  let tracking=null,focusZoom=1,selected=null, returnTo=null, start=0, from=null, flying=false;
   const baseCamera=new THREE.Vector3(),look=new THREE.Vector3();
   const controls={water:'water-pump',fert:'fertilizer'};
   function refresh(){
@@ -20,6 +20,20 @@ export function setupDevices({model,stage,canvas,camera,request}) {
     status.textContent=el('live-'+selected).textContent;
   }
   events.addEventListener('change',refresh);
+  function beginFlight(){
+    from={eye:camera.position.clone(),target:look.clone()};
+    start=performance.now();
+    flying=true;
+    request();
+  }
+  // Bám điểm trong không gian 3D, độc lập với lựa chọn gửi lệnh.
+  function track(id){
+    if(id && (!window.gardenTwin.replaying||!Object.hasOwn(definitions,id)))return;
+    if(id===tracking)return;
+    tracking=id;
+    focusZoom=1;
+    if(!first)beginFlight();
+  }
   function select(id,source){
     if(window.gardenTwin.replaying || (!id && !selected))return;
     const url=new URL(location.href);
@@ -30,9 +44,7 @@ export function setupDevices({model,stage,canvas,camera,request}) {
     focusZoom=1;
     stage.querySelector('.twin-tools span').textContent=id?'↺ Toàn cảnh':'Chạm điểm sáng · Kéo xoay';
     selected=id;
-    from={eye:camera.position.clone(),target:look.clone()};
-    start=performance.now();
-    flying=true;
+    beginFlight();
     hero.classList.toggle('show-device',!!id);
     panel.hidden=!id;
     for(const b of strip.children)b.setAttribute('aria-pressed',String(b.dataset.pick===id));
@@ -106,14 +118,15 @@ export function setupDevices({model,stage,canvas,camera,request}) {
     for(const [id,update] of motors)update(state[id],elapsed);
     anchors.roof.set(.92,0,0).applyMatrix4(canopy.matrixWorld);
     baseCamera.copy(camera.position);
-    const target=selected?anchors[selected]:center;
-    if(selected){
-      const [,,,,,az,alt,span]=definitions[selected];
+    const focus=selected||tracking;
+    const target=focus?anchors[focus]:center;
+    if(focus){
+      const [,,,,,az,alt,span]=definitions[focus];
       baseCamera.setFromSphericalCoords(span*Math.max(1,1.5/camera.aspect)/focusZoom,Math.PI/2-alt,az).add(target);
     }
-    const p=still?1:Math.min(1,Math.max(0,(now-start)/680));
+    const p=still?1:Math.min(1,Math.max(0,(now-start)/(tracking?900:680)));
     if(flying&&p<1){
-      const k=p*p*(3-2*p);
+      const k=p*p*p*(p*(6*p-15)+10);
       look.lerpVectors(from.target,target,k);
       const a=from.eye.clone().sub(from.target), b=baseCamera.clone().sub(target);
       const len=THREE.MathUtils.lerp(a.length(),b.length(),k);
@@ -154,10 +167,10 @@ export function setupDevices({model,stage,canvas,camera,request}) {
     return flying||(!still&&(state.water||state.fert));
   }
   function zoom(key){
-    if(!selected||!['+','=','-','in','out'].includes(key))return false;
+    if(!(selected||tracking)||!['+','=','-','in','out'].includes(key))return false;
     focusZoom=THREE.MathUtils.clamp(focusZoom*(['-','out'].includes(key)?1/1.14:1.14),.65,1.65);
     request();
     return true;
   }
-  return {pick,frame,zoom,reset:()=>select(null),focused:()=>!!selected};
+  return {pick,frame,zoom,track,reset:()=>tracking?track(null):select(null),focused:()=>!!(selected||tracking)};
 }

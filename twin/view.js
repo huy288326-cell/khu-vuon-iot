@@ -1,8 +1,8 @@
-import { setupDevices } from './devices.js?v=diary1';
-import { setupDiary } from './diary.js';
+import { setupDevices } from './devices.js?v=archive1';
+import { setupDiary } from './diary.js?v=archive1';
 import * as THREE from 'three';
 import { RoomEnvironment } from './RoomEnvironment.js';
-import { buildSmartGardenModel } from './garden-models.js';
+import { buildSmartGardenModel } from './garden-models.js?v=archive1';
 
 const stage = document.querySelector('.orbit');
 const canvas = stage.querySelector('.garden-model');

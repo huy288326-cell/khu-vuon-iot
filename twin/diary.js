@@ -12,7 +12,8 @@ const example=[
 const ids=Object.keys(definitions);
 const twin=window.gardenTwin;
 const el=id=>document.getElementById(id);
-const clock=new Intl.DateTimeFormat('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const clock=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const inputTime=ms=>new Date(ms+7*3600000).toISOString().slice(0,19);
 function label(id,value){
   if(value===null) return 'Chưa rõ';
   return id==='roof'?twin.roof[value]:value?'Bật':'Tắt';
@@ -25,7 +26,31 @@ export function setupDiary(stage,devices){
   const play=el('diary-play'), seek=el('diary-seek'), prev=el('diary-prev'), next=el('diary-next');
   const title=el('diary-title'), note=el('diary-note'), link=el('diary-lab');
   const fresh=el('diary-fresh');
-  let frames=[], index=0, timer=0, sample=false;
+  const form=el('diary-find'), at=el('diary-at'), follow=el('diary-follow');
+  let frames=[], index=0, timer=0, sample=false, targets=[], targetIndex=0;
+  function storage(){
+    const {storage,relay}=twin.archive.info;
+    el('diary-source').textContent=sample?'Dữ liệu mẫu':storage==='memory'?'Máy không lưu được':
+      storage==='loading'?'Đang đọc…':relay==='offline'?'Bản lưu trên máy':relay==='loading'?'Đang đồng bộ…':
+      relay==='disconnected'?'Bộ ghi mất kết nối':!twin.snapshot().length?'Đang chờ ESP32':'Máy và máy chủ';
+  }
+  twin.events.addEventListener('archive',storage);
+  setInterval(()=>{if(twin.replaying&&!sample&&!document.hidden)twin.archive.sync();},65000);
+  function aim(){
+    const id=targets[targetIndex]||null;
+    devices.track(follow.checked?id:null);
+    hint.textContent=(sample?'Minh họa':'Xem lại')+' · '+(follow.checked&&id?definitions[id][0]:'Kéo xoay');
+    if(id){
+      if(!sample && targets.length>1){
+        title.textContent=definitions[id][0]+' · '+label(id,frames[index].state[id]);
+        tiles([id]);
+      }
+      hero.style.setProperty('--diary-accent',definitions[id][1]);
+      link.href='https://ndhquag.github.io/smartgd/?device='+id+'#studio';
+      link.textContent=definitions[id][0]+' trong Lab ↗';
+    }
+  }
+  follow.onchange=aim;
   function syncAvailable(){
     const latest=twin.snapshot().at(-1);
     const available=!!latest && (sample || latest!==frames.at(-1));
@@ -46,24 +71,35 @@ export function setupDiary(stage,devices){
   }
   function refresh(){
     const count=twin.snapshot().length;
-    el('diary-count').textContent=count?count+' mốc trong phiên':'Xem minh họa';
+    el('diary-count').textContent=count?count.toLocaleString('vi-VN')+' mốc đã ghi':'Xem minh họa';
     if(!twin.replaying) tiles();
     else if(!sample && !frames.length && count) {
       frames=twin.snapshot();
-      show(0);
+      show(frames.length-1);
     }else syncAvailable();
   }
   function toggle(run){
     clearInterval(timer);
     timer=0;
-    if(run) timer=setInterval(()=>show(index+1),2600);
+    if(run) timer=setInterval(()=>{
+      if(follow.checked && targetIndex+1<targets.length){
+        targetIndex++;aim();
+        if(index===frames.length-1 && targetIndex===targets.length-1)toggle(false);
+      }else if(index+1<frames.length)show(index+1);
+      else toggle(false);
+    },2600);
     play.textContent=run?'Tạm dừng':index===frames.length-1?'Phát lại':'Phát tiếp';
     play.setAttribute('aria-pressed',String(run));
   }
-  function show(n){
+  function show(n,message=""){
     index=n;
     const frame=frames[index], before=frames[index-1];
     const changed=frame&&before?ids.filter(id=>frame.state[id]!==before.state[id]):[];
+    const gap=!!before && frame.time-before.until>8000;
+    targets=sample?[frame.id]:changed.filter(k=>frame.state[k]!=null);
+    targetIndex=0;
+    form.hidden=sample;
+    storage();
     const id=frame?.id||changed[0]||ids.find(k=>frame?.state[k]!=null)||'roof';
     const accent=definitions[id][1];
     hero.style.setProperty('--diary-accent',accent);
@@ -75,15 +111,18 @@ export function setupDiary(stage,devices){
     el('diary-transport').hidden=!frame;
     if(!frame){
       title.textContent='Chờ phản hồi từ vườn';
-      note.textContent='Nhật ký giữ tối đa 150 mốc trong lần mở trang này. Bạn có thể thử bản minh họa khi chưa có dữ liệu.';
+      note.textContent=message||'Chưa có mốc xác nhận. Nhật ký lưu tối đa 10.000 mốc trong 30 ngày. Bạn có thể xem minh họa.';
+      devices.track(null);
       twin.show(Object.fromEntries(ids.map(k=>[k,null])));
       tiles();
       return;
     }
-    title.textContent=frame.title || (changed.length?definitions[id][0]+' · '+label(id,frame.state[id]):'Trạng thái đầu tiên');
-    note.textContent=sample?'Kịch bản mẫu gồm sáu mốc. Chỉ mô hình 3D thay đổi.':
-      changed.length>1?'Cùng lúc, '+changed.slice(1).map(k=>definitions[k][0]+' · '+label(k,frame.state[k])).join(', '):
-      'Giờ nhận phản hồi trong phiên. Phát lần lượt theo mốc, tối đa 150 mốc.';
+    if(!sample)at.value=inputTime(frame.time);
+    title.textContent=frame.title || (gap?'Nhận lại tín hiệu':changed.length?definitions[id][0]+' · '+label(id,frame.state[id]):'Trạng thái đã ghi');
+    note.textContent=message || (sample?'Kịch bản mẫu gồm sáu mốc. Chỉ mô hình 3D thay đổi.':
+      gap?'Thiếu phản hồi giữa hai mốc. Đây là trạng thái khi kết nối lại.':
+      changed.length>1?'Cùng mốc, '+changed.map(k=>definitions[k][0]+' · '+label(k,frame.state[k])).join(', '):
+      'Giờ Việt Nam · Lưu 30 ngày, tối đa 10.000 mốc.');
     el('diary-time').textContent=sample?'Mô phỏng':clock.format(frame.time);
     el('diary-index').textContent='Mốc '+(index+1)+' / '+frames.length;
     seek.max=frames.length-1;
@@ -92,13 +131,15 @@ export function setupDiary(stage,devices){
     prev.disabled=!index;
     next.disabled=index===frames.length-1;
     play.disabled=seek.disabled=frames.length<2;
-    if(!timer||next.disabled) toggle(false);
+    if(!timer || (next.disabled && (!follow.checked||targets.length<2)))toggle(false);
     if(play.disabled)play.textContent='Một mốc';
     twin.show(frame.state);
     tiles(sample?[id]:changed);
+    aim();
   }
   function enter(isSample){
     devices.reset();
+    twin.archive.sync();
     sample=isSample;
     if(!sample) clearPreviewLink();
     frames=sample?example:twin.snapshot();
@@ -113,7 +154,7 @@ export function setupDiary(stage,devices){
   }
   function clearPreviewLink(){
     const url=new URL(location.href);
-    if(url.searchParams.get('preview')==='demo'){
+    if(['demo','diary'].includes(url.searchParams.get('preview'))){
       url.searchParams.delete('preview');
       history.replaceState(history.state,'',url);
     }
@@ -127,10 +168,36 @@ export function setupDiary(stage,devices){
     hero.classList.remove('show-diary');
     open.setAttribute('aria-expanded','false');
     hint.textContent='Chạm điểm sáng · Kéo xoay';
+    devices.track(null);
     twin.show(null);
     refresh();
     if(focus) open.focus({preventScroll:true});
   }
+  form.onsubmit=e=>{
+    e.preventDefault();
+    toggle(false);
+    const time=Date.parse(at.value+'+07:00');
+    if(!Number.isFinite(time))return;
+    frames=twin.snapshot();
+    // Tìm mốc cuối trong giây đã chọn. Không suy đoán trạng thái ngoài khoảng có phản hồi.
+    let lo=0,hi=frames.length;
+    while(lo<hi){
+      const m=(lo+hi)>>>1;
+      if(frames[m].time<time+1000)lo=m+1;
+      else hi=m;
+    }
+    const hit=frames[lo-1], date=clock.format(time);
+    if(!frames.length)show(0,'Chưa có dữ liệu cho thời điểm này.');
+    else if(hit && time<=hit.until)
+      show(lo-1,'Trạng thái lúc '+date+'. Đã xác nhận đến '+clock.format(hit.until)+'.');
+    else {
+      const i=!lo?0:lo===frames.length||time-hit.until<=frames[lo].time-time?lo-1:lo;
+      show(i,'Thiếu dữ liệu lúc '+date+'. Đang hiện mốc gần nhất bên dưới.');
+    }
+    at.value=inputTime(time);
+  };
+  at.onfocus=()=>toggle(false);
+  el('diary-latest').onclick=()=>enter(false);
   open.onclick=()=>enter(false);
   close.onclick=()=>leave();
   demo.onclick=()=>enter(true);
@@ -139,7 +206,7 @@ export function setupDiary(stage,devices){
   prev.onclick=()=>{toggle(false);show(index-1);};
   next.onclick=()=>{toggle(false);show(index+1);};
   play.onclick=()=>{
-    if(index===frames.length-1)show(0);
+    if(!timer && index===frames.length-1)show(0);
     toggle(!timer);
   };
   document.addEventListener('keydown',e=>{if(e.key==='Escape')leave();});
@@ -153,5 +220,6 @@ export function setupDiary(stage,devices){
   el('twin-dock').hidden=false;
   refresh();
   const query=new URLSearchParams(location.search);
+  if(query.get('preview')==='diary' && !query.has('device') && view.classList.contains('active')) enter(false);
   if(query.get('preview')==='demo' && !query.has('device') && view.classList.contains('active')) enter(true);
 }

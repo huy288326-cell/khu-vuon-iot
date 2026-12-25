@@ -359,7 +359,7 @@ const server = http.createServer(async (req, res) => {
       "Cache-Control": "no-store",
       "Access-Control-Allow-Origin": "https://huy288326-cell.github.io"
     });
-    res.end(JSON.stringify({version:1,records:log3d.rows}));
+    res.end(JSON.stringify({version:1,subscribed:log3d.subscribed,records:log3d.rows}));
     return;
   }
 

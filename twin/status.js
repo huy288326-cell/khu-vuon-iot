@@ -54,27 +54,22 @@
           if (k+'Online' in data) set(k,data[k+'Online'],data[k+(k==='roof'?'State':'On')]);
         }
       } else set(key,data.online,key==='roof'?data.state:data.on);
+      scheduleRecord();
     });
   }
   setInterval(check,500);
   document.addEventListener('visibilitychange',check);
-  // Một gói trạng thái của hub có thể đổi nhiều ngõ ra. Chỉ chụp sau khi xử lý xong gói.
-  const records = [];
-  let pending = false, preview = null;
-  function record() {
-    pending = false;
-    const last=records.at(-1);
-    if (Object.keys(state).every(k=>state[k]===(last?.state[k]??null))) return;
-    records.push({time:Date.now(), state:{...state}});
-    if (records.length>150) records.shift();
-    events.dispatchEvent(new Event('record'));
+  const archive=window.createGardenArchive(events,roof);
+  let preview=null, pending=false;
+  function scheduleRecord(){
+    if(pending)return;
+    pending=true;
+    queueMicrotask(()=>{pending=false;archive.capture(state);});
   }
-  events.addEventListener('change',()=>{
-    if(!pending){pending=true;queueMicrotask(record);}
-  });
+  events.addEventListener('change',scheduleRecord);
   window.gardenTwin = {
     listen,state,events,roof,
-    snapshot:()=>records.slice(),
+    snapshot:archive.snapshot,archive,
     get visual(){return preview || state;},
     get replaying(){return !!preview;},
     show(frame){

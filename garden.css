@@ -398,3 +398,33 @@ html.still {scroll-behavior:auto}
   #diary .eyebrow{font-size:.59rem;letter-spacing:.08em}
   #twin-dock svg {width:19px;height:19px}
 }
+
+/* Nhật ký dùng giờ Việt Nam kể cả khi máy xem ở múi giờ khác. */
+#diary-find:not([hidden]){
+  margin-top:10px;display:grid;align-items:center;gap:5px 8px;
+  grid-template-columns:minmax(0,1fr) auto;color:#c8e6d8;font-size:.76rem
+}
+#diary-at {
+  color-scheme:dark;width:100%;min-width:0;font:500 .81rem var(--font-body,system-ui);
+  background:#031915a6;border:1px solid #d7ffef47;border-radius:12px;color:#f0fff7;
+  padding:6px 8px;min-height:40px;font-variant-numeric:tabular-nums
+}
+#diary #diary-latest {border:0;background:transparent;min-height:26px;color:var(--diary-accent);padding:0}
+#diary-find button[type=submit] {min-height:40px;border-radius:12px;color:#e4fff2;background:#ffffff0d}
+.diary-options {padding:6px 0 3px;font-size:.76rem;color:#d1ebdf}
+.diary-options label {display:flex;align-items:center;gap:6px;cursor:pointer}
+#diary-follow {accent-color:var(--diary-accent);width:17px;height:17px}
+#diary-source {color:#b3cebf;text-align:right;font-size:.68rem}
+#diary-time {font-size:.78rem}
+#diary-transport {margin-top:8px}
+.show-diary .garden-model {mask-image:radial-gradient(ellipse 73% 70%,#000 67%,transparent 99%)}
+@media(max-width:740px){
+  #diary-find:not([hidden]){gap:4px;margin-top:4px}
+  #diary-at {font-size:.74rem;padding-inline:5px}
+  #diary-find button[type=submit]{padding:0 8px}
+  .diary-options {font-size:.71rem}
+  #diary-source{font-size:.64rem}
+  .show-diary .orbit{min-height:clamp(235px,67vw,320px)}
+  .show-diary #diary-title {font-size:1.03rem}
+  .show-diary .to-signal{min-height:32px}
+}

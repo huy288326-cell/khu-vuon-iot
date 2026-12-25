@@ -15,7 +15,7 @@
  */
 
 import * as THREE from "three";
-import { createGardenMaterials } from "./garden-materials.js";
+import { createGardenMaterials } from "./garden-materials.js?v=school1";
 
 function mulberry32(seed) {
   let a = seed >>> 0;

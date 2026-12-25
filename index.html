@@ -776,7 +776,7 @@
       .modal-table table { min-width: 480px; }
     }
   </style>
-  <link rel="stylesheet" href="./garden.css?v=diary1">
+  <link rel="stylesheet" href="./garden.css?v=archive1">
 </head>
 <body>
   <!-- Nền -->
@@ -897,6 +897,12 @@
               <span class="eyebrow" id="diary-mode"></span>
               <button type="button" id="diary-close">Về trực tiếp ↗</button>
             </div>
+            <form id="diary-find">
+              <label for="diary-at">Ngày giờ Việt Nam</label>
+              <button id="diary-latest" type="button">Mới nhất</button>
+              <input id="diary-at" type="datetime-local" required step="1">
+              <button type="submit">Tìm mốc</button>
+            </form>
             <h2 id="diary-title" aria-live="polite"></h2>
             <p id="diary-note"></p>
             <div id="diary-transport">
@@ -907,6 +913,10 @@
                 <button type="button" id="diary-play" aria-pressed="false"></button>
                 <button type="button" id="diary-next" aria-label="Mốc tiếp">›</button>
               </div>
+            </div>
+            <div class="diary-head diary-options">
+              <label><input id="diary-follow" type="checkbox" checked> Camera tự bám</label>
+              <small id="diary-source"></small>
             </div>
             <div class="diary-head">
               <a id="diary-lab" class="to-signal"></a>
@@ -1655,8 +1665,9 @@
   <span id="live-water" hidden>Bơm tưới · Chờ</span>
   <span id="live-fert" hidden>Phân bón · Chờ</span>
   <script src="./twin/motors.js"></script>
-  <script src="./twin/status.js?v=diary1"></script>
-  <script type="module" src="./twin/view.js?v=diary1"></script>
+  <script src="./twin/archive.js?v=archive1"></script>
+  <script src="./twin/status.js?v=archive1"></script>
+  <script type="module" src="./twin/view.js?v=archive1"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <script>
@@ -4895,6 +4906,6 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       }
     }, 500);
   </script>
-  <script src="./garden.js?v=diary1"></script>
+  <script src="./garden.js?v=archive1"></script>
 </body>
 </html>

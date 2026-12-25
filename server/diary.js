@@ -37,7 +37,7 @@ function createLog(rows=[]) {
     continuous=true;
     prune(now);
   }
-  return {rows,receive,prune};
+  return {rows,receive,prune,subscribed:false};
 }
 
 async function start(log) {
@@ -62,9 +62,11 @@ async function start(log) {
   const client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{
     clean:true,reconnectPeriod:8000,connectTimeout:15000,resubscribe:false
   });
-  client.on('connect',()=>client.subscribe(topic));
+  client.on('connect',()=>client.subscribe(topic,(error,granted)=>{
+    log.subscribed=!error && client.connected && granted?.[0]?.qos<=2;
+  }));
   client.on('error',e=>console.warn('Diary MQTT',e.code));
-  client.on('close',()=>log.receive(null));
+  client.on('close',()=>{log.subscribed=false;log.receive(null);});
   client.on('message',(name,body,packet)=>{
     if(name!==topic || packet.retain || body.length>8192)return;
     try {log.receive(JSON.parse(body.toString()));}catch{}

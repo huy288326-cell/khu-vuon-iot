@@ -395,7 +395,7 @@ function createNpkPcbTexture(isBack = false) {
     ctx.fillStyle = "#fef08a";
     ctx.fillText("470nm   625nm   890nm", 140, 650);
     ctx.fillStyle = "rgba(240,253,244,0.8)";
-    ctx.fillText("THPT VINH XUÂN • NHÓM 2 • 12B6 • REV 2.4", 295, 725);
+    ctx.fillText("THPT VINH XUÂN • REV 2.4", 295, 725);
     ctx.fillText("SDA  SCL  3V3  GND", 612, 650);
   } else {
     // Back copper routing + power plane buses
@@ -603,7 +603,7 @@ function createPlaqueTexture() {
   ctx.fillText("KHU VƯỜN THÔNG MINH", 384, 118);
   ctx.fillStyle = "#6ee7b7";
   ctx.font = "bold 24px system-ui, sans-serif";
-  ctx.fillText("NHÓM 2 • LỚP 12B6 • 2026 – 2027", 384, 160);
+  ctx.fillText("NĂM HỌC 2026 – 2027", 384, 160);
   ctx.textAlign = "left";
   return makeTexture(canvas, { srgb: true });
 }
