@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <script type="importmap">{"imports":{"three":"./twin/three.module.min.js"}}</script>
-  <link rel="modulepreload" href="./twin/three.module.min.js">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <style>
     :root {
       --bg: #05110c;
@@ -89,7 +89,24 @@
       position: fixed; inset: 0; z-index: -1; pointer-events: none;
       background: radial-gradient(120% 90% at 50% 0%, transparent 50%, rgba(2, 8, 5, .52) 100%);
     }
+    #fx-canvas { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 
+    /* ============ MÀN HÌNH CHÀO (SPLASH) ============ */
+    #splash {
+      position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; background: #04100b;
+      transition: opacity .7s var(--ease), visibility .7s;
+    }
+    #splash.hide { opacity: 0; visibility: hidden; }
+    .splash-inner { text-align: center; }
+    .splash-inner svg { width: 120px; height: 120px; }
+    .splash-inner .stem { stroke-dasharray: 120; stroke-dashoffset: 120; animation: draw 1.1s .1s var(--ease) forwards; }
+    .splash-inner .leafA, .splash-inner .leafB { transform-box: fill-box; transform: scale(0); animation: pop .7s var(--spring) forwards; }
+    .splash-inner .leafA { transform-origin: right bottom; animation-delay: .7s; }
+    .splash-inner .leafB { transform-origin: left bottom; animation-delay: .9s; }
+    .splash-title { margin-top: 10px; font-weight: 800; letter-spacing: .02em; font-size: 1.15rem; opacity: 0; animation: fadeUp .7s 1s var(--ease) forwards; }
+    .splash-sub { color: var(--sub); font-size: .82rem; margin-top: 4px; opacity: 0; animation: fadeUp .7s 1.15s var(--ease) forwards; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes pop { to { transform: scale(1); } }
     @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
     /* ============ BỐ CỤC ============ */
@@ -118,17 +135,6 @@
     .nav-btn:hover svg { transform: scale(1.15) rotate(-6deg); }
     .nav-btn.active { color: #03140c; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 12px 30px -12px rgba(52, 211, 153, .7); }
     .nav-btn .nav-dot { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 10px var(--danger); display: none; }
-    .nav-link-3d { text-decoration: none; border: 1px solid rgba(52, 211, 153, .28); background: rgba(52, 211, 153, .07); color: #a7f3d0; }
-    .nav-link-3d:hover { background: rgba(52, 211, 153, .16); color: #ecfdf5; border-color: rgba(52, 211, 153, .55); }
-    .btn-3d-lab {
-      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px;
-      text-decoration: none; font-weight: 700; font-size: .82rem; color: #03140c;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      box-shadow: 0 10px 26px -10px rgba(52, 211, 153, .7);
-      transition: transform .25s var(--spring), filter .2s;
-      white-space: nowrap;
-    }
-    .btn-3d-lab:hover { transform: translateY(-1px); filter: brightness(1.06); }
     .side-foot { margin-top: auto; padding: 14px; border-radius: 16px; background: var(--glass); border: 1px solid var(--stroke); font-size: .78rem; color: var(--sub); line-height: 1.5; }
     .side-foot b { color: var(--text); }
     main { padding: 24px clamp(14px, 3vw, 38px) 110px; max-width: 1320px; width: min(100%, 1320px); margin: 0; justify-self: center; min-width: 0; }
@@ -225,7 +231,11 @@
     .pill.on i { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
     .pill.warn i { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
     .pill.info i { background: var(--info); box-shadow: 0 0 8px var(--info); }
-
+    .hero-scene { position: relative; min-height: 210px; overflow: hidden; border-left: 1px solid var(--stroke); }
+    .hero-scene::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 36px 0 60px -36px rgba(5,16,11,.9), inset 0 -30px 55px -32px rgba(5,16,11,.85); }
+    .hero-scene svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: translate3d(calc(var(--px, 0) * 1px), calc(var(--py, 0) * 1px), 0) scale(1.02); transition: transform .4s var(--ease); }
+    .hero.hovering .hero-scene svg { transform: translate3d(calc(var(--px, 0) * 1px), calc(var(--py, 0) * 1px), 0) scale(1.06); }
+    @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } .hero-scene { min-height: 165px; order: -1; border-left: 0; border-bottom: 1px solid var(--stroke); } .hero-info { padding: 18px 20px 20px; } }
 
     /* ============ CẢNH THỜI TIẾT (SVG ĐỘNG) ============ */
     .wx .sky-day, .wx .sky-night, .wx .sun, .wx .moon, .wx .stars, .wx .rain, .wx .dark-cloud { transition: opacity 1.2s var(--ease), transform 1.2s var(--ease); }
@@ -296,8 +306,10 @@
     @keyframes bump { 40% { transform: scale(1.08); color: var(--c); } }
     .spark { width: 100%; height: 42px; margin-top: auto; display: block; overflow: visible; }
     .spark path.line { fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 55%, transparent)); }
+    .spark path.line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: sparkDraw 1.2s var(--ease) forwards; }
     .spark circle { fill: var(--c); filter: drop-shadow(0 0 4px var(--c)); }
     .spark circle.dot { animation: sparkPulse 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes sparkDraw { to { stroke-dashoffset: 0; } }
     @keyframes sparkPulse { 0%, 100% { opacity: .5; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.5); } }
     .m-foot { display: flex; justify-content: space-between; align-items: center; font-size: .72rem; color: var(--muted); margin-top: 6px; }
     .m-foot svg { width: 16px; height: 16px; transition: transform .4s var(--spring); }
@@ -392,12 +404,9 @@
     .ctrl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
     @media (max-width: 1120px) { .ctrl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 680px) { .ctrl-grid { grid-template-columns: 1fr; } }
-    .ctrl-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; margin-bottom: 16px; }
+    .ctrl-bottom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+    .ctrl-bottom .rules { grid-column: 1 / -1; }
     @media (max-width: 960px) { .ctrl-bottom { grid-template-columns: 1fr; } }
-    .soil-cal-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(240,180,91,.07); border: 1px solid rgba(240,180,91,.28); }
-    .soil-cal-btns { display: flex; flex-wrap: wrap; gap: 8px; }
-    .soil-cal-btn { padding: 7px 12px; border-radius: 10px; border: 1px solid var(--stroke-2); background: rgba(255,255,255,.06); color: var(--text); font-size: .78rem; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s; }
-    .soil-cal-btn:hover { background: rgba(52,211,153,.18); border-color: rgba(52,211,153,.45); }
     .device { padding: 20px; display: flex; flex-direction: column; gap: 12px; --c: #34d399; }
     .dev-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .dev-head h3 { font-size: 1.1rem; font-weight: 800; margin-top: 4px; font-family: var(--font-display); }
@@ -469,6 +478,14 @@
     .cam-frame .scanline { position: absolute; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, rgba(52,211,153,.45), transparent); animation: scan 4s linear infinite; pointer-events: none; z-index: 1; }
     @keyframes scan { from { top: 0; } to { top: 100%; } }
     /* Hiệu ứng quét xanh dương khi xử lý/phân tích ảnh & cảnh báo ảnh tối chụp lại */
+    #cam-leaf-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+    .cam-leaf-pill {
+      position: absolute; bottom: 12px; left: 12px; z-index: 3; pointer-events: none;
+      padding: 4px 10px; border-radius: 999px; font-size: .71rem; font-weight: 700;
+      background: rgba(4, 18, 12, .84); border: 1px solid rgba(52, 211, 153, .5);
+      color: #6ee7b7; display: none; backdrop-filter: blur(6px);
+    }
+    .cam-leaf-pill.empty { border-color: rgba(148, 163, 184, .4); color: #cbd5e1; }
     .cam-scan-overlay {
       position: absolute; inset: 0; pointer-events: none; z-index: 4; opacity: 0;
       transition: opacity .28s var(--ease); display: flex; flex-direction: column;
@@ -776,13 +793,28 @@
       .modal-table table { min-width: 480px; }
     }
   </style>
-  <link rel="stylesheet" href="./garden.css?v=archive1">
 </head>
 <body>
   <!-- Nền -->
   <div class="bg-aurora"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
   <div class="bg-grid"></div>
   <div class="bg-vignette"></div>
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Màn hình chào -->
+  <div id="splash">
+    <div class="splash-inner">
+      <svg viewBox="0 0 120 120" fill="none">
+        <ellipse cx="60" cy="104" rx="34" ry="6" fill="#0f3d2b"/>
+        <path class="stem" d="M60 104 C60 84 58 70 60 48" stroke="#34d399" stroke-width="5" stroke-linecap="round"/>
+        <path class="leafA" d="M59 62 C40 62 30 50 28 36 C44 36 56 44 59 62Z" fill="#34d399"/>
+        <path class="leafB" d="M61 52 C64 34 78 24 96 24 C94 42 82 52 61 52Z" fill="#a3e635"/>
+      </svg>
+      <div class="splash-title">Khu Vườn Thông Minh</div>
+      <div class="splash-sub">Đang đánh thức các cảm biến...</div>
+    </div>
+  </div>
+
   <!-- SVG defs dùng chung -->
   <svg width="0" height="0" style="position:absolute">
     <defs>
@@ -793,21 +825,12 @@
 
   <div class="app">
     <!-- ============ THANH ĐIỀU HƯỚNG ============ -->
-    <nav class="sidebar" aria-label="Điều hướng chính">
+    <nav class="sidebar">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="none">
-            <path d="M16 3L27.5 9.6V22.4L16 29L4.5 22.4V9.6L16 3Z" stroke="url(#bmGrad)" stroke-width="1.9" fill="rgba(52,211,153,0.12)"/>
-            <path d="M16 23V13M16 14C16 10.2 19 8.2 22.6 8.6C22.4 12.4 19.9 14.6 16 14ZM16 16.5C16 13.1 13.3 11.4 10 11.8C10.2 15.1 12.5 17 16 16.5Z" stroke="#a3e635" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            <defs>
-              <linearGradient id="bmGrad" x1="4" y1="3" x2="28" y2="29" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#34d399"/>
-                <stop offset="1" stop-color="#a3e635"/>
-              </linearGradient>
-            </defs>
-          </svg>
-        </span>
-        <div><b>Khu Vườn</b><small>Live Dashboard</small></div>
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" fill="none"><g class="sway"><path d="M12 22V11" stroke="#03140c" stroke-width="2.2" stroke-linecap="round"/><path d="M12 13C7 13 5 9.5 5 6c4 0 7 2.5 7 7Z" fill="#03140c"/><path d="M12 11c0-4 2.5-7 7-7 0 4-3 7-7 7Z" fill="#03140c" opacity=".75"/></g></svg>
+        </div>
+        <div><b>Khu Vườn</b><small>Trạm giám sát IoT</small></div>
       </div>
       <button class="nav-btn active" data-view="overview" onclick="go('overview')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
@@ -825,28 +848,20 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 4 3 5-7"/></svg>
         <span>Dữ liệu</span>
       </button>
-      <a class="nav-btn nav-link-3d" aria-label="Mô phỏng 3D" href="https://ndhquag.github.io/smartgd/" title="Mở Studio Mô phỏng 3D">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z"/><path d="M3 7l9 5 9-5M12 22V12"/></svg>
-        <span>Mô phỏng 3D</span>
-      </a>
       <div class="side-foot">
-        <div class="clock" id="clock">--:--</div>
+        🌿 <b>Mẹo:</b> rê chuột hoặc chạm vào bất kỳ thẻ nào để <b>phóng to</b> và xem <b>chi tiết mở rộng</b>.
       </div>
     </nav>
 
     <main>
       <header class="topbar">
         <div>
-          <div class="greet" id="greet">Khu Vườn Thông Minh   /   IoT</div>
+          <div class="greet" id="greet">Xin chào 👋</div>
           <h1 class="page-title" id="page-title">Tổng quan khu vườn</h1>
         </div>
         <div class="top-right">
-          <button class="icon-btn" id="motion" type="button" aria-pressed="false" aria-label="Giảm chuyển động" title="Giảm chuyển động" hidden>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path class="pause" d="M8 5v14M16 5v14"/><path class="play" d="M7 4l12 8-12 8Z"/>
-            </svg>
-          </button>
-          <div class="status" id="last-update" data-tone="pending">Đang kết nối...</div>
+          <div class="clock" id="clock">--:--</div>
+          <div class="status" id="last-update">Đang kết nối...</div>
           <button class="icon-btn refresh-btn" id="refresh-btn" onclick="manualRefresh()" title="Làm mới">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
           </button>
@@ -855,7 +870,7 @@
 
       <!-- ===================== TỔNG QUAN ===================== -->
       <section class="view active" id="view-overview">
-        <div class="hero glass reveal" style="--i:0">
+        <div class="hero glass tilt reveal" style="--i:0">
           <div class="hero-info">
             <div class="hero-top">
               <div class="score" id="score" style="--p:0">
@@ -863,100 +878,20 @@
                 <div class="score-num"><div><span id="score-num">--</span><small>SỨC KHỎE</small></div></div>
               </div>
               <div>
-                <div class="eyebrow">Sức khỏe khu vườn</div>
-                <h2 id="hero-title">Đang chờ số liệu</h2>
+                <div class="eyebrow">Chỉ số khu vườn</div>
+                <h2 id="hero-title">Đang lắng nghe khu vườn...</h2>
               </div>
             </div>
-            <p id="hero-desc">Điểm sức khỏe được tính từ nhiệt độ, độ ẩm không khí và độ ẩm đất.</p>
+            <p id="hero-desc">Hệ thống đang thu thập dữ liệu nhiệt độ, độ ẩm và đất để đánh giá tình trạng khu vườn của bạn.</p>
             <div class="chips-row">
               <span class="pill" id="chip-sky"><i></i>Trời: --</span>
               <span class="pill" id="chip-rain"><i></i>Mưa: --</span>
-            </div>
-            <div class="hero-actions">
-              <a class="btn-3d-lab" href="https://ndhquag.github.io/smartgd/#studio">
-                <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5M12 12v10"/></svg>
-                Mở Studio 3D
-              </a>
-              <button type="button" onclick="go('data')">Xem dữ liệu <span aria-hidden="true">→</span></button>
+              <span class="pill" id="chip-roof"><i></i>Mái che: --</span>
+              <span class="pill" id="chip-mist"><i></i>Phun sương: --</span>
+              <span class="pill" id="chip-light"><i></i>Đèn: --</span>
             </div>
           </div>
-          <aside id="device-panel" hidden aria-labelledby="device-title">
-            <button class="icon-btn" id="close-device" aria-label="Đóng bảng và trở lại toàn cảnh">×</button>
-            <div class="eyebrow" id="device-kind"></div>
-            <h2 id="device-title"></h2>
-            <div id="device-status" role="status"></div>
-            <p id="device-note"></p>
-            <div class="ctrl-btns">
-              <button type="button" class="ctrl-btn btn-on"></button>
-              <button type="button" class="ctrl-btn btn-off"></button>
-            </div>
-            <a id="device-lab" class="to-signal">Theo dấu tín hiệu trong Studio ↗</a>
-          </aside>
-          <aside id="diary" aria-label="Nhật ký 3D" hidden>
-            <div class="diary-head">
-              <span class="eyebrow" id="diary-mode"></span>
-              <button type="button" id="diary-close">Về trực tiếp ↗</button>
-            </div>
-            <form id="diary-find">
-              <label for="diary-at">Ngày giờ Việt Nam</label>
-              <button id="diary-latest" type="button">Mới nhất</button>
-              <input id="diary-at" type="datetime-local" required step="1">
-              <button type="submit">Tìm mốc</button>
-            </form>
-            <h2 id="diary-title" aria-live="polite"></h2>
-            <p id="diary-note"></p>
-            <div id="diary-transport">
-              <div class="diary-head"><b id="diary-time"></b><span id="diary-index"></span></div>
-              <input type="range" id="diary-seek" aria-label="Chọn mốc thay đổi" min="0" step="1">
-              <div class="diary-controls">
-                <button type="button" id="diary-prev" aria-label="Mốc trước">‹</button>
-                <button type="button" id="diary-play" aria-pressed="false"></button>
-                <button type="button" id="diary-next" aria-label="Mốc tiếp">›</button>
-              </div>
-            </div>
-            <div class="diary-head diary-options">
-              <label><input id="diary-follow" type="checkbox" checked> Camera tự bám</label>
-              <small id="diary-source"></small>
-            </div>
-            <div class="diary-head">
-              <a id="diary-lab" class="to-signal"></a>
-              <button id="diary-fresh" type="button" hidden>Có mốc mới</button>
-              <button id="diary-demo" type="button">Xem minh họa</button>
-            </div>
-          </aside>
-          <div class="orbit" role="group" aria-label="Chọn thiết bị để đến thẻ điều khiển">
-            <canvas id="orbit-fx" aria-hidden="true"></canvas>
-            <canvas class="garden-model" tabindex="0" aria-label="Khu vườn 3D. Kéo chuột trái hoặc dùng phím mũi tên để xoay, phím cộng trừ để thu phóng, Home đặt lại."></canvas>
-            <div class="twin-msg" role="status">Đang dựng mô hình 3D…</div>
-            <div class="twin-tools" hidden>
-              <span>Chạm điểm sáng · Kéo xoay</span>
-              <button type="button" data-camera="out" aria-label="Thu nhỏ">−</button>
-              <button type="button" data-camera="home" aria-label="Đặt lại góc nhìn">↺</button>
-              <button type="button" data-camera="in" aria-label="Phóng to">+</button>
-            </div>
-            <button type="button" data-device="roof" title="Xem điều khiển mái che">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 11 10-8 10 8M5 9v11h14V9M9 20v-7h6v7"/></svg>
-              <span class="pill" id="live-roof">Mái che · Chờ</span>
-            </button>
-            <button type="button" data-device="light" title="Xem điều khiển đèn">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></svg>
-              <span class="pill" id="live-light">Đèn · Chờ</span>
-            </button>
-            <button type="button" data-device="mist" title="Xem điều khiển phun sương">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12ZM9 14q0 3 3 3"/></svg>
-              <span class="pill" id="live-mist">Phun sương · Chờ</span>
-            </button>
-          </div>
-          <div id="twin-dock" hidden>
-            <div class="device-strip" aria-label="Chọn thiết bị trên mô hình" hidden></div>
-            <button type="button" id="open-diary" aria-controls="diary" aria-expanded="false">
-              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l3 2"/></svg>
-              <span>Nhật ký 3D<small id="diary-count">Xem minh họa</small></span>
-              <span aria-hidden="true">›</span>
-            </button>
-          </div>
-          <!-- Giữ hoạt cảnh thời tiết cho hộp chi tiết. -->
-          <div hidden>
+          <div class="hero-scene">
             <svg class="wx" id="scene" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice">
               <defs>
                 <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e7490" stop-opacity=".5"/><stop offset=".6" stop-color="#34d399" stop-opacity=".16"/><stop offset="1" stop-color="#34d399" stop-opacity=".05"/></linearGradient>
@@ -1055,7 +990,6 @@
           </div>
         </div>
 
-        <div class="sensor-heading"><h2>Môi trường</h2><span id="sample-count">Đang chờ dữ liệu</span></div>
         <div class="metrics">
           <article class="metric glass tilt reveal" data-metric="temp" style="--c:var(--temp);--i:1">
             <div class="m-head">
@@ -1073,7 +1007,7 @@
             <div class="m-label">Nhiệt độ</div>
             <div class="m-value card-value" id="val-temp">--</div>
             <svg class="spark" id="spark-temp" viewBox="0 0 200 42" preserveAspectRatio="none"></svg>
-            <div class="m-foot"><span>Xem chi tiết</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
+            <div class="m-foot"><span>Chạm để mở rộng</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
           </article>
 
           <article class="metric glass tilt reveal" data-metric="hum" style="--c:var(--hum);--i:2">
@@ -1093,7 +1027,7 @@
             <div class="m-label">Độ ẩm không khí</div>
             <div class="m-value card-value" id="val-hum">--</div>
             <svg class="spark" id="spark-hum" viewBox="0 0 200 42" preserveAspectRatio="none"></svg>
-            <div class="m-foot"><span>Xem chi tiết</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
+            <div class="m-foot"><span>Chạm để mở rộng</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
           </article>
 
           <article class="metric glass tilt reveal" data-metric="soil" style="--c:var(--soil);--i:3">
@@ -1113,7 +1047,7 @@
             <div class="m-label">Độ ẩm đất</div>
             <div class="m-value card-value" id="val-soil">--</div>
             <svg class="spark" id="spark-soil" viewBox="0 0 200 42" preserveAspectRatio="none"></svg>
-            <div class="m-foot"><span>Xem chi tiết</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
+            <div class="m-foot"><span>Chạm để mở rộng</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
           </article>
 
           <article class="metric glass tilt reveal" data-metric="sky" style="--c:var(--sky);--i:4">
@@ -1132,37 +1066,8 @@
             <div class="m-label">Thời tiết &amp; Mưa</div>
             <div class="m-value card-value" id="val-sky" style="font-size:1.45rem;">--</div>
             <div class="card-sub" id="val-rain">Mưa: --</div>
-            <div class="m-foot" style="margin-top:auto;"><span>Xem chi tiết</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
+            <div class="m-foot" style="margin-top:auto;"><span>Chạm để mở rộng</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
           </article>
-        </div>
-
-        <div class="glass reveal" id="coconut-ai-card" style="--i:4;margin-bottom:14px;padding:16px 18px;border:1px solid rgba(56,189,248,0.22);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;">
-          <div style="display:flex;align-items:center;gap:14px;min-width:240px;flex:1;">
-            <div id="coconut-face-box" style="width:64px;height:64px;border-radius:14px;background:radial-gradient(circle at 50% 35%,rgba(15,23,42,.95),#020617);border:1.5px solid rgba(56,189,248,.45);box-shadow:0 0 18px rgba(56,189,248,.18);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-              <svg id="coconut-face-svg" viewBox="0 0 64 64" width="56" height="56">
-                <rect x="6" y="6" width="52" height="52" rx="10" fill="none" stroke="rgba(56,189,248,0.22)" stroke-width="1"/>
-                <g id="cf-eyes" fill="#38bdf8">
-                  <rect id="cf-eye-l" x="17" y="22" width="10" height="8" rx="3"/>
-                  <rect id="cf-eye-r" x="37" y="22" width="10" height="8" rx="3"/>
-                </g>
-                <path id="cf-brow-l" d="M16 18 L27 18" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.85"/>
-                <path id="cf-brow-r" d="M37 18 L48 18" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.85"/>
-                <path id="cf-mouth" d="M23 43 Q32 46 41 43" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-              </svg>
-            </div>
-            <div style="flex:1;min-width:180px;">
-              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-                <strong style="font-size:.98rem;">Trợ lý Coconut AI (ESP32-S3)</strong>
-                <span class="badge" id="coconut-status-badge" style="background:rgba(148,163,184,.16);color:#94a3b8;">Đang chờ kết nối</span>
-              </div>
-              <div id="coconut-last-q" style="font-size:.86rem;color:#94a3b8;margin-bottom:4px;">Hỏi gần nhất: --</div>
-              <div id="coconut-last-r" style="font-size:.94rem;color:#e2e8f0;line-height:1.45;">Gọi <b>"Chào Coconut"</b> hoặc <b>"Coconut ơi"</b> trên mạch để hỏi về khu vườn &amp; điều khiển bơm.</div>
-            </div>
-          </div>
-          <div style="text-align:right;font-size:.8rem;color:#64748b;" id="coconut-meta">
-            <div>Biểu cảm: <span id="coconut-emo" style="color:#38bdf8;font-weight:600;">neutral</span></div>
-            <div id="coconut-time">--</div>
-          </div>
         </div>
 
         <div class="soil-bento">
@@ -1230,21 +1135,21 @@
         </div>
 
         <div class="quick">
-          <button type="button" class="quick-card glass tilt reveal" style="--i:6;--c:#38bdf8" onclick="go('control')">
+          <div class="quick-card glass tilt reveal" style="--i:6;--c:#38bdf8" onclick="go('control')">
             <div class="q-ico">🎛️</div>
             <div><b>Điều khiển thiết bị</b><span id="quick-ctrl">Mái che &amp; phun sương</span></div>
             <div class="go">➜</div>
-          </button>
-          <button type="button" class="quick-card glass tilt reveal" style="--i:6.5;--c:#f472b6" onclick="go('camera')">
+          </div>
+          <div class="quick-card glass tilt reveal" style="--i:6.5;--c:#f472b6" onclick="go('camera')">
             <div class="q-ico">📷</div>
             <div><b>Camera AI &amp; sâu bệnh</b><span>Xem trực tiếp &amp; chẩn đoán lá cây</span></div>
             <div class="go">➜</div>
-          </button>
-          <button type="button" class="quick-card glass tilt reveal" style="--i:7;--c:#a3e635" onclick="go('data')">
+          </div>
+          <div class="quick-card glass tilt reveal" style="--i:7;--c:#a3e635" onclick="go('data')">
             <div class="q-ico">📊</div>
             <div><b>Dữ liệu &amp; truy vết</b><span>Xem lại 24 giờ • 3 ngày • 7 ngày • 1 tháng</span></div>
             <div class="go">➜</div>
-          </button>
+          </div>
         </div>
       </section>
 
@@ -1386,48 +1291,47 @@
         </div>
 
         <div class="ctrl-bottom">
-          <article class="device glass reveal" id="dev-water-pump" style="--i:3; --c: #38bdf8">
-            <div class="dev-head"><div><div class="eyebrow">ESP32 • GPIO19 • THỦ CÔNG</div><h3>Máy bơm tưới nước</h3></div><span class="dev-state" id="water-pill">Đang chờ lệnh</span></div>
-            <div class="motor-art" aria-hidden="true"></div>
+          <article class="device glass reveal" id="dev-pump" style="--i:3">
+            <div class="dev-head"><div><div class="eyebrow">ESP32 • GPIO19</div><h3>Máy bơm nước</h3></div><span class="dev-state" id="pump-pill">Đang chờ lệnh</span></div>
             <div class="fert-hero">
-              <div class="card-sub" id="water-status" style="margin-top:0">Trạng thái: điều khiển thủ công qua MQTT → ESP-NOW</div>
+              <div class="fert-ico">🚰</div>
+              <div class="card-sub" id="pump-status" style="margin-top:0">Chế độ: Tự động | Trạng thái: chưa xác nhận</div>
+            </div>
+            <div class="seg" id="pump-seg">
+              <span class="seg-thumb"></span>
+              <button data-v="AUTO" class="active" onclick="sendPumpMode('AUTO')">🤖 Tự động<small>theo độ ẩm đất</small></button>
+              <button data-v="MANUAL" onclick="sendPumpMode('MANUAL')">✋ Thủ công<small>bạn quyết định</small></button>
             </div>
             <div class="ctrl-btns">
-              <button class="ctrl-btn btn-on" onclick="sendWaterPumpCommand('ON')">🚿 Bật bơm tưới</button>
-              <button class="ctrl-btn btn-off" onclick="sendWaterPumpCommand('OFF')">⏻ Tắt bơm tưới</button>
+              <button class="ctrl-btn btn-on" onclick="sendPumpCommand('ON')">💦 Bật máy bơm</button>
+              <button class="ctrl-btn btn-off" onclick="sendPumpCommand('OFF')">⏻ Tắt máy bơm</button>
             </div>
           </article>
 
           <article class="device glass reveal" id="dev-fertilizer" style="--i:4">
-            <div class="dev-head"><div><div class="eyebrow">ESP32 • GPIO23 • THỦ CÔNG</div><h3>Động cơ phân bón</h3></div><span class="dev-state" id="fert-pill">Đang chờ lệnh</span></div>
-            <div class="motor-art" aria-hidden="true"></div>
+            <div class="dev-head"><div><div class="eyebrow">ESP32 • GPIO23</div><h3>Động cơ phân bón</h3></div><span class="dev-state" id="fert-pill">Đang chờ lệnh</span></div>
             <div class="fert-hero">
-              <div class="card-sub" id="fert-status" style="margin-top:0">Trạng thái: chưa xác nhận từ thiết bị</div>
+              <div class="fert-ico">🧪</div>
+              <div class="card-sub" id="fert-status" style="margin-top:0">Chế độ: Tự động | Trạng thái: chưa xác nhận</div>
+            </div>
+            <div class="seg" id="fert-seg">
+              <span class="seg-thumb"></span>
+              <button data-v="AUTO" class="active" onclick="sendFertilizerMode('AUTO')">🤖 Tự động<small>theo độ EC đất</small></button>
+              <button data-v="MANUAL" onclick="sendFertilizerMode('MANUAL')">✋ Thủ công<small>bạn quyết định</small></button>
             </div>
             <div class="ctrl-btns">
-              <button class="ctrl-btn btn-on" onclick="sendFertilizerCommand('ON')">🌱 Bật động cơ</button>
-              <button class="ctrl-btn btn-off" onclick="sendFertilizerCommand('OFF')">⏻ Tắt động cơ</button>
+              <button class="ctrl-btn btn-on" onclick="sendFertilizerCommand('ON')">🌱 Bật châm phân</button>
+              <button class="ctrl-btn btn-off" onclick="sendFertilizerCommand('OFF')">⏻ Tắt châm phân</button>
             </div>
           </article>
-        </div>
 
-        <div class="rules glass reveal" style="--i:5">
-          <div class="sec-head"><h3>🧠 Quy tắc tự động &amp; Hiệu chuẩn cảm biến đất</h3><span class="muted">Thời gian thực</span></div>
-          <div class="rules-grid">
-            <div class="rule"><div class="r-ico">🌧️</div><div><b>Mái che tự đóng khi có mưa</b><span id="rule-rain">Trạng thái mưa hiện tại: --</span></div></div>
-            <div class="rule"><div class="r-ico">💧</div><div><b>Phun sương tự bật khi không khí khô</b><span id="rule-hum">Độ ẩm không khí hiện tại: --</span></div></div>
-            <div class="rule"><div class="r-ico">💡</div><div><b>Đèn tự bật khi trời tối &amp; cây ưa sáng</b><span id="rule-light">Trạng thái ánh sáng: --</span></div></div>
-            <div class="rule"><div class="r-ico">⚡</div><div><b>Lệnh gửi song song 2 kênh</b><span>MQTT tức thì (&lt; 0.15s) + Google Apps Script dự phòng.</span></div></div>
-          </div>
-          <div class="soil-cal-bar">
-            <div>
-              <b>🎯 Hiệu chuẩn cảm biến độ ẩm đất (GPIO35)</b>
-              <div class="muted" id="soil-cal-info" style="font-size:.78rem;margin-top:2px">Nếu để cảm biến ngoài không khí trống mà báo ~50%, hãy bấm "Đặt mốc Khô (0%)" để lưu lại điện áp thực tế vào Flash ESP32.</div>
-            </div>
-            <div class="soil-cal-btns">
-              <button type="button" class="soil-cal-btn" onclick="sendSoilCalibration('dry')">🌵 Đặt mốc Khô (0%)</button>
-              <button type="button" class="soil-cal-btn" onclick="sendSoilCalibration('wet')">💧 Đặt mốc Ẩm (100%)</button>
-              <button type="button" class="soil-cal-btn" onclick="sendSoilCalibration('reset')">↺ Mặc định</button>
+          <div class="rules glass reveal" style="--i:4">
+            <div class="sec-head"><h3>🧠 Quy tắc tự động đang áp dụng</h3><span class="muted">Thời gian thực</span></div>
+            <div class="rules-grid">
+              <div class="rule"><div class="r-ico">🌧️</div><div><b>Mái che tự đóng khi có mưa</b><span id="rule-rain">Trạng thái mưa hiện tại: --</span></div></div>
+              <div class="rule"><div class="r-ico">💧</div><div><b>Phun sương tự bật khi không khí khô</b><span id="rule-hum">Độ ẩm không khí hiện tại: --</span></div></div>
+              <div class="rule"><div class="r-ico">💡</div><div><b>Đèn tự bật khi trời tối &amp; cây ưa sáng</b><span id="rule-light">Trạng thái ánh sáng: --</span></div></div>
+              <div class="rule"><div class="r-ico">⚡</div><div><b>Lệnh gửi song song 2 kênh</b><span>MQTT tức thì (&lt; 0.15s) + Google Apps Script dự phòng.</span></div></div>
             </div>
           </div>
         </div>
@@ -1453,32 +1357,30 @@
             <div>
               <div class="cam-frame" id="cam-frame">
                 <div class="scanline"></div>
+                <canvas id="cam-leaf-canvas"></canvas>
+                <span class="cam-leaf-pill" id="cam-leaf-pill"></span>
                 <div class="cam-scan-overlay" id="cam-scan-overlay">
                   <div class="blue-laser"></div>
                   <div class="cam-scan-pill"><i></i><span id="cam-scan-text">Đang xử lý và phân tích...</span></div>
                 </div>
                 <span class="cam-badge" id="cam-live-badge">Ảnh tĩnh</span>
                 <span class="cam-badge rec" id="cam-rec-badge">● REC 00:00</span>
-                <div class="camera-empty">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="3"/><path d="M15 10l7-4v12l-7-4Z"/></svg>
-                  Đang chờ hình ảnh từ camera
-                </div>
-                <img id="cam-view" crossorigin="anonymous" alt="Hình ảnh camera khu vườn">
+                <img id="cam-view" crossorigin="anonymous" alt="Bấm 'Bật Video trực tiếp' để xem camera khu vườn">
               </div>
 
               <div class="cam-actions">
-                <button class="ctrl-btn btn-auto full" id="btn-cam-stream" onclick="toggleCamStream()" title="Bật/tắt video trực tiếp 15 FPS">🎥 <span>Video</span></button>
+                <button class="ctrl-btn btn-auto full" id="btn-cam-stream" onclick="toggleCamStream()" title="Bật/tắt video trực tiếp MAX FPS">🎥 <span>Video</span></button>
                 <button class="ctrl-btn btn-on" id="btn-cam-ai" onclick="runCamDetect()" title="Nhận diện cây và sâu bệnh bằng AI">🔍 <span>Nhận diện</span></button>
-                <button class="ctrl-btn btn-manual" id="btn-cam-rec" onclick="toggleRecordVideo()" title="Quay video 15 FPS">🔴 <span>Quay</span></button>
+                <button class="ctrl-btn btn-manual" id="btn-cam-rec" onclick="toggleRecordVideo()" title="Quay video 30 FPS">🔴 <span>Quay</span></button>
               </div>
 
               <details class="tools">
                 <summary>🛠️ Công cụ chụp ảnh &amp; hậu kỳ</summary>
                 <div class="cam-mini">
                   <select id="cam-photo-res" onchange="onPhotoResChange()" title="Chọn độ phân giải khi chụp ảnh tĩnh / nhận diện AI">
+                    <option value="hd">📐 Ảnh chụp: HD 1280×720 (Khuyên dùng AI • Sạch sọc)</option>
+                    <option value="xga">📐 Ảnh chụp: XGA 1024×768 (4:3 sạch sọc, nhanh)</option>
                     <option value="roi">🔍 Ảnh chụp: ROI 800×800 (Zoom 1:1 5MP)</option>
-                    <option value="hd">📐 Ảnh chụp: HD 1280×720 (Sạch sọc, nét)</option>
-                    <option value="xga">📐 Ảnh chụp: XGA 1024×768 (4:3 nhanh)</option>
                     <option value="vga">📐 Ảnh chụp: VGA 640×480 (Nhẹ, AI nhanh)</option>
                     <option value="uxga">📐 Ảnh chụp: UXGA 1600×1200 (2MP)</option>
                     <option value="qxga">📐 Ảnh chụp: QXGA 2048×1536 (3.15MP)</option>
@@ -1497,6 +1399,7 @@
                   <button id="btn-cam-dl" style="display:none;color:#93c5fd;border-color:#2563eb;" onclick="downloadCurrentPhoto()">💾 Tải ảnh nét</button>
                   <button id="btn-cam-focus" onclick="camFocus()">🎯 Lấy nét vật thể</button>
                   <button id="btn-cam-glare" onclick="camToggleAntiGlare()">☀️ Chống chói: BẬT</button>
+                  <button id="btn-leaf-scan" onclick="toggleLeafAutoScan()" style="color:#6ee7b7;border-color:rgba(52,211,153,.45);">🌿 Tự quét lá: BẬT</button>
                   <button id="btn-stream-mode" onclick="toggleStreamMode()">⚡ Chế độ: WebSocket</button>
                   <button onclick="camFlip('v')">↕️ Lật dọc</button>
                   <button onclick="camFlip('h')">↔️ Lật ngang</button>
@@ -1547,10 +1450,10 @@
               <span class="seg-thumb"></span>
               <button class="chip" data-days="0" title="Trực tiếp" aria-label="Trực tiếp"><span class="ico">⚡</span><span class="lbl">Live</span></button>
               <button class="chip" data-days="1" title="24 giờ qua" aria-label="24 giờ qua"><span class="ico">🕐</span><span class="lbl">24h</span></button>
-              <button class="chip active" data-days="3" title="3 ngày qua" aria-label="3 ngày qua"><span class="ico">📅</span><span class="lbl">3 ngày</span></button>
-              <button class="chip" data-days="7" title="7 ngày qua" aria-label="7 ngày qua"><span class="ico">🗓️</span><span class="lbl">7 ngày</span></button>
-              <button class="chip" data-days="30" title="1 tháng qua" aria-label="1 tháng qua"><span class="ico">📆</span><span class="lbl">1 thg</span></button>
-              <button class="chip" data-days="90" title="3 tháng qua" aria-label="3 tháng qua"><span class="ico">🗃️</span><span class="lbl">3 thg</span></button>
+              <button class="chip active" data-days="3" title="3 ngày qua" aria-label="3 ngày qua"><span class="ico">📅</span><span class="lbl">3n</span></button>
+              <button class="chip" data-days="7" title="7 ngày qua" aria-label="7 ngày qua"><span class="ico">🗓️</span><span class="lbl">7n</span></button>
+              <button class="chip" data-days="30" title="1 tháng qua" aria-label="1 tháng qua"><span class="ico">📆</span><span class="lbl">1t</span></button>
+              <button class="chip" data-days="90" title="3 tháng qua" aria-label="3 tháng qua"><span class="ico">🗃️</span><span class="lbl">3t</span></button>
             </div>
           </div>
           <div class="filter-block">
@@ -1653,7 +1556,7 @@
 
   <!-- Modal mở rộng chi tiết -->
   <div class="modal-bd" id="modal-bd" onclick="closeDetail()"></div>
-  <div class="modal" id="modal" aria-label="Chi tiết dữ liệu" role="dialog" aria-modal="true">
+  <div class="modal" id="modal" role="dialog" aria-modal="true">
     <button class="icon-btn modal-close" onclick="closeDetail()" title="Đóng (Esc)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
@@ -1662,14 +1565,6 @@
 
   <div class="toasts" id="toasts"></div>
 
-  <span id="live-water" hidden>Bơm tưới · Chờ</span>
-  <span id="live-fert" hidden>Phân bón · Chờ</span>
-  <script src="./twin/motors.js"></script>
-  <script src="./twin/archive.js?v=archive1"></script>
-  <script src="./twin/status.js?v=archive1"></script>
-  <script type="module" src="./twin/view.js?v=archive1"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <script>
     // ======================= CẤU HÌNH =======================
     const BASE_URL = "https://script.google.com/macros/s/AKfycbzX-9G3QOfxkoMPGMQaOGReEtEFJuv05bhfZ4Zt48Ycy88tdrw5-WvKsVpRkL9r2A5r2A/exec";
@@ -1682,7 +1577,7 @@
     let lastNpk = null;
     let lastEc = null;
     let lastTopRowTime = "";
-    const ctrlState = { roofMode: null, roofCmd: null, mistMode: null, mistOn: null, lightMode: null, lightOn: null, lightDark: null, lightSunLoving: null, lightProfileKnown: null, roofState: "" };
+    const ctrlState = { roofMode: null, roofCmd: null, mistMode: null, mistOn: null, lightMode: null, lightOn: null, lightDark: null, lightSunLoving: null, lightProfileKnown: null, pumpMode: "AUTO", pumpOn: null, fertMode: "AUTO", fertOn: null, roofState: "" };
     const $ = (id) => document.getElementById(id);
 
     // ======================= TIỆN ÍCH =======================
@@ -1698,21 +1593,8 @@
       const s = String(v || "").trim();
       const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
       if (m) return new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0));
-      let d = new Date(s);
-      if (isNaN(d.getTime())) return null;
-      // Google Sheets đôi khi xuất giờ Việt Nam (+07) nhưng gắn hậu tố 'Z' (UTC) -> lệch tương lai +7h
-      if (/Z$/i.test(s) && (d.getTime() - Date.now() > 10 * 60 * 1000)) {
-        const shifted = new Date(d.getTime() - 7 * 3600 * 1000);
-        if (Math.abs(Date.now() - shifted.getTime()) < Math.abs(Date.now() - d.getTime())) {
-          d = shifted;
-        }
-      }
-      return d;
-    }
-    function isStaleTime(v, maxAgeMs) {
-      const d = parseTime(v);
-      if (!d) return true;
-      return (Date.now() - d.getTime()) > maxAgeMs;
+      const d = new Date(s);
+      return isNaN(d.getTime()) ? null : d;
     }
     function fmtTime(v, withDate = true) {
       const d = parseTime(v);
@@ -1830,11 +1712,21 @@
       const to = num(value);
       if (isNaN(to)) { el.textContent = (value === undefined || value === null || value === "") ? "--" : String(value); el.dataset.v = ""; return; }
       if (dec === undefined) dec = Number.isInteger(to) ? 0 : 1;
-      // Luôn hiện giá trị đo, chỉ làm sáng phần số vừa thay đổi.
-      if (el.dataset.v === String(to)) return;
-      const changed = !!el.dataset.v;
-      setInstantValue(el, to, unit, dec);
-      if (changed) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+      const hasPrev = el.dataset.v !== undefined && el.dataset.v !== "";
+      const from = hasPrev ? parseFloat(el.dataset.v) : to * 0.5;
+      el.dataset.v = to;
+      if (hasPrev && from === to) return;
+      cancelAnimationFrame(el._raf);
+      const t0 = performance.now(), dur = hasPrev ? 800 : 1300;
+      const u = unit ? `<span class="unit">${unit}</span>` : "";
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / dur);
+        const e = 1 - Math.pow(1 - p, 4);
+        el.innerHTML = (from + (to - from) * e).toFixed(dec) + u;
+        if (p < 1) el._raf = requestAnimationFrame(step);
+      };
+      el._raf = requestAnimationFrame(step);
+      if (hasPrev) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
     }
     function setBadge(id, text, tone) {
       const el = $(id); if (!el) return;
@@ -1855,7 +1747,6 @@
         d += ` C${cx.toFixed(1)},${y0.toFixed(1)} ${cx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
       }
       const last = pts[pts.length - 1], gid = svgId + "-g";
-      if (svg.querySelector(".line")?.getAttribute("d") === d) return;
       svg.innerHTML = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
         <path d="${d} L${last[0]},${H} L${pts[0][0]},${H}Z" fill="url(#${gid})"/><path class="line" pathLength="1" vector-effect="non-scaling-stroke" d="${d}"/><circle class="dot" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.6"/>`;
     }
@@ -1879,12 +1770,10 @@
     const LIGHT_TOPIC_STATE = "khu-vuon-iot/huy288326/light/state";
     const ROOF_TOPIC_CMD = "khu-vuon-iot/huy288326/roof/cmd";
     const ROOF_TOPIC_STATE = "khu-vuon-iot/huy288326/roof/state";
-    const AI_TOPIC_STATE = "khu-vuon-iot/huy288326/ai/state";
     const HUB_TOPIC_CMD = "khu-vuon-iot/huy288326/hub/cmd";
-    const HUB_TOPIC_STATE = "khu-vuon-iot/huy288326/hub/state";
     const EC_TOPIC_STATE = "khu-vuon-iot/huy288326/ec/state";
     const NPK_TOPIC_STATE = "khu-vuon-iot/huy288326/npk/state";
-    let lastHubMqttAt = 0;
+    const SENSOR_TOPIC_STATE = "khu-vuon-iot/huy288326/sensor/state";
     // ESP32 phat heartbeat moi 0.5s. Mat heartbeat ~3s => bao offline gan nhu tuc thi.
     // Khi dong co dang chay, WiFi co the chop 2-6s do nhieu dien tu => noi rong cua so.
     const ROOF_HB_IDLE_MS = 3000;
@@ -1906,41 +1795,75 @@
     let lastEcAdviceKey = "";
     let lastNpkMqttAt = 0;
     let lastLocalNpkSaveAt = 0;
+    let lastSensorMqttAt = 0;
+    let lastLocalSensorSaveAt = 0;
 
-    function sendWaterPumpCommand(cmd) {
-      const pill = $("water-pill"), status = $("water-status");
-      if (pill) pill.textContent = "Chờ phản hồi";
-      if (status) status.textContent = `Đã gửi lệnh ${cmd === "ON" ? "bật" : "tắt"} máy bơm tưới nước (GPIO19)`;
+    function setPumpVisual(mode, on) {
+      if (mode) ctrlState.pumpMode = mode;
+      if (on !== null && on !== undefined) ctrlState.pumpOn = !!on;
+      const pill = $("pump-pill");
+      if (pill) {
+        const isOn = !!ctrlState.pumpOn;
+        pill.textContent = (ctrlState.pumpOn === null ? "Đang chờ lệnh" : (isOn ? "💦 Đang bơm" : "⏸ Đã tắt")) +
+          (ctrlState.pumpMode ? (ctrlState.pumpMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
+        pill.classList.toggle("on", isOn);
+      }
+      setSeg("pump-seg", ctrlState.pumpMode);
+    }
+    function sendPumpMode(mode) {
+      setPumpVisual(mode, null);
+      const status = $("pump-status");
+      if (status) status.textContent = `Chế độ: ${mode === "AUTO" ? "Tự động" : "Thủ công"} | ${ctrlState.pumpOn === null ? "Chờ lệnh" : (ctrlState.pumpOn ? "Đang bật" : "Đã tắt")}`;
       if (mistMqttClient && mistMqttClient.connected) {
-        mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ waterPumpCmd: cmd, ts: Date.now() }));
-        toast(`Đã gửi lệnh ${cmd === "ON" ? "bật" : "tắt"} máy bơm tưới nước qua MQTT ⚡`, cmd === "ON" ? "🚿" : "⏻");
+        mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ pumpMode: mode, ts: Date.now() }));
+        toast(`Máy bơm nước: chế độ ${mode === "AUTO" ? "tự động" : "thủ công"}`, mode === "AUTO" ? "🤖" : "✋");
       } else {
+        toast("MQTT chưa kết nối, không đổi được chế độ máy bơm", "⚠️");
+      }
+    }
+    function sendPumpCommand(cmd) {
+      const status = $("pump-status");
+      setPumpVisual("MANUAL", cmd === "ON");
+      if (status) status.textContent = `Chế độ: Thủ công | Đã gửi lệnh ${cmd === "ON" ? "bật" : "tắt"} máy bơm`;
+      if (mistMqttClient && mistMqttClient.connected) {
+        mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ pumpMode: "MANUAL", pumpCmd: cmd, ts: Date.now() }));
+        toast(`Đã gửi lệnh ${cmd === "ON" ? "bật" : "tắt"} máy bơm nước qua MQTT`, cmd === "ON" ? "💦" : "⏻");
+      } else {
+        const pill = $("pump-pill");
         if (pill) pill.textContent = "MQTT ngoại tuyến";
         if (status) status.textContent = "Chưa gửi được lệnh. Hãy kiểm tra kết nối MQTT.";
         toast("MQTT chưa kết nối, không gửi được lệnh máy bơm", "⚠️");
       }
     }
-
-    function sendSoilCalibration(mode) {
-      if (!(mistMqttClient && mistMqttClient.connected)) {
-        toast("MQTT chưa kết nối — không thể gửi lệnh hiệu chuẩn", "⚠️");
-        return;
+    function setFertVisual(mode, on) {
+      if (mode) ctrlState.fertMode = mode;
+      if (on !== null && on !== undefined) ctrlState.fertOn = !!on;
+      const pill = $("fert-pill");
+      if (pill) {
+        const isOn = !!ctrlState.fertOn;
+        pill.textContent = (ctrlState.fertOn === null ? "Đang chờ lệnh" : (isOn ? "🌱 Đang châm" : "⏸ Đã tắt")) +
+          (ctrlState.fertMode ? (ctrlState.fertMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
+        pill.classList.toggle("on", isOn);
       }
-      const payload = mode === "dry" ? { calSoilDry: true, ts: Date.now() }
-        : mode === "wet" ? { calSoilWet: true, ts: Date.now() }
-        : { calSoilReset: true, ts: Date.now() };
-      mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify(payload));
-      toast(mode === "dry" ? "Đã gửi lệnh lưu mốc Khô (0%) vào Flash ESP32"
-        : mode === "wet" ? "Đã gửi lệnh lưu mốc Ẩm (100%) vào Flash ESP32"
-        : "Đã khôi phục mốc hiệu chuẩn mặc định", "🎯");
+      setSeg("fert-seg", ctrlState.fertMode);
     }
-
+    function sendFertilizerMode(mode) {
+      setFertVisual(mode, null);
+      const status = $("fert-status");
+      if (status) status.textContent = `Chế độ: ${mode === "AUTO" ? "Tự động" : "Thủ công"} | ${ctrlState.fertOn === null ? "Chờ lệnh" : (ctrlState.fertOn ? "Đang bật" : "Đã tắt")}`;
+      if (mistMqttClient && mistMqttClient.connected) {
+        mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ fertMode: mode, ts: Date.now() }));
+        toast(`Châm phân: chế độ ${mode === "AUTO" ? "tự động" : "thủ công"}`, mode === "AUTO" ? "🤖" : "✋");
+      } else {
+        toast("MQTT chưa kết nối, không đổi được chế độ châm phân", "⚠️");
+      }
+    }
     function sendFertilizerCommand(cmd) {
       const pill = $("fert-pill"), status = $("fert-status");
-      if (pill) pill.textContent = "Chờ phản hồi";
-      if (status) status.textContent = `Đã gửi lệnh ${cmd === "ON" ? "bật" : "tắt"} động cơ phân bón`;
+      setFertVisual("MANUAL", cmd === "ON");
+      if (status) status.textContent = `Chế độ: Thủ công | Đã gửi lệnh ${cmd === "ON" ? "bật" : "tắt"} động cơ phân bón`;
       if (mistMqttClient && mistMqttClient.connected) {
-        mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ fertPumpCmd: cmd, fertilizerCmd: cmd, ts: Date.now() }));
+        mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ fertMode: "MANUAL", fertilizerCmd: cmd, ts: Date.now() }));
         toast(`Đã gửi lệnh ${cmd === "ON" ? "bật" : "tắt"} động cơ phân bón qua MQTT`, "🌱");
       } else {
         if (pill) pill.textContent = "MQTT ngoại tuyến";
@@ -1960,55 +1883,25 @@
           clientId: "web-khuvuon-" + Math.random().toString(16).slice(2, 10),
           clean: true, connectTimeout: 5000, reconnectPeriod: 3000
         });
-        window.gardenTwin?.listen(mistMqttClient, {
-          hub:HUB_TOPIC_STATE, roof:ROOF_TOPIC_STATE, mist:MIST_TOPIC_STATE, light:LIGHT_TOPIC_STATE
-        });
         mistMqttClient.on("connect", () => {
           mistMqttClient.subscribe(MIST_TOPIC_STATE);
           mistMqttClient.subscribe(LIGHT_TOPIC_STATE);
           mistMqttClient.subscribe(ROOF_TOPIC_STATE);
-          mistMqttClient.subscribe(HUB_TOPIC_STATE);
-          mistMqttClient.subscribe(AI_TOPIC_STATE);
           mistMqttClient.subscribe(EC_TOPIC_STATE);
           mistMqttClient.subscribe(NPK_TOPIC_STATE);
+          mistMqttClient.subscribe(SENSOR_TOPIC_STATE);
           lastRoofMqttAt = Date.now();
           if (hwEl) { hwEl.style.color = "#38bdf8"; hwEl.innerText = "⚡ Kênh tức thì (MQTT): Đã sẵn sàng • Đang chờ ESP-12E..."; }
           if ($("light-hw-status")) { $("light-hw-status").style.color = "#fbbf24"; $("light-hw-status").innerText = "⚡ Kênh tức thì (MQTT): Đã sẵn sàng • Đang chờ ESP32..."; }
           if ($("roof-status")) { $("roof-status").innerText = "🟢 MQTT sẵn sàng • Đang chờ ESP32..."; }
         });
-        mistMqttClient.on("message", (topic, payload, packet) => {
-          if (packet?.retain && [HUB_TOPIC_STATE,ROOF_TOPIC_STATE,MIST_TOPIC_STATE,LIGHT_TOPIC_STATE].includes(topic)) return;
+        mistMqttClient.on("message", (topic, payload) => {
           try {
-            if (topic === HUB_TOPIC_STATE) {
-              const hub = JSON.parse(payload.toString());
-              if (!hub || hub.hubOnline === false) return;
-              lastHubMqttAt = Date.now();
-              if (hub.lightOnline && typeof hub.lightOn === "boolean") {
-                setLightVisual(hub.lightMode, hub.lightOn);
-                $("light-hw-status").textContent = "ESP32 • " + (hub.lightOn ? "Đèn đang bật" : "Đèn đã tắt");
-                $("light-status").textContent = "Phản hồi từ bộ điều khiển chính qua MQTT";
-              } else if (hub.lightOnline === false) {
-                $("light-hw-status").textContent = "Đèn đang ngoại tuyến";
-              }
-              if (hub.soilMv !== undefined && $("soil-cal-info")) {
-                const mv = Math.round(num(hub.soilMv));
-                const kMv = hub.mvDatKho !== undefined ? Math.round(num(hub.mvDatKho)) : 2200;
-                const aMv = hub.mvDatAm !== undefined ? Math.round(num(hub.mvDatAm)) : 1150;
-                $("soil-cal-info").textContent = `Điện áp GPIO35 thực tế: ${mv} mV | Mốc Khô 0%: ${kMv} mV • Mốc Ẩm 100%: ${aMv} mV${hub.soilValid === false ? " ⚠️ (Chân cảm biến ngoài dải / chưa cắm)" : ""}`;
-              }
-              // Cập nhật số liệu thực tế tức thì từ ESP32 chính (bỏ qua giá trị 0/NaN khi cảm biến lỗi)
-              const tVal = num(hub.temp), hVal = num(hub.hum), sVal = num(hub.soil);
-              const liveRow = {
-                time: lastHubMqttAt,
-                temp: (!isNaN(tVal) && tVal > 0 && tVal < 80) ? tVal : (lastLatest ? lastLatest.temp : ""),
-                hum: (!isNaN(hVal) && hVal > 0 && hVal <= 100) ? hVal : (lastLatest ? lastLatest.hum : ""),
-                soil: (!isNaN(sVal) && sVal >= 0 && sVal <= 100) ? sVal : (lastLatest ? lastLatest.soil : ""),
-                rain: hub.rain ? "Có mưa" : "Không mưa",
-                sky: (hub.light !== undefined && num(hub.light) < 40) ? "Trời tối" : "Trời sáng"
-              };
-              lastLatest = liveRow;
-              updateMetrics(liveRow, recentRows.length ? [...recentRows.slice(0, -1), liveRow] : [liveRow]);
-              if ($("last-update")) $("last-update").innerText = "⚡ MQTT LIVE • " + fmtTime(lastHubMqttAt, false);
+            if (topic === SENSOR_TOPIC_STATE) {
+              const s = JSON.parse(payload.toString());
+              lastSensorMqttAt = Date.now();
+              if (!s.time) s.time = lastSensorMqttAt;
+              handleSensorMqtt(s);
               return;
             }
             if (topic === NPK_TOPIC_STATE) {
@@ -2036,44 +1929,6 @@
               }
               return;
             }
-            if (topic === AI_TOPIC_STATE) {
-              const ai = JSON.parse(payload.toString());
-              const b = $("coconut-status-badge");
-              if (b) {
-                b.textContent = ai.online ? "🟢 Đang hoạt động" : "🟡 Sẵn sàng";
-                b.style.background = ai.online ? "rgba(34,197,94,.16)" : "rgba(250,204,21,.16)";
-                b.style.color = ai.online ? "#4ade80" : "#facc15";
-              }
-              if (ai.q && $("coconut-last-q")) $("coconut-last-q").textContent = "Hỏi gần nhất: \"" + ai.q + "\"";
-              if (ai.r && $("coconut-last-r")) $("coconut-last-r").textContent = ai.r;
-              const emo = (ai.e || "neutral").toLowerCase();
-              if ($("coconut-emo")) $("coconut-emo").textContent = emo;
-              const EMO_MAP = {
-                happy:     { c:"#34d399", m:"M21 41 Q32 51 43 41", bl:"M16 17 Q21 14 27 17", br:"M37 17 Q43 14 48 17", eh:8 },
-                proud:     { c:"#38bdf8", m:"M22 43 Q32 48 42 41", bl:"M16 16 L27 19", br:"M37 19 L48 16", eh:6 },
-                love:      { c:"#f59e0b", m:"M22 42 Q32 50 42 42", bl:"M16 16 Q21 13 27 16", br:"M37 16 Q43 13 48 16", eh:9 },
-                shy:       { c:"#fbbf24", m:"M24 44 Q32 46 40 44", bl:"M16 19 L27 17", br:"M37 17 L48 19", eh:6 },
-                grumpy:    { c:"#f43f5e", m:"M22 46 Q32 40 42 46", bl:"M16 16 L27 21", br:"M37 21 L48 16", eh:5 },
-                sad:       { c:"#60a5fa", m:"M23 47 Q32 41 41 47", bl:"M16 20 L27 16", br:"M37 16 L48 20", eh:5 },
-                surprised: { c:"#a78bfa", m:"M28 43 A4 4 0 1 0 36 43 A4 4 0 1 0 28 43", bl:"M16 14 Q21 11 27 14", br:"M37 14 Q43 11 48 14", eh:11 },
-                thinking:  { c:"#38bdf8", m:"M25 44 L39 44", bl:"M16 16 L27 18", br:"M37 15 Q43 13 48 16", eh:7 },
-                neutral:   { c:"#38bdf8", m:"M23 43 Q32 46 41 43", bl:"M16 18 L27 18", br:"M37 18 L48 18", eh:8 }
-              };
-              const cfg = EMO_MAP[emo] || EMO_MAP.neutral;
-              if ($("coconut-face-box")) {
-                $("coconut-face-box").style.borderColor = cfg.c;
-                $("coconut-face-box").style.boxShadow = `0 0 18px ${cfg.c}33`;
-              }
-              if ($("coconut-emo")) $("coconut-emo").style.color = cfg.c;
-              if ($("cf-eyes")) $("cf-eyes").setAttribute("fill", cfg.c);
-              if ($("cf-eye-l")) $("cf-eye-l").setAttribute("height", cfg.eh);
-              if ($("cf-eye-r")) $("cf-eye-r").setAttribute("height", cfg.eh);
-              if ($("cf-brow-l")) { $("cf-brow-l").setAttribute("stroke", cfg.c); $("cf-brow-l").setAttribute("d", cfg.bl); }
-              if ($("cf-brow-r")) { $("cf-brow-r").setAttribute("stroke", cfg.c); $("cf-brow-r").setAttribute("d", cfg.br); }
-              if ($("cf-mouth")) { $("cf-mouth").setAttribute("stroke", cfg.c); $("cf-mouth").setAttribute("d", cfg.m); }
-              if ($("coconut-time")) $("coconut-time").textContent = new Date().toLocaleTimeString("vi-VN");
-              return;
-            }
             if (topic === ROOF_TOPIC_STATE) {
               const st = JSON.parse(payload.toString());
               lastRoofMqttAt = Date.now();
@@ -2091,6 +1946,9 @@
               const pill = $("roof-pill");
               pill.textContent = (open ? "☀️ " : "🌧️ ") + stTxt + (st.mode ? (st.mode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
               pill.classList.toggle("on", open);
+              const chip = $("chip-roof");
+              chip.innerHTML = `<i></i>Mái che: ${stTxt}`;
+              chip.className = "pill " + (open ? "on" : "info");
               updateQuickCtrl();
               return;
             }
@@ -2174,6 +2032,9 @@
       const pill = $("roof-pill");
       pill.textContent = (open ? "☀️ Đang mở" : "🌧️ Đang đóng") + (ctrlState.roofMode ? (ctrlState.roofMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
       pill.classList.toggle("on", open);
+      const chip = $("chip-roof");
+      chip.innerHTML = `<i></i>Mái che: ${open ? "Mở" : "Đóng"}`;
+      chip.className = "pill " + (open ? "on" : "info");
       updateQuickCtrl();
     }
     function setMistVisual(mode, on) {
@@ -2185,6 +2046,9 @@
       const pill = $("mist-pill");
       pill.textContent = (isOn ? "💧 Đang phun" : "⏸ Đang nghỉ") + (ctrlState.mistMode ? (ctrlState.mistMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
       pill.classList.toggle("on", isOn);
+      const chip = $("chip-mist");
+      chip.innerHTML = `<i></i>Phun sương: ${isOn ? "Bật" : "Tắt"}`;
+      chip.className = "pill " + (isOn ? "on" : "");
       updateQuickCtrl();
     }
     function setLightVisual(mode, on) {
@@ -2198,6 +2062,11 @@
       if (pill) {
         pill.textContent = (isOn ? "💡 Đang bật" : "🌙 Đã tắt") + (ctrlState.lightMode ? (ctrlState.lightMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
         pill.classList.toggle("on", isOn);
+      }
+      const chip = $("chip-light");
+      if (chip) {
+        chip.innerHTML = `<i></i>Đèn: ${isOn ? "Bật" : "Tắt"}`;
+        chip.className = "pill " + (isOn ? "on" : "");
       }
       updateQuickCtrl();
     }
@@ -2229,6 +2098,9 @@
           pill.textContent = (open ? "☀️ " : "🌧️ ") + stTxt +
             (ctrl.roofMode ? (ctrl.roofMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
           pill.classList.toggle("on", open);
+          const chip = $("chip-roof");
+          chip.innerHTML = `<i></i>Mái che: ${stTxt}`;
+          chip.className = "pill " + (open ? "on" : "info");
           updateQuickCtrl();
         } else {
           $("roof-status").innerText = `Chế độ: ${ctrl.roofMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.roofCmd === "CLOSE" ? "ĐÓNG" : "MỞ"}`;
@@ -2236,11 +2108,11 @@
         }
       }
       // Tránh ghi đè trạng thái cũ trong 4s ngay sau khi bấm nút MQTT tức thì
-      if (window.gardenTwin?.state.mist == null && Date.now() - lastMistLocalCmdAt > 4000) {
+      if (Date.now() - lastMistLocalCmdAt > 4000) {
         $("mist-status").innerText = `Chế độ: ${ctrl.mistMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.mistCmd === "ON" ? "BẬT" : "TẮT"}`;
         setMistVisual(ctrl.mistMode, ctrl.mistCmd === "ON");
       }
-      if (window.gardenTwin?.state.light == null && Date.now() - lastLightLocalCmdAt > 4000 && (ctrl.lightMode || ctrl.lightCmd || ctrl.lightOn !== undefined)) {
+      if (Date.now() - lastLightLocalCmdAt > 4000 && (ctrl.lightMode || ctrl.lightCmd || ctrl.lightOn !== undefined)) {
         const lOn = (ctrl.lightOn !== undefined) ? !!ctrl.lightOn : (ctrl.lightCmd === "ON");
         const lMode = ctrl.lightMode || "AUTO";
         if ($("light-status")) {
@@ -2320,25 +2192,21 @@
         const z = zoneOf(k, vals[k]);
         if (z && (z[4] === "warn" || z[4] === "bad")) issues.push(`${METRICS[k].name.toLowerCase()} ${z[3].toLowerCase()}`);
       });
-      let title = "Đang chờ số liệu";
+      let title = "Đang lắng nghe khu vườn...";
       if (score !== null) {
-        title = score < 45 ? "Cần chăm sóc ngay" : issues.length || score < 65 ? "Vườn cần chú ý"
-          : scores.length < 3 ? "Thiếu dữ liệu" : score >= 85 ? "Vườn đang rất khỏe" : "Vườn ổn định";
+        title = score >= 85 ? "Khu vườn đang rất khỏe 🌿" : score >= 65 ? "Khu vườn ổn định 🌱" : score >= 45 ? "Khu vườn cần chú ý 🍂" : "Khu vườn cần chăm sóc ngay! 🥀";
       }
       $("hero-title").textContent = title;
-      let desc = issues.length ? issues.join(" • ") + "."
-        : scores.length < 3 ? "Chưa đủ số liệu để đánh giá cả ba chỉ số."
-        : "Nhiệt độ, độ ẩm không khí và độ ẩm đất đều trong ngưỡng phù hợp.";
-      desc = desc[0].toUpperCase() + desc.slice(1);
+      let desc = issues.length
+        ? "Cần chú ý: " + issues.join(" • ") + "."
+        : "Mọi chỉ số đều nằm trong vùng an toàn — cây đang phát triển rất tốt!";
       if (raining) desc += " Trời đang mưa, mái che sẽ tự đóng nếu ở chế độ tự động.";
       else if (night) desc += " Ban đêm, cây đang nghỉ ngơi.";
       $("hero-desc").textContent = desc;
 
       ["scene", "wx-mini"].forEach(id => { const s = $(id); if (s) { s.classList.toggle("night", night); s.classList.toggle("raining", raining); } });
       $("dev-roof").classList.toggle("raining", raining);
-      const orbit = document.querySelector(".orbit");
-      orbit.classList.toggle("night", night);
-      orbit.classList.toggle("raining", raining);
+      window.__night = night;
       const skyChip = $("chip-sky");
       skyChip.innerHTML = `<i></i>${latest.sky || "Trời: --"}`;
       skyChip.className = "pill " + (night ? "info" : "on");
@@ -2351,11 +2219,11 @@
       $("rule-hum").textContent = `Độ ẩm không khí hiện tại: ${formatUnit(latest.hum, "%")}${vals.hum < 50 ? " → nên phun sương" : ""}`;
     }
 
-    function updateMetrics(latest, recent) {
-      $("sample-count").textContent = recent.length + " lần đo gần nhất";
+    function updateMetrics(latest, recent, fast = false) {
       ["temp", "hum", "soil"].forEach(k => {
         const m = METRICS[k], v = num(latest[k]);
-        animateValue($("val-" + k), latest[k], m.unit);
+        if (fast) setInstantValue($("val-" + k), v, m.unit, k === "soil" ? 0 : 1);
+        else animateValue($("val-" + k), latest[k], m.unit);
         const z = zoneOf(k, v);
         if (z) setBadge("st-" + k, z[3], z[4]); else setBadge("st-" + k, "--", "");
         $("ico-" + k).style.setProperty("--p", isNaN(v) ? 0 : clamp((v - m.min) / (m.max - m.min), 0.02, 1));
@@ -2366,26 +2234,42 @@
       updateHero(latest);
     }
 
+    function handleSensorMqtt(s) {
+      lastLatest = s;
+      const prev = recentRows.length ? recentRows[recentRows.length - 1] : null;
+      const changed = !prev || prev.temp !== s.temp || prev.hum !== s.hum ||
+                      prev.soil !== s.soil || prev.rain !== s.rain || prev.sky !== s.sky;
+      if (changed || !prev || (s.time - (parseTime(prev.time)?.getTime() || 0)) >= 2000) {
+        recentRows = recentRows.concat([s]).slice(-20);
+      } else {
+        recentRows[recentRows.length - 1] = s;
+      }
+      $("last-update").innerText = "⚡ MQTT LIVE • " + fmtTimeTenths(s.time);
+      updateMetrics(s, recentRows, true);
+      renderLiveTable(recentRows);
+      updateChart(recentRows);
+      if (["temp", "hum", "soil"].includes(modalKey)) {
+        const mdVal = $("md-value"), mv = num(s[modalKey]);
+        if (mdVal && !isNaN(mv)) mdVal.innerHTML = `${mv.toFixed(modalKey === "soil" ? 0 : 1)}<span class="unit">${METRICS[modalKey].unit}</span>`;
+      }
+      if (s.time - lastLocalSensorSaveAt >= 2000) {
+        lastLocalSensorSaveAt = s.time;
+        appendLocalLog([s]);
+      }
+      hideSplash();
+    }
+
     function updateNpk(npk, fast = false) {
       lastNpk = npk;
       const npkWrap = document.querySelector(".npk-wrap");
-      const stale = !fast && isStaleTime(npk.time, 30 * 60 * 1000);
-      const irZero = (npk.r_ir !== undefined && npk.r_ir !== "" && num(npk.r_ir) <= 0.001);
-      const invalidOpt = irZero;
-      if (npkWrap) npkWrap.classList.toggle("is-live", fast && !invalidOpt);
+      if (npkWrap) npkWrap.classList.toggle("is-live", fast);
       ["n", "p", "k"].forEach(k => {
-        const v = invalidOpt ? NaN : num(npk[k]), m = METRICS[k];
-        if (invalidOpt) {
-          setInstantValue($("val-" + k), NaN, "mg/kg", 1);
-          $("liq-" + k).style.setProperty("--p", 0);
-          setBadge("st-" + k, "Chưa đo / IR=0", "warn");
-          return;
-        }
+        const v = num(npk[k]), m = METRICS[k];
         if (fast) setInstantValue($("val-" + k), v, "mg/kg", 1);
         else animateValue($("val-" + k), npk[k], "mg/kg");
         $("liq-" + k).style.setProperty("--p", isNaN(v) ? 0 : clamp(v / m.max, 0.04, 1));
         const z = zoneOf(k, v);
-        if (z) setBadge("st-" + k, stale ? `${z[3]} (cũ)` : z[3], stale ? "warn" : z[4]);
+        if (z) setBadge("st-" + k, z[3], z[4]);
       });
       const tSoil = num(npk.temp_soil);
       if (fast) setInstantValue($("val-temp-soil"), tSoil, "°C", 1);
@@ -2394,21 +2278,19 @@
         $("liq-temp-soil").style.setProperty("--p", isNaN(tSoil) ? 0 : clamp(tSoil / METRICS.temp_soil.max, 0.04, 1));
       }
       const zTs = zoneOf("temp_soil", tSoil);
-      setBadge("st-temp-soil", zTs ? (stale ? `${zTs[3]} (cũ)` : zTs[3]) : "--", zTs ? (stale ? "warn" : zTs[4]) : "");
+      setBadge("st-temp-soil", zTs ? zTs[3] : "--", zTs ? zTs[4] : "");
 
       if (["n", "p", "k", "temp_soil"].includes(modalKey)) {
         const mdVal = $("md-value");
-        const mv = modalKey === "temp_soil" ? tSoil : (invalidOpt ? NaN : num(npk[modalKey]));
-        if (mdVal) mdVal.innerHTML = isNaN(mv) ? "--" : `${mv.toFixed(1)}<span class="unit">${METRICS[modalKey].unit}</span>`;
+        const mv = modalKey === "temp_soil" ? tSoil : num(npk[modalKey]);
+        if (mdVal && !isNaN(mv)) mdVal.innerHTML = `${mv.toFixed(1)}<span class="unit">${METRICS[modalKey].unit}</span>`;
       }
 
-      $("npk-time").textContent = invalidOpt
-        ? `⚠️ Thiếu tín hiệu IR (r_ir=0) • ${npk.time ? fmtTime(npk.time) : "--"}`
-        : fast
-          ? "⚡ MQTT LIVE • " + fmtTimeTenths(npk.time)
-          : (stale ? "⚠️ Dữ liệu cũ: " : "Cập nhật: ") + (npk.time ? fmtTime(npk.time) : "--");
+      $("npk-time").textContent = fast
+        ? "⚡ MQTT LIVE • " + fmtTimeTenths(npk.time)
+        : "Cập nhật: " + (npk.time ? fmtTime(npk.time) : "--");
       const nowMs = Date.now();
-      if (!invalidOpt && (!fast || nowMs - lastLocalNpkSaveAt >= 2000)) {
+      if (!fast || nowMs - lastLocalNpkSaveAt >= 2000) {
         lastLocalNpkSaveAt = nowMs;
         appendLocalNpk(npk);
       }
@@ -2424,6 +2306,7 @@
     function setInstantValue(el, v, unit, dec = 1) {
       if (!el) return;
       if (isNaN(v)) { el.textContent = "--"; el.dataset.v = ""; return; }
+      cancelAnimationFrame(el._raf);
       el.dataset.v = v;
       el.innerHTML = v.toFixed(dec) + (unit ? `<span class="unit">${unit}</span>` : "");
     }
@@ -2431,32 +2314,11 @@
     function updateEc(ec, fast = false) {
       lastEc = ec;
       const ecWrap = document.querySelector(".ec-wrap");
+      if (ecWrap) ecWrap.classList.toggle("is-live", fast);
       const ecUs = num(ec.ec_us);
       const ecMs = !isNaN(num(ec.ec_ms)) ? num(ec.ec_ms) : (!isNaN(ecUs) ? ecUs / 1000 : NaN);
       const tds  = num(ec.tds);
       const temp = num(ec.temp);
-      const vSig = num(ec.v_sig);
-      const dryOrUnplugged = (!isNaN(ecUs) && ecUs <= 0) || (!isNaN(vSig) && vSig < 5 && (isNaN(ecUs) || ecUs < 5));
-      const stale = !fast && isStaleTime(ec.time, 10 * 60 * 1000);
-      if (ecWrap) ecWrap.classList.toggle("is-live", fast && !dryOrUnplugged);
-
-      if (dryOrUnplugged) {
-        setInstantValue($("val-ec"), NaN, "µS/cm", 1);
-        setInstantValue($("val-tds"), NaN, "ppm", 1);
-        $("val-ec-ms").textContent = "Chưa cắm đầu dò / đất khô";
-        $("liq-ec").style.setProperty("--p", 0);
-        $("liq-tds").style.setProperty("--p", 0);
-        setBadge("st-ec", "Chưa tiếp xúc đất", "");
-        setBadge("st-tds", "Chưa đo", "");
-        $("val-ec-temp").textContent = isNaN(temp) ? "Nhiệt độ bù: -- °C" : `Nhiệt độ bù: ${temp.toFixed(1)} °C`;
-        $("ec-time").textContent = `⚠️ Đầu dò khô / EC=0 • ${ec.time ? fmtTime(ec.time) : "--"}`;
-        const advEl = $("ec-advice");
-        if (advEl && lastEcAdviceKey !== "__DRY__") {
-          lastEcAdviceKey = "__DRY__";
-          advEl.innerHTML = `🔌 <b>Đầu dò EC chưa tiếp xúc đất ẩm (EC = 0 µS/cm):</b> <span>Cắm sâu 2 điện cực vào đất ẩm để đọc số liệu thực tế; không dùng số 0 để đánh giá thiếu phân.</span>`;
-        }
-        return;
-      }
 
       if (fast) {
         setInstantValue($("val-ec"), ecUs, "µS/cm", 1);
@@ -2469,19 +2331,19 @@
       $("val-ec-ms").textContent = isNaN(ecMs) ? "-- mS/cm" : `${ecMs.toFixed(3)} mS/cm`;
       $("liq-ec").style.setProperty("--p", isNaN(ecUs) ? 0 : clamp(ecUs / METRICS.ec.max, 0.04, 1));
       const zEc = zoneOf("ec", ecUs);
-      const ecBadgeTxt = zEc ? (stale ? `${zEc[3]} (cũ)` : zEc[3]) : "--", ecBadgeTone = zEc ? (stale ? "warn" : zEc[4]) : "";
+      const ecBadgeTxt = zEc ? zEc[3] : "--", ecBadgeTone = zEc ? zEc[4] : "";
       if ($("st-ec").textContent !== ecBadgeTxt) setBadge("st-ec", ecBadgeTxt, ecBadgeTone);
 
       const tempTxt = isNaN(temp) ? "Nhiệt độ bù: -- °C" : `Nhiệt độ bù: ${temp.toFixed(1)} °C`;
       if ($("val-ec-temp").textContent !== tempTxt) $("val-ec-temp").textContent = tempTxt;
       $("liq-tds").style.setProperty("--p", isNaN(tds) ? 0 : clamp(tds / METRICS.tds.max, 0.04, 1));
       const zTds = zoneOf("tds", tds);
-      const tdsBadgeTxt = zTds ? (stale ? `${zTds[3]} (cũ)` : zTds[3]) : "--", tdsBadgeTone = zTds ? (stale ? "warn" : zTds[4]) : "";
+      const tdsBadgeTxt = zTds ? zTds[3] : "--", tdsBadgeTone = zTds ? zTds[4] : "";
       if ($("st-tds").textContent !== tdsBadgeTxt) setBadge("st-tds", tdsBadgeTxt, tdsBadgeTone);
 
       $("ec-time").textContent = fast
         ? "⚡ MQTT LIVE • " + fmtTimeTenths(ec.time)
-        : (stale ? "⚠️ Dữ liệu cũ: " : "Cập nhật: ") + (ec.time ? fmtTime(ec.time) : "--");
+        : "Cập nhật: " + (ec.time ? fmtTime(ec.time) : "--");
       const advEl = $("ec-advice");
       const advKey = zEc ? zEc[3] : (ec.level || "");
       if (advEl && advKey !== lastEcAdviceKey) {
@@ -2524,12 +2386,9 @@
 
     function renderEcSheetReport(ec) {
       const us = ec ? num(ec.ec_us) : NaN;
-      const valid = Number.isFinite(us) && us > 0;
-      const zone = valid ? zoneOf("ec", us) : null;
+      const zone = zoneOf("ec", us);
       const ranges = ["< 0,20", "0,20 đến dưới 0,80", "0,80 đến 1,50", "> 1,50 (kể cả 2,00+)"];
-      $("ec-sheet-sample").textContent = zone
-        ? `${fmtTime(ec.time)} • EC: ${(us / 1000).toLocaleString('vi-VN', {maximumFractionDigits:4})} mS/cm • TDS ước tính: ${formatUnit(ec.tds, 'ppm')} • ${zone[3]}`
-        : (ec && us === 0 ? `${fmtTime(ec.time)} • EC = 0 µS/cm (đầu dò chưa tiếp xúc đất ẩm)` : "Chưa có bản ghi EC hợp lệ từ Google Sheets.");
+      $("ec-sheet-sample").textContent = zone ? `${fmtTime(ec.time)} • EC: ${(us / 1000).toLocaleString('vi-VN', {maximumFractionDigits:4})} mS/cm • TDS ước tính: ${formatUnit(ec.tds, 'ppm')} • ${zone[3]}` : "Chưa có bản ghi EC hợp lệ từ Google Sheets.";
       $("ec-sheet-report").innerHTML = METRICS.ec.zones.map((z,i) => `<tr${z === zone ? ' style="background:rgba(52,211,153,.15)"' : ''}><td>${ranges[i]}</td><td>${z === zone ? '✓ ' : ''}${z[3]}</td><td>${z[5]}</td></tr>`).join('');
     }
 
@@ -2564,36 +2423,36 @@
         if (json && json.latestPlant && !camLivePlantLoaded) renderPlantAI(json.latestPlant, json.latestPlant.time || "Từ Google Sheet");
         if (json && Array.isArray(json.savedVideos)) renderSavedVideos(json.savedVideos);
 
-        const hubLive = Date.now() - lastHubMqttAt < 6000;
         if (!dataRows.length) {
-          if (!hubLive) statusEl.innerText = lastLatest ? "Chưa có dữ liệu mới" : "Chưa có dữ liệu";
-          lastDataRowsSig = "";
+          statusEl.innerText = "Chưa có dữ liệu";
           $("table-body").innerHTML = '<tr><td colspan="6" style="text-align:center;">Bảng tính chưa có dữ liệu cảm biến</td></tr>';
+          hideSplash();
           return;
         }
 
         const latest = dataRows[dataRows.length - 1];
         const rowsSig = `${dataRows.length}|${latest.time}|${latest.temp}|${latest.hum}|${latest.soil}|${latest.rain}|${latest.sky}`;
-        // Đánh giá lại tuổi mẫu ngay cả khi bảng tính không đổi.
-        const rowsChanged = rowsSig !== lastDataRowsSig;
-        if (!hubLive) {
-          const envStale = isStaleTime(latest.time, 5 * 60 * 1000);
-          if (rowsChanged || lastLatest?.time !== latest.time) {
-            lastLatest = latest;
-            updateMetrics(latest, dataRows.slice(-20));
-          }
-          statusEl.innerText = (envStale ? "Dữ liệu cũ: " : "Cập nhật: ") + fmtTime(latest.time);
-        }
-        if (rowsChanged) {
+        const mqttLive = (Date.now() - lastSensorMqttAt) < 5000;
+        if (rowsSig !== lastDataRowsSig) {
           lastDataRowsSig = rowsSig;
           appendLocalLog(dataRows);
-          recentRows = dataRows.slice(-20);
-          renderLiveTable(recentRows);
-          updateChart(recentRows);
-          if (modalKey) refreshDetail();
+          if (!mqttLive) {
+            lastLatest = latest;
+            statusEl.innerText = "Cập nhật: " + fmtTime(latest.time);
+            recentRows = dataRows.slice(-20);
+            updateMetrics(latest, recentRows);
+            renderLiveTable(recentRows);
+            updateChart(recentRows);
+            if (modalKey) refreshDetail();
+          } else if (recentRows.length < 2 && dataRows.length > 1) {
+            recentRows = dataRows.slice(-19).concat([lastLatest]);
+            renderLiveTable(recentRows);
+            updateChart(recentRows);
+          }
         }
+        hideSplash();
       } catch (err) {
-        if (Date.now() - lastHubMqttAt >= 6000) statusEl.innerText = "Lỗi kết nối API";
+        statusEl.innerText = "Lỗi kết nối API";
         console.error(err);
       } finally {
         isFetching = false;
@@ -3056,9 +2915,6 @@
       const modal = $("modal");
       modal.classList.remove("ready");
       modal.classList.add("show");
-      modal.returnFocus = document.activeElement;
-      document.querySelector(".app").inert = true;
-      modal.querySelector(".modal-close").focus({preventScroll:true});
       $("modal-bd").classList.add("show");
       document.body.style.overflow = "hidden";
       modalKey = "table-" + kind;
@@ -3088,7 +2944,7 @@
     }
 
     // ======================= MODAL MỞ RỘNG (HOẠT HOẠ FLIP) =======================
-    let modalKey = null, modalSrc = null, modalChart = null, modalAnimating = false, closeAfterOpen = false;
+    let modalKey = null, modalSrc = null, modalChart = null, modalAnimating = false;
 
     function scaleHtml(key, v) {
       const m = METRICS[key]; if (!m) return "";
@@ -3219,9 +3075,6 @@
       $("modal-content").innerHTML = buildDetail(key, srcEl);
       modal.classList.remove("ready");
       modal.classList.add("show");
-      modal.returnFocus = document.activeElement;
-      document.querySelector(".app").inert = true;
-      modal.querySelector(".modal-close").focus({preventScroll:true});
       $("modal-bd").classList.add("show");
       document.body.style.overflow = "hidden";
       const from = srcEl.getBoundingClientRect(), to = modal.getBoundingClientRect();
@@ -3230,22 +3083,16 @@
       const anim = modal.animate([
         { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`, borderRadius: "40px", opacity: .6 },
         { transform: "none", borderRadius: "28px", opacity: 1 }
-      ], { duration: document.documentElement.classList.contains("still") ? 0 : 420, easing: "cubic-bezier(.2,.9,.25,1)" });
+      ], { duration: 560, easing: "cubic-bezier(.2,.9,.25,1)" });
       anim.onfinish = () => {
         modalAnimating = false;
         modal.classList.add("ready");
-        if (closeAfterOpen) { closeAfterOpen = false; closeDetail(); return; }
         buildModalChart(key);
         modal.querySelectorAll(".scale-marker").forEach(mk => requestAnimationFrame(() => mk.style.left = mk.dataset.left));
       };
     }
     function closeDetail() {
-      if (!modalKey) return;
-      if (modalAnimating) {
-        // Esc trong lúc mở vẫn đóng được, bỏ qua lần Esc thứ hai khi đang đóng.
-        if ($("modal-bd").classList.contains("show")) closeAfterOpen = true;
-        return;
-      }
+      if (!modalKey || modalAnimating) return;
       const modal = $("modal"), src = modalSrc;
       modal.classList.remove("ready");
       $("modal-bd").classList.remove("show");
@@ -3256,11 +3103,9 @@
       const anim = modal.animate(visible ? [
         { transform: "none", opacity: 1 },
         { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`, opacity: .2 }
-      ] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.92)" }], { duration: document.documentElement.classList.contains("still") ? 0 : 320, easing: "cubic-bezier(.4,0,.2,1)" });
+      ] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.92)" }], { duration: 420, easing: "cubic-bezier(.4,0,.2,1)" });
       anim.onfinish = () => {
         modal.classList.remove("show");
-        document.querySelector(".app").inert = false;
-        modal.returnFocus?.focus({preventScroll:true});
         src.classList.remove("ghosted");
         if (modalChart) { modalChart.destroy(); modalChart = null; }
         modalKey = null; modalSrc = null; modalAnimating = false;
@@ -3283,7 +3128,7 @@
         setRange(days);
         setDataPanel(key === "ec" ? "ec" : key === "npk" ? "npk" : key === "rain" ? "weather" : "trend");
         const target = key === "ec" ? $("ec-card") : key === "npk" ? $("npk-card") : key === "rain" ? $("rainChart") : null;
-        if (target) setTimeout(() => target.scrollIntoView({ behavior: "auto", block: "center" }), 450);
+        if (target) setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "center" }), 450);
       };
       if (modalKey) { closeDetail(); setTimeout(finish, 430); } else finish();
     }
@@ -3292,14 +3137,15 @@
     function bindTilt(el) {
       if (el._tilt) return; el._tilt = true;
       let rect = null, raf = 0, lx = 0, ly = 0;
-      const k = 4;
+      const isHero = el.classList.contains("hero");
+      const k = isHero ? 1.8 : 5.5;
       el.addEventListener("pointerenter", (e) => {
-        if (e.pointerType !== "mouse" || document.documentElement.classList.contains("still")) return;
+        if (e.pointerType !== "mouse") return;
         rect = el.getBoundingClientRect();
         el.classList.add("hovering");
       });
       el.addEventListener("pointermove", (e) => {
-        if (e.pointerType !== "mouse" || document.documentElement.classList.contains("still")) return;
+        if (e.pointerType !== "mouse") return;
         lx = e.clientX; ly = e.clientY;
         if (raf) return;
         raf = requestAnimationFrame(() => {
@@ -3310,6 +3156,10 @@
           el.style.setProperty("--my", (y * 100).toFixed(1) + "%");
           el.style.setProperty("--rx", ((0.5 - y) * k).toFixed(2) + "deg");
           el.style.setProperty("--ry", ((x - 0.5) * k * 1.25).toFixed(2) + "deg");
+          if (isHero) {
+            el.style.setProperty("--px", ((x - 0.5) * -14).toFixed(1));
+            el.style.setProperty("--py", ((y - 0.5) * -10).toFixed(1));
+          }
         });
       });
       el.addEventListener("pointerleave", () => {
@@ -3317,12 +3167,12 @@
         if (raf) { cancelAnimationFrame(raf); raf = 0; }
         el.classList.remove("hovering", "pressing");
         el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg");
+        if (isHero) { el.style.setProperty("--px", "0"); el.style.setProperty("--py", "0"); }
       });
       el.addEventListener("pointerdown", () => el.classList.add("pressing"));
       el.addEventListener("pointerup", () => el.classList.remove("pressing"));
     }
     document.addEventListener("pointerdown", (e) => {
-      if (document.documentElement.classList.contains("still")) return;
       const el = e.target.closest(".ctrl-btn, .ghost-btn, .nav-btn, .tilt, .chip, .seg button, .cam-mini button");
       if (!el) return;
       const r = el.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2;
@@ -3335,25 +3185,15 @@
 
     // ======================= ĐIỀU HƯỚNG =======================
     const VIEW_TITLES = { overview: "Tổng quan khu vườn", control: "Điều khiển thiết bị", camera: "Camera & AI nhận diện", data: "Dữ liệu & truy vết" };
-    function go(view, device = null) {
+    function go(view) {
       if (!VIEW_TITLES[view]) view = "overview";
       document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + view));
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
-      document.querySelectorAll(".nav-btn[data-view]").forEach(b => {
-        b.setAttribute("aria-label", b.textContent.trim());
-        if (b.dataset.view === view) b.setAttribute("aria-current", "page");
-        else b.removeAttribute("aria-current");
-      });
       const t = $("page-title");
       t.textContent = VIEW_TITLES[view];
       t.style.animation = "none"; void t.offsetWidth; t.style.animation = "fadeUp .6s var(--ease)";
       try { history.replaceState(null, "", "#" + view); } catch (e) {}
-      const target = device && view === "control" && $("dev-" + device);
-      if (target) {
-        target.tabIndex = -1;
-        target.focus({preventScroll:true});
-        target.scrollIntoView({block:"center", behavior:"instant"});
-      } else window.scrollTo({ top: 0, behavior: "instant" });
+      window.scrollTo({ top: 0, behavior: "smooth" });
       requestAnimationFrame(refreshThumbs);
       if (view === "data") {
         if (dataState.days !== 0 && !dataState.hist) loadHistory(dataState.days);
@@ -3366,8 +3206,54 @@
 
     // ======================= ĐỒNG HỒ & LỜI CHÀO =======================
     function tickClock() {
-      const d = new Date();
-      $("clock").textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} • ${WEEKDAY[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+      const d = new Date(), h = d.getHours();
+      $("clock").textContent = `${pad(h)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} • ${WEEKDAY[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+      $("greet").textContent = h < 5 ? "Khuya rồi, khu vườn vẫn được canh giữ 🌙" : h < 11 ? "Chào buổi sáng ☀️" : h < 13 ? "Chào buổi trưa 🌤️" : h < 18 ? "Chào buổi chiều 🌿" : "Chào buổi tối 🌙";
+    }
+
+    // ======================= HẠT SÁNG BAY (SPRITE CACHED, TỰ DỪNG KHI ẨN TAB) =======================
+    function initFx() {
+      const c = $("fx-canvas"), ctx = c.getContext("2d");
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      let W, H, dpr = Math.min(1.5, devicePixelRatio || 1), rafId = 0;
+      const mkSprite = (rgb) => {
+        const s = document.createElement("canvas");
+        s.width = s.height = 32;
+        const sc = s.getContext("2d"), g = sc.createRadialGradient(16, 16, 0, 16, 16, 16);
+        g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(1, `rgba(${rgb},0)`);
+        sc.fillStyle = g; sc.fillRect(0, 0, 32, 32);
+        return s;
+      };
+      const sprites = [mkSprite("52,211,153"), mkSprite("163,230,53"), mkSprite("250,224,90")];
+      const resize = () => { W = c.width = innerWidth * dpr; H = c.height = innerHeight * dpr; c.style.width = innerWidth + "px"; c.style.height = innerHeight + "px"; };
+      resize(); addEventListener("resize", resize);
+      const N = innerWidth < 700 ? 12 : 22;
+      const spawn = (init) => ({ x: Math.random() * W, y: init ? Math.random() * H : H + 20, r: (Math.random() * 1.6 + .7) * dpr, vy: -(Math.random() * .22 + .07) * dpr, vx: (Math.random() - .5) * .12 * dpr, ph: Math.random() * 6.28, g: Math.random() < .5 ? 1 : 0 });
+      const parts = Array.from({ length: N }, () => spawn(true));
+      const tick = (t) => {
+        if (document.hidden) { rafId = 0; return; }
+        ctx.clearRect(0, 0, W, H);
+        const night = !!window.__night;
+        for (const p of parts) {
+          p.y += p.vy; p.x += p.vx + Math.sin(t / 2000 + p.ph) * .18 * dpr;
+          if (p.y < -20) Object.assign(p, spawn(false));
+          const sz = p.r * 9;
+          ctx.globalAlpha = ((Math.sin(t / 900 + p.ph) + 1) / 2) * (night ? .8 : .38) + .08;
+          ctx.drawImage(sprites[night ? 2 : p.g], p.x - sz * .5, p.y - sz * .5, sz, sz);
+        }
+        ctx.globalAlpha = 1;
+        rafId = requestAnimationFrame(tick);
+      };
+      document.addEventListener("visibilitychange", () => { if (!document.hidden && !rafId) rafId = requestAnimationFrame(tick); });
+      rafId = requestAnimationFrame(tick);
+    }
+
+    // ======================= SPLASH =======================
+    const splashStart = performance.now();
+    let splashDone = false;
+    function hideSplash() {
+      if (splashDone) return; splashDone = true;
+      setTimeout(() => { $("splash").classList.add("hide"); refreshThumbs(); }, Math.max(0, 650 - (performance.now() - splashStart)));
     }
 
     // ======================= KHỞI TẠO GIAO DIỆN =======================
@@ -3377,11 +3263,8 @@
         Chart.defaults.font.family = "'Be Vietnam Pro', system-ui, sans-serif";
         Chart.defaults.borderColor = "rgba(255,255,255,.06)";
       }
-      document.querySelectorAll("[data-device]").forEach(el =>
-        el.addEventListener("click", () => go("control", el.dataset.device)));
       document.querySelectorAll(".tilt").forEach(bindTilt);
       document.querySelectorAll("[data-metric]").forEach(el => {
-        el.setAttribute("role", "button");
         el.setAttribute("tabindex", "0");
         el.addEventListener("click", () => openDetail(el.dataset.metric, el));
         el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(el.dataset.metric, el); } });
@@ -3391,12 +3274,13 @@ document.querySelectorAll("#range-chips .chip").forEach(b => b.addEventListener(
 document.querySelectorAll("#metric-chips .chip").forEach(b => b.addEventListener("click", () => setMetric(b.dataset.m)));
 document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", () => setDataPanel(b.dataset.panel)));
       addEventListener("resize", refreshThumbs);
-      document.fonts.ready.then(refreshThumbs);
       const savedRange = localStorage.getItem("garden_range");
       if (savedRange !== null && RANGE_LABEL[+savedRange] !== undefined) dataState.days = +savedRange;
       setRange(dataState.days, true);
       tickClock(); setInterval(tickClock, 1000);
+      initFx();
       go((location.hash || "#overview").slice(1));
+      setTimeout(hideSplash, 1600);
       // Tải trước dữ liệu lịch sử để trang "Dữ liệu" mở ra là có ngay
       setTimeout(() => { if (dataState.days !== 0 && !dataState.hist) loadHistory(dataState.days); }, 4000);
     }
@@ -3417,6 +3301,11 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
     let camStagePollId = null;
     let lastHandledStageSeq = -1;
     let lastTooDarkCmdAt = 0;
+    let leafAutoScanEnabled = localStorage.getItem('garden_leaf_scan') !== '0';
+    let lastLeafScanAt = 0;
+    const leafWorkCanvas = document.createElement('canvas');
+    leafWorkCanvas.width = 160; leafWorkCanvas.height = 120;
+    const leafWorkCtx = leafWorkCanvas.getContext('2d', { willReadFrequently: true });
     let frameLoopToken = 0;
     let lastBlobUrl = null;
     let mjpegWatchdogId = null;
@@ -3637,6 +3526,34 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       let frames = 0;
       let winStart = performance.now();
       let gotFirstFrame = false;
+      let decoding = false;
+      let pendingBlob = null;
+
+      function displayLiveBlob(blob) {
+        if (decoding) {
+          pendingBlob = blob; // Giữ duy nhất khung mới nhất, không xếp hàng gây trễ hay rò rỉ blob URL
+          return;
+        }
+        decoding = true;
+        const blobUrl = URL.createObjectURL(blob);
+        const prevUrl = lastBlobUrl;
+        lastBlobUrl = blobUrl;
+        const done = () => {
+          if (prevUrl) URL.revokeObjectURL(prevUrl);
+          decoding = false;
+          if (pendingBlob && token === frameLoopToken && camStreaming && !camDetectActive) {
+            const next = pendingBlob;
+            pendingBlob = null;
+            displayLiveBlob(next);
+          }
+        };
+        img.onload = () => {
+          done();
+          if (leafAutoScanEnabled && performance.now() - lastLeafScanAt > 450) scanLeafRegions(img, false);
+        };
+        img.onerror = done;
+        img.src = blobUrl;
+      }
 
       const ws = new WebSocket(wsUrl);
       ws.binaryType = "blob";
@@ -3645,16 +3562,16 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       const fallbackTimer = setTimeout(() => {
         if (token === frameLoopToken && camStreaming && camStreamMode === "ws" && !gotFirstFrame) {
           camStreamMode = "mjpeg";
-          setCamMsg("🔄 WebSocket chưa phản hồi, tự chuyển sang MJPEG...");
+          setCamMsg("🔄 WebSocket chưa phản hồi sau 10s, tự chuyển sang MJPEG...");
           startCamStream();
         }
-      }, 4500);
+      }, 10000);
 
       ws.onopen = () => {
         if (token !== frameLoopToken) return;
         if (camStreaming && !camDetectActive) {
           badge.textContent = "🔴 LIVE (WS)";
-          setCamMsg("⚡ Đang phát trực tiếp qua WebSocket (không đệm trễ, mượt ~10 FPS)...");
+          setCamMsg("⚡ Đang phát trực tiếp qua WebSocket (không giới hạn FPS, không đệm trễ)...");
         }
       };
 
@@ -3681,10 +3598,15 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
 
         // Nếu đang ở chế độ chụp nhận diện: chỉ hiển thị ảnh preview / ảnh nét mới nhất
         if (kind === "preview" || kind === "capture") {
+          pendingBlob = null;
+          decoding = false;
           const blobUrl = URL.createObjectURL(ev.data);
           const prevUrl = lastBlobUrl;
           lastBlobUrl = blobUrl;
-          img.onload = () => { if (prevUrl) URL.revokeObjectURL(prevUrl); };
+          img.onload = () => {
+            if (prevUrl) URL.revokeObjectURL(prevUrl);
+            if (leafAutoScanEnabled) scanLeafRegions(img, true);
+          };
           img.src = blobUrl;
           if (kind === "preview") {
             badge.className = "cam-badge";
@@ -3697,11 +3619,7 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
         }
 
         if (!camStreaming || camDetectActive) return;
-        const blobUrl = URL.createObjectURL(ev.data);
-        const prevUrl = lastBlobUrl;
-        lastBlobUrl = blobUrl;
-        img.onload = () => { if (prevUrl) URL.revokeObjectURL(prevUrl); };
-        img.src = blobUrl;
+        displayLiveBlob(ev.data);
 
         frames++;
         const now = performance.now();
@@ -3763,11 +3681,9 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
             }
           }
         } catch (e) {
-          await new Promise(res => setTimeout(res, 400));
+          await new Promise(res => setTimeout(res, 250));
         }
-        const elapsed = performance.now() - t0;
-        const wait = Math.max(10, 95 - elapsed);
-        await new Promise(res => setTimeout(res, wait));
+        await new Promise(res => setTimeout(res, 4)); // Không ghìm 10 FPS — chạy hết tốc độ mạng
       }
     }
 
@@ -3807,8 +3723,8 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
         setCamMsg("Đang phát video trực tiếp chế độ Frame dự phòng...");
         runFramePullLoop(token);
       } else {
-        badge.textContent = "🔴 LIVE ~10 FPS";
-        setCamMsg("Đang phát video trực tiếp MJPEG từ ESP32-S3 OV5640...");
+        badge.textContent = "🔴 LIVE (MJPEG)";
+        setCamMsg("Đang phát video trực tiếp MJPEG MAX FPS từ ESP32-S3 OV5640...");
         let mjpegLoaded = false;
         img.onload = () => {
           mjpegLoaded = true;
@@ -3843,7 +3759,7 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
         const btn = document.getElementById('btn-cam-stream');
         const badge = document.getElementById('cam-live-badge');
         document.getElementById('cam-view').src = `${camBaseUrl}/capture?t=${Date.now()}`;
-        btn.textContent = "🎥 Bật Video trực tiếp (10 FPS)";
+        btn.textContent = "🎥 Bật Video trực tiếp (MAX FPS)";
         btn.className = "ctrl-btn btn-auto full";
         badge.textContent = "Ảnh tĩnh";
         badge.className = "cam-badge";
@@ -3864,7 +3780,7 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       stopCamStreamInternal();
       const btn = document.getElementById('btn-cam-stream');
       const badge = document.getElementById('cam-live-badge');
-      btn.textContent = "🎥 Bật Video trực tiếp (~11 FPS)";
+      btn.textContent = "🎥 Bật Video trực tiếp (MAX FPS)";
       btn.className = "ctrl-btn btn-auto full";
       badge.textContent = badgeText || "📸 Ảnh độ phân giải cao";
       badge.className = "cam-badge";
@@ -3984,17 +3900,50 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
             }
           }
 
+          // Khử sọc dọc 2 tỷ lệ (1-2px cặp cột Bayer + dải cột rộng) + lọc gợn ngang 50Hz nhẹ
+          function destripeHoriz(ch, maxBias) {
+            const rowMean = new Float32Array(h);
+            for (let y = 0; y < h; y++) {
+              const row = y * w;
+              let s = 0;
+              for (let x = 0; x < w; x++) s += ch[row + x];
+              rowMean[y] = s / w;
+            }
+            const rRad = 6;
+            for (let y = 0; y < h; y++) {
+              const y0 = y > rRad ? y - rRad : 0;
+              const y1 = y + rRad < h - 1 ? y + rRad : h - 1;
+              let s = 0;
+              for (let k = y0; k <= y1; k++) s += rowMean[k];
+              let d = (rowMean[y] - s / (y1 - y0 + 1)) * 0.65;
+              if (d > maxBias) d = maxBias; else if (d < -maxBias) d = -maxBias;
+              const row = y * w;
+              for (let x = 0; x < w; x++) {
+                const v = ch[row + x] - d;
+                ch[row + x] = v < 0 ? 0 : (v > 255 ? 255 : v);
+              }
+            }
+          }
+
           if (isUltra) {
             const uStr = Math.min(1.08, 0.88 + stripeLvl * 0.02);
             const uMax = 18.0 + stripeLvl * 0.9;
-            destripe(R, uStr, uMax, 5, 12, 110);
-            destripe(G, uStr, uMax, 5, 12, 110);
-            destripe(B, uStr, uMax, 5, 12, 110);
+            destripe(R, uStr, uMax * 0.65, 2, 5, 90);
+            destripe(G, uStr, uMax * 0.65, 2, 5, 90);
+            destripe(B, uStr, uMax * 0.65, 2, 5, 90);
+            destripe(R, uStr, uMax, 6, 14, 120);
+            destripe(G, uStr, uMax, 6, 14, 120);
+            destripe(B, uStr, uMax, 6, 14, 120);
+            destripeHoriz(R, 4.5); destripeHoriz(G, 4.5); destripeHoriz(B, 4.5);
           } else {
             const dsStr = (mode === 'deep') ? 1.0 : 0.92;
-            destripe(R, dsStr, 22.0, 5, 12, 120);
-            destripe(G, dsStr, 22.0, 5, 12, 120);
-            destripe(B, dsStr, 22.0, 5, 12, 120);
+            destripe(R, dsStr, 14.0, 2, 5, 90);
+            destripe(G, dsStr, 14.0, 2, 5, 90);
+            destripe(B, dsStr, 14.0, 2, 5, 90);
+            destripe(R, dsStr, 22.0, 6, 14, 120);
+            destripe(G, dsStr, 22.0, 6, 14, 120);
+            destripe(B, dsStr, 22.0, 6, 14, 120);
+            destripeHoriz(R, 4.0); destripeHoriz(G, 4.0); destripeHoriz(B, 4.0);
           }
 
           // TẦNG 3: Tách YCbCr + Khử điểm nhiễu nóng 1px (Selective Impulse Guard)
@@ -4186,9 +4135,9 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
             }
           }
 
-          // YCbCr -> RGB + Auto White Balance hiệu chuẩn AI + Vibrance
+          // YCbCr -> RGB + Auto White Balance bảo toàn màu xanh lá (chỉ đo trên điểm trung tính, không bóp xanh lá thành ám tím!)
           const vib = isUltra ? 1.14 : 1.10;
-          let sumR = 0, sumG = 0, sumB = 0;
+          let sumR = 0, sumG = 0, sumB = 0, neuCnt = 0;
           for (let i = 0; i < n; i++) {
             const yv = Yfinal[i];
             const cb = (Cb[i] - 128.0) * vib;
@@ -4196,20 +4145,28 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
             let r = yv + 1.402 * cr;
             let g = yv - 0.344136 * cb - 0.714136 * cr;
             let b = yv + 1.772 * cb;
-            R[i] = r < 0 ? 0 : (r > 255 ? 255 : r);
-            G[i] = g < 0 ? 0 : (g > 255 ? 255 : g);
-            B[i] = b < 0 ? 0 : (b > 255 ? 255 : b);
-            sumR += R[i]; sumG += G[i]; sumB += B[i];
+            r = r < 0 ? 0 : (r > 255 ? 255 : r);
+            g = g < 0 ? 0 : (g > 255 ? 255 : g);
+            b = b < 0 ? 0 : (b > 255 ? 255 : b);
+            R[i] = r; G[i] = g; B[i] = b;
+            const mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+            const mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+            if (yv >= 45 && yv <= 235 && (mx - mn) < 38) {
+              sumR += r; sumG += g; sumB += b; neuCnt++;
+            }
           }
-          const mr = sumR / n, mg = sumG / n, mb = sumB / n;
-          const avg = (mr + mg + mb) / 3.0;
-          const clampGain = (g) => {
-            const d = (g - 1.0) * (isUltra ? 0.52 : 0.45);
-            return 1.0 + (d > 0.15 ? 0.15 : (d < -0.15 ? -0.15 : d));
-          };
-          let gr = clampGain(avg / Math.max(mr, 1));
-          let gg = clampGain(avg / Math.max(mg, 1));
-          let gb = clampGain(avg / Math.max(mb, 1));
+          let gr = 1.0, gg = 1.0, gb = 1.0;
+          if (neuCnt > n * 0.03) {
+            const mr = sumR / neuCnt, mg = sumG / neuCnt, mb = sumB / neuCnt;
+            const avg = (mr + mg + mb) / 3.0;
+            const clampGain = (g) => {
+              const d = (g - 1.0) * (isUltra ? 0.50 : 0.42);
+              return 1.0 + (d > 0.14 ? 0.14 : (d < -0.14 ? -0.14 : d));
+            };
+            gr = clampGain(avg / Math.max(mr, 1));
+            gg = clampGain(avg / Math.max(mg, 1));
+            gb = clampGain(avg / Math.max(mb, 1));
+          }
           if (isUltra) {
             if (wbShift === 'green') { gg *= 0.96; gr *= 1.02; gb *= 1.02; }
             else if (wbShift === 'warm') { gr *= 0.96; gb *= 1.04; }
@@ -4351,7 +4308,7 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       const cmpBtn = document.getElementById('btn-cam-compare');
       const dlBtn = document.getElementById('btn-cam-dl');
       const zoomBtn = document.getElementById('btn-cam-zoom');
-      img.onload = null;
+      img.onload = () => { if (leafAutoScanEnabled) scanLeafRegions(img, true); };
       img.src = dataUrl;
       img.style.cursor = "zoom-in";
       img.title = "Bấm để soi ảnh gốc 1:1 (100% - 300%)";
@@ -4622,6 +4579,165 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       }
     }
 
+    // ==================== HỆ THỐNG TỰ QUÉT & KHOANH VÙNG LÁ CÂY (ExG + HSV NHANH <5ms) ====================
+    function clearLeafOverlay() {
+      const cv = document.getElementById('cam-leaf-canvas');
+      const pill = document.getElementById('cam-leaf-pill');
+      if (cv) {
+        const ctx = cv.getContext('2d');
+        ctx.clearRect(0, 0, cv.width, cv.height);
+      }
+      if (pill) pill.style.display = 'none';
+    }
+
+    function updateLeafScanBtn() {
+      const btn = document.getElementById('btn-leaf-scan');
+      if (!btn) return;
+      btn.textContent = leafAutoScanEnabled ? "🌿 Tự quét lá: BẬT" : "🌿 Tự quét lá: TẮT";
+      btn.style.color = leafAutoScanEnabled ? "#6ee7b7" : "var(--sub)";
+      btn.style.borderColor = leafAutoScanEnabled ? "rgba(52,211,153,.45)" : "var(--stroke-2)";
+    }
+
+    function toggleLeafAutoScan() {
+      leafAutoScanEnabled = !leafAutoScanEnabled;
+      localStorage.setItem('garden_leaf_scan', leafAutoScanEnabled ? '1' : '0');
+      updateLeafScanBtn();
+      const img = document.getElementById('cam-view');
+      if (leafAutoScanEnabled && img && img.naturalWidth > 0) {
+        scanLeafRegions(img, true);
+      } else {
+        clearLeafOverlay();
+      }
+    }
+
+    function scanLeafRegions(imgEl, force) {
+      if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return;
+      if (!force && performance.now() - lastLeafScanAt < 400) return;
+      lastLeafScanAt = performance.now();
+
+      const ov = document.getElementById('cam-leaf-canvas');
+      const pill = document.getElementById('cam-leaf-pill');
+      const frame = document.getElementById('cam-frame');
+      if (!ov || !frame) return;
+
+      const fw = frame.clientWidth, fh = frame.clientHeight;
+      if (fw < 20 || fh < 20) return;
+      if (ov.width !== fw || ov.height !== fh) { ov.width = fw; ov.height = fh; }
+      const octx = ov.getContext('2d');
+      octx.clearRect(0, 0, fw, fh);
+
+      const W = 160, H = 120;
+      let pixels;
+      try {
+        leafWorkCtx.drawImage(imgEl, 0, 0, W, H);
+        pixels = leafWorkCtx.getImageData(0, 0, W, H).data;
+      } catch (e) {
+        return; // CORS chưa cho phép đọc pixel
+      }
+
+      // Chia lưới 20x15 ô để loại nhiễu hạt & gom vùng lá bằng Excess Green (ExG) + HSV
+      const GW = 20, GH = 15, cw = W / GW, ch = H / GH;
+      const mask = new Uint8Array(GW * GH);
+      let greenTotal = 0;
+
+      for (let gy = 0; gy < GH; gy++) {
+        for (let gx = 0; gx < GW; gx++) {
+          let gHits = 0;
+          const x0 = Math.floor(gx * cw), y0 = Math.floor(gy * ch);
+          for (let y = y0; y < y0 + ch; y++) {
+            for (let x = x0; x < x0 + cw; x++) {
+              const i = (y * W + x) * 4;
+              const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+              const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+              if (mx < 32 || d < 18) continue;
+              const sat = d / mx;
+              if (sat < 0.22) continue;
+              const exg = 2 * g - r - b;
+              if (exg < 24 || g <= r * 1.04) continue;
+              let hue = 0;
+              if (mx === g) hue = 60 * (((b - r) / d) + 2);
+              else if (mx === r) hue = 60 * (((g - b) / d) % 6);
+              else hue = 60 * (((r - g) / d) + 4);
+              if (hue < 0) hue += 360;
+              if (hue >= 60 && hue <= 168) {
+                gHits++;
+                greenTotal++;
+              }
+            }
+          }
+          if (gHits >= (cw * ch) * 0.26) mask[gy * GW + gx] = 1;
+        }
+      }
+
+      // Connected components (4-neighbor BFS) tìm các cụm lá rõ ràng (bỏ đốm nhiễu < 3 ô)
+      const visited = new Uint8Array(GW * GH);
+      const boxes = [];
+      for (let gy = 0; gy < GH; gy++) {
+        for (let gx = 0; gx < GW; gx++) {
+          const idx = gy * GW + gx;
+          if (!mask[idx] || visited[idx]) continue;
+          const q = [idx];
+          visited[idx] = 1;
+          let minX = gx, maxX = gx, minY = gy, maxY = gy, count = 0;
+          while (q.length) {
+            const cur = q.pop();
+            const cx = cur % GW, cy = (cur - cx) / GW;
+            count++;
+            if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
+            if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
+            const nbs = [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]];
+            for (const [nx, ny] of nbs) {
+              if (nx < 0 || nx >= GW || ny < 0 || ny >= GH) continue;
+              const ni = ny * GW + nx;
+              if (mask[ni] && !visited[ni]) { visited[ni] = 1; q.push(ni); }
+            }
+          }
+          if (count >= 3) boxes.push({ minX, maxX: maxX + 1, minY, maxY: maxY + 1, count });
+        }
+      }
+
+      // Tính vùng ảnh thật đang hiển thị trong khung object-fit: contain
+      const ir = imgEl.naturalWidth / imgEl.naturalHeight;
+      const fr = fw / fh;
+      let dw = fw, dh = fh, ox = 0, oy = 0;
+      if (ir > fr) { dh = fw / ir; oy = (fh - dh) * 0.5; }
+      else { dw = fh * ir; ox = (fw - dw) * 0.5; }
+
+      boxes.sort((a, b) => b.count - a.count);
+      const topBoxes = boxes.slice(0, 4);
+      octx.lineWidth = 2;
+      octx.font = "700 11px 'Be Vietnam Pro', system-ui, sans-serif";
+      topBoxes.forEach((b, k) => {
+        const x = ox + (b.minX / GW) * dw;
+        const y = oy + (b.minY / GH) * dh;
+        const bw = ((b.maxX - b.minX) / GW) * dw;
+        const bh = ((b.maxY - b.minY) / GH) * dh;
+        octx.strokeStyle = k === 0 ? "#34d399" : "#38bdf8";
+        octx.fillStyle = k === 0 ? "rgba(52, 211, 153, 0.12)" : "rgba(56, 189, 248, 0.10)";
+        octx.fillRect(x, y, bw, bh);
+        octx.strokeRect(x, y, bw, bh);
+        const lbl = k === 0 ? `🌿 Lá chính` : `🌿 Vùng lá ${k + 1}`;
+        const tw = octx.measureText(lbl).width + 10;
+        const ly = y > 18 ? y - 18 : y + 2;
+        octx.fillStyle = "rgba(4, 20, 14, 0.85)";
+        octx.fillRect(x, ly, tw, 17);
+        octx.fillStyle = k === 0 ? "#6ee7b7" : "#7dd3fc";
+        octx.fillText(lbl, x + 5, ly + 12);
+      });
+
+      const greenPct = (greenTotal / (W * H)) * 100;
+      if (pill) {
+        pill.style.display = "inline-block";
+        if (topBoxes.length > 0) {
+          pill.className = "cam-leaf-pill";
+          pill.textContent = `🌿 Phát hiện ${topBoxes.length} vùng lá (${greenPct.toFixed(1)}% xanh)`;
+        } else {
+          pill.className = "cam-leaf-pill empty";
+          pill.textContent = "Chưa thấy vùng lá rõ trong khung";
+        }
+      }
+    }
+
     function setCamScanOverlay(mode, text) {
       const ov = document.getElementById('cam-scan-overlay');
       const tx = document.getElementById('cam-scan-text');
@@ -4640,19 +4756,23 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       const now = Date.now();
       if (now - lastTooDarkCmdAt < 5000) return;
       lastTooDarkCmdAt = now;
+      lastLightLocalCmdAt = now;
       const bTxt = (brightness !== undefined && brightness !== null && brightness >= 0) ? ` (độ sáng ${Math.round(brightness)})` : "";
-      // Chỉ gửi cảnh báo tạm thời (20s) cho mạch chính tự trợ sáng — KHÔNG ghi đè chế độ AUTO sang MANUAL
       if (mistMqttClient && mistMqttClient.connected) {
         mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({
           camAlert: "TOO_DARK",
           tooDark: true,
-          tempBoostSec: 20,
+          lightMode: "MANUAL",
+          lightCmd: "ON",
           reason: "Ảnh quá tối" + bTxt,
           ts: now
         }));
-        toast("Ảnh tối" + bTxt + " → Đã báo mạch chính trợ sáng tạm thời (giữ nguyên chế độ AUTO)", "💡");
+        mistMqttClient.publish(LIGHT_TOPIC_CMD, JSON.stringify({ lightMode: "MANUAL", lightCmd: "ON", ts: now }));
+        setLightVisual("MANUAL", true);
+        toast("Ảnh tối" + bTxt + " → Đã báo mạch chính bật đèn để chụp lại", "💡");
       } else {
-        toast("Ảnh tối" + bTxt + " — MQTT chưa kết nối để báo trợ sáng", "⚠️");
+        sendControl("lightMode=MANUAL&lightCmd=ON");
+        toast("Ảnh tối" + bTxt + " → Đang gửi lệnh bật đèn (kênh dự phòng)", "💡");
       }
     }
 
@@ -4715,7 +4835,7 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       camDetectActive = true;
       const streamBtn = document.getElementById('btn-cam-stream');
       if (streamBtn) {
-        streamBtn.textContent = "🎥 Bật Video trực tiếp (~11 FPS)";
+        streamBtn.textContent = "🎥 Bật Video trực tiếp (MAX FPS)";
         streamBtn.className = "ctrl-btn btn-auto full";
       }
       if (!camWs || camWs.readyState !== WebSocket.OPEN) {
@@ -4755,14 +4875,14 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
         mediaRecorder.stop();
         clearInterval(recDrawId);
         clearInterval(recTimerId);
-        btn.textContent = "🔴 Quay Video (15 FPS)";
+        btn.textContent = "🔴 Quay Video (30 FPS)";
         btn.className = "ctrl-btn btn-manual";
         recBadge.style.display = "none";
         return;
       }
 
       if (!camStreaming || !img.naturalWidth) {
-        setCamMsg("⚠️ Hãy bấm 'Bật Video trực tiếp (15 FPS)' trước khi quay video!");
+        setCamMsg("⚠️ Hãy bấm 'Bật Video trực tiếp (MAX FPS)' trước khi quay video!");
         return;
       }
 
@@ -4780,9 +4900,9 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       }
 
       recChunks = [];
-      const stream = canvas.captureStream(15);
+      const stream = canvas.captureStream(30);
       const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? "video/webm;codecs=vp8" : "video/webm";
-      mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 600000 });
+      mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1200000 });
       mediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) recChunks.push(ev.data); };
       mediaRecorder.onstop = () => {
         lastRecordedBlob = new Blob(recChunks, { type: "video/webm" });
@@ -4801,11 +4921,11 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       recBadge.style.display = "block";
       btn.textContent = "⏹️ Dừng & Lưu Video";
       btn.className = "ctrl-btn btn-off";
-      setCamMsg("🔴 Đang ghi hình 15 FPS... Bấm 'Dừng & Lưu Video' khi xong (khuyên < 30 giây nếu lưu lên Google Drive).");
+      setCamMsg("🔴 Đang ghi hình 30 FPS... Bấm 'Dừng & Lưu Video' khi xong (khuyên < 30 giây nếu lưu lên Google Drive).");
 
       recDrawId = setInterval(() => {
         try { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); } catch (e) {}
-      }, 66);
+      }, 33);
 
       recTimerId = setInterval(() => {
         const sec = Math.floor((Date.now() - recStartMs) / 1000);
@@ -4863,6 +4983,7 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       if (postSel && savedPost && [...postSel.options].some(o => o.value === savedPost)) {
         postSel.value = savedPost;
       }
+      updateLeafScanBtn();
       const saved = localStorage.getItem('garden_cam_url');
       const isOldTemp = saved && saved.includes("trycloudflare.com");
       const defaultUrl =
@@ -4906,6 +5027,5 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       }
     }, 500);
   </script>
-  <script src="./garden.js?v=archive1"></script>
 </body>
 </html>
