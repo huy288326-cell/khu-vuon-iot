@@ -259,3 +259,27 @@ html.still {scroll-behavior:auto}
   .ec-report :is(th,td) {padding:8px 5px}
   .ec-report th {letter-spacing:0;font-size:.63rem}
 }
+
+/* Studio trực tiếp. Giữ cuộn dọc trên màn hình cảm ứng. */
+.orbit {min-height:clamp(345px,28vw,430px)}
+.orbit .garden-model {
+  inset:0 0 42px; width:100%; height:calc(100% - 42px);
+  pointer-events:auto;touch-action:pan-y pinch-zoom;cursor:grab;filter:none;
+}
+.garden-model.dragging {cursor:grabbing}
+.orbit [data-device] {backdrop-filter:none;-webkit-backdrop-filter:none;background-color:#071f1dfa}
+.orbit [data-device="mist"] {bottom:16%;left:3%}
+.orbit [data-device="roof"] {top:5%;left:3%}
+.orbit [data-device="light"] {top:12%;right:3%}
+.orbit .unknown {color:#e0ceb1}
+.twin-tools:not([hidden]) {position:absolute;bottom:9px;display:flex;align-items:center;gap:6px}
+.twin-tools span,.twin-msg {color:#c9e6de;font-size:.76rem;margin-right:7px}
+.twin-msg {position:absolute;max-width:65%;text-align:center}
+.twin-tools button {border:1px solid #ceffea38;background:#071e1bd9;color:#d6fff1;border-radius:50%;width:38px;height:38px;font-size:1.25rem;cursor:pointer}
+.twin-tools button:hover {background:#17503f}
+@media(max-width:740px){
+  .orbit {min-height:clamp(288px,76vw,340px)}
+  .orbit [data-device] {padding:6px 9px;min-height:38px;max-width:47%}
+  .orbit [data-device="mist"] {bottom:17%}
+  .orbit [data-device="light"] {top:5%}
+}

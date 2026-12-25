@@ -2,7 +2,7 @@
 (() => {
   const stage = document.querySelector('.orbit');
   const canvas = document.querySelector('#orbit-fx');
-  const model = stage.querySelector('.garden-model');
+
   const toggle = document.querySelector('#motion');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
@@ -113,8 +113,10 @@
     y = still ? 0 : y+(ty-y)*gain;
     if (!still) clock += dt/1000;
     if (Math.abs(goal-shift) < .0001 && !still) shift = goal;
-    model.style.transform = 'translate3d('+x*9+'px,'+(y*6+shift*25)+'px,0) scale('+(1+shift*.32)+')';
-    model.style.opacity = 1-shift*.55;
+    if (stage.depth !== shift) {
+      stage.depth = shift;
+      stage.dispatchEvent(new Event('depthchange'));
+    }
     stage.style.setProperty('--shine',1-shift*.68);
     paint();
     if (!still) schedule();

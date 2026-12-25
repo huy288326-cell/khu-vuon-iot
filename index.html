@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="preload" as="image" href="./garden-overview.webp">
+  <script type="importmap">{"imports":{"three":"./twin/three.module.min.js"}}</script>
+  <link rel="modulepreload" href="./twin/three.module.min.js">
   <style>
     :root {
       --bg: #05110c;
@@ -775,7 +776,7 @@
       .modal-table table { min-width: 480px; }
     }
   </style>
-  <link rel="stylesheet" href="./garden.css?v=orbit1">
+  <link rel="stylesheet" href="./garden.css?v=twin1">
 </head>
 <body>
   <!-- Nền -->
@@ -881,18 +882,25 @@
           </div>
           <div class="orbit" role="group" aria-label="Chọn thiết bị để đến thẻ điều khiển">
             <canvas id="orbit-fx" aria-hidden="true"></canvas>
-            <img class="garden-model" alt="Mô hình minh họa khu vườn trong Studio 3D" src="./garden-overview.webp" width="1680" height="1320" fetchpriority="high">
+            <canvas class="garden-model" tabindex="0" aria-label="Khu vườn 3D. Kéo chuột trái hoặc dùng phím mũi tên để xoay, phím cộng trừ để thu phóng, Home đặt lại."></canvas>
+            <div class="twin-msg" role="status">Đang dựng mô hình 3D…</div>
+            <div class="twin-tools" hidden>
+              <span>Kéo để xoay</span>
+              <button type="button" data-camera="out" aria-label="Thu nhỏ">−</button>
+              <button type="button" data-camera="home" aria-label="Đặt lại góc nhìn">↺</button>
+              <button type="button" data-camera="in" aria-label="Phóng to">+</button>
+            </div>
             <button type="button" data-device="roof" title="Xem điều khiển mái che">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 11 10-8 10 8M5 9v11h14V9M9 20v-7h6v7"/></svg>
-              <span class="pill" id="chip-roof"><i></i>Mái che: --</span>
+              <span class="pill" id="live-roof">Mái che · Chờ</span>
             </button>
             <button type="button" data-device="light" title="Xem điều khiển đèn">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></svg>
-              <span class="pill" id="chip-light"><i></i>Đèn: --</span>
+              <span class="pill" id="live-light">Đèn · Chờ</span>
             </button>
             <button type="button" data-device="mist" title="Xem điều khiển phun sương">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12ZM9 14q0 3 3 3"/></svg>
-              <span class="pill" id="chip-mist"><i></i>Phun sương: --</span>
+              <span class="pill" id="live-mist">Phun sương · Chờ</span>
             </button>
           </div>
           <!-- Giữ hoạt cảnh thời tiết cho hộp chi tiết. -->
@@ -1602,6 +1610,8 @@
 
   <div class="toasts" id="toasts"></div>
 
+  <script src="./twin/status.js"></script>
+  <script type="module" src="./twin/view.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <script>
@@ -1894,6 +1904,9 @@
           clientId: "web-khuvuon-" + Math.random().toString(16).slice(2, 10),
           clean: true, connectTimeout: 5000, reconnectPeriod: 3000
         });
+        window.gardenTwin?.listen(mistMqttClient, {
+          hub:HUB_TOPIC_STATE, roof:ROOF_TOPIC_STATE, mist:MIST_TOPIC_STATE, light:LIGHT_TOPIC_STATE
+        });
         mistMqttClient.on("connect", () => {
           mistMqttClient.subscribe(MIST_TOPIC_STATE);
           mistMqttClient.subscribe(LIGHT_TOPIC_STATE);
@@ -1907,12 +1920,20 @@
           if ($("light-hw-status")) { $("light-hw-status").style.color = "#fbbf24"; $("light-hw-status").innerText = "⚡ Kênh tức thì (MQTT): Đã sẵn sàng • Đang chờ ESP32..."; }
           if ($("roof-status")) { $("roof-status").innerText = "🟢 MQTT sẵn sàng • Đang chờ ESP32..."; }
         });
-        mistMqttClient.on("message", (topic, payload) => {
+        mistMqttClient.on("message", (topic, payload, packet) => {
+          if (packet?.retain && [HUB_TOPIC_STATE,ROOF_TOPIC_STATE,MIST_TOPIC_STATE,LIGHT_TOPIC_STATE].includes(topic)) return;
           try {
             if (topic === HUB_TOPIC_STATE) {
               const hub = JSON.parse(payload.toString());
               if (!hub || hub.hubOnline === false) return;
               lastHubMqttAt = Date.now();
+              if (hub.lightOnline && typeof hub.lightOn === "boolean") {
+                setLightVisual(hub.lightMode, hub.lightOn);
+                $("light-hw-status").textContent = "ESP32 • " + (hub.lightOn ? "Đèn đang bật" : "Đèn đã tắt");
+                $("light-status").textContent = "Phản hồi từ bộ điều khiển chính qua MQTT";
+              } else if (hub.lightOnline === false) {
+                $("light-hw-status").textContent = "Đèn đang ngoại tuyến";
+              }
               if (hub.waterPumpOn !== undefined) {
                 const wPill = $("water-pill"), wSt = $("water-status");
                 if (wPill) { wPill.textContent = hub.waterPumpOn ? "🚿 Đang chạy" : "⏸ Đang tắt"; wPill.classList.toggle("on", !!hub.waterPumpOn); }
@@ -2024,9 +2045,6 @@
               const pill = $("roof-pill");
               pill.textContent = (open ? "☀️ " : "🌧️ ") + stTxt + (st.mode ? (st.mode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
               pill.classList.toggle("on", open);
-              const chip = $("chip-roof");
-              chip.innerHTML = `<i></i>Mái che: ${stTxt}`;
-              chip.className = "pill " + (open ? "on" : "info");
               updateQuickCtrl();
               return;
             }
@@ -2110,9 +2128,6 @@
       const pill = $("roof-pill");
       pill.textContent = (open ? "☀️ Đang mở" : "🌧️ Đang đóng") + (ctrlState.roofMode ? (ctrlState.roofMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
       pill.classList.toggle("on", open);
-      const chip = $("chip-roof");
-      chip.innerHTML = `<i></i>Mái che: ${open ? "Mở" : "Đóng"}`;
-      chip.className = "pill " + (open ? "on" : "info");
       updateQuickCtrl();
     }
     function setMistVisual(mode, on) {
@@ -2124,9 +2139,6 @@
       const pill = $("mist-pill");
       pill.textContent = (isOn ? "💧 Đang phun" : "⏸ Đang nghỉ") + (ctrlState.mistMode ? (ctrlState.mistMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
       pill.classList.toggle("on", isOn);
-      const chip = $("chip-mist");
-      chip.innerHTML = `<i></i>Phun sương: ${isOn ? "Bật" : "Tắt"}`;
-      chip.className = "pill " + (isOn ? "on" : "");
       updateQuickCtrl();
     }
     function setLightVisual(mode, on) {
@@ -2140,11 +2152,6 @@
       if (pill) {
         pill.textContent = (isOn ? "💡 Đang bật" : "🌙 Đã tắt") + (ctrlState.lightMode ? (ctrlState.lightMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
         pill.classList.toggle("on", isOn);
-      }
-      const chip = $("chip-light");
-      if (chip) {
-        chip.innerHTML = `<i></i>Đèn: ${isOn ? "Bật" : "Tắt"}`;
-        chip.className = "pill " + (isOn ? "on" : "");
       }
       updateQuickCtrl();
     }
@@ -2176,9 +2183,6 @@
           pill.textContent = (open ? "☀️ " : "🌧️ ") + stTxt +
             (ctrl.roofMode ? (ctrl.roofMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
           pill.classList.toggle("on", open);
-          const chip = $("chip-roof");
-          chip.innerHTML = `<i></i>Mái che: ${stTxt}`;
-          chip.className = "pill " + (open ? "on" : "info");
           updateQuickCtrl();
         } else {
           $("roof-status").innerText = `Chế độ: ${ctrl.roofMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.roofCmd === "CLOSE" ? "ĐÓNG" : "MỞ"}`;
@@ -2186,11 +2190,11 @@
         }
       }
       // Tránh ghi đè trạng thái cũ trong 4s ngay sau khi bấm nút MQTT tức thì
-      if (Date.now() - lastMistLocalCmdAt > 4000) {
+      if (window.gardenTwin?.state.mist == null && Date.now() - lastMistLocalCmdAt > 4000) {
         $("mist-status").innerText = `Chế độ: ${ctrl.mistMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.mistCmd === "ON" ? "BẬT" : "TẮT"}`;
         setMistVisual(ctrl.mistMode, ctrl.mistCmd === "ON");
       }
-      if (Date.now() - lastLightLocalCmdAt > 4000 && (ctrl.lightMode || ctrl.lightCmd || ctrl.lightOn !== undefined)) {
+      if (window.gardenTwin?.state.light == null && Date.now() - lastLightLocalCmdAt > 4000 && (ctrl.lightMode || ctrl.lightCmd || ctrl.lightOn !== undefined)) {
         const lOn = (ctrl.lightOn !== undefined) ? !!ctrl.lightOn : (ctrl.lightCmd === "ON");
         const lMode = ctrl.lightMode || "AUTO";
         if ($("light-status")) {
@@ -4856,6 +4860,6 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       }
     }, 500);
   </script>
-  <script src="./garden.js?v=orbit1"></script>
+  <script src="./garden.js?v=twin1"></script>
 </body>
 </html>
