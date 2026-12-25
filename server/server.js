@@ -327,6 +327,8 @@ function broadcastFrame(jpegBuf) {
   }
 }
 
+const diary = require('./diary');
+const log3d = diary.createLog();
 const server = http.createServer(async (req, res) => {
   setCors(res);
   if (req.method === "OPTIONS") {
@@ -347,6 +349,17 @@ const server = http.createServer(async (req, res) => {
       stream_fps: measuredFps,
       uptime_sec: Math.round(process.uptime())
     }));
+    return;
+  }
+
+  if (pathname === "/diary" && req.method === "GET") {
+    log3d.prune(Date.now());
+    res.writeHead(200, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": "https://huy288326-cell.github.io"
+    });
+    res.end(JSON.stringify({version:1,records:log3d.rows}));
     return;
   }
 
@@ -615,5 +628,6 @@ wssView.on("connection", (ws) => {
 });
 
 server.listen(PORT, () => {
+  diary.start(log3d).catch(e=>console.warn('Diary unavailable',e.code));
   console.log(`Khu Vuon Cam Relay running on port ${PORT}`);
 });
