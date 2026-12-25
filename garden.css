@@ -286,15 +286,11 @@ html.still {scroll-behavior:auto}
 
 /* Điều khiển tại mô hình */
 .orbit [data-pick] {position:absolute;left:0;top:0;width:32px;height:32px;background:none;border:0;cursor:pointer}
-.orbit [data-pick]::before,.device-strip button::before {
+.orbit [data-pick]::before {
   content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--device);
   box-shadow:0 0 0 2px #04211b,0 0 0 4px #ffffff69,0 0 16px 3px var(--device);
 }
 .orbit [data-pick]:hover::before {scale:1.38}
-.device-strip:not([hidden]) {display:flex;grid-column:1/-1;justify-content:center;gap:7px;padding:12px;flex-wrap:wrap;border-top:1px solid var(--stroke)}
-.device-strip button {background:#051b18a8;border:1px solid var(--stroke-2);border-radius:22px;cursor:pointer;min-height:39px;font-weight:600;font-size:.77rem;color:var(--text);padding:7px 15px}
-.device-strip button::before {width:7px;height:7px;margin-right:8px;box-shadow:0 0 10px var(--device)}
-.device-strip button:is(:hover,[aria-pressed=true]) {border-color:var(--device);color:var(--device)}
 .show-device .hero-info,.show-device .orbit :is([data-pick],[data-device]) {display:none}
 #device-panel {
   margin:18px 0 18px 18px;align-self:center;padding:22px;border-radius:24px;
@@ -319,8 +315,6 @@ html.still {scroll-behavior:auto}
 @keyframes feed {to {stroke-dashoffset:-40}}
 @media(max-width:740px){
   #device-panel {margin:12px 12px 0;padding:16px}
-  .device-strip:not([hidden]) {gap:5px;padding:10px 5px}
-  .device-strip button {font-size:.69rem;padding:6px 10px}
   .twin-tools span {font-size:.66rem}
   .orbit [data-device="mist"] {left:2%;bottom:16%}
 }
@@ -328,3 +322,79 @@ html.still {scroll-behavior:auto}
 .orbit .garden-model {mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
 .show-device .garden-model {mask-image:radial-gradient(ellipse 69% 67%,#000 63%,transparent 99%)}
 @media(max-width:420px){.twin-tools:not([hidden]) span {font-size:.59rem;margin-right:0}}
+
+/* Một dải trực quan cho cả trạng thái trực tiếp lẫn nhật ký chỉ đọc. */
+#twin-dock:not([hidden]){
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(145px,17%);grid-column:1/-1;
+  gap:10px;padding:13px 16px;border-top:1px solid #c2ffee21;background:#03130f42
+}
+.device-strip:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.device-strip button,#open-diary,#diary button {
+  display:flex;align-items:center;justify-content:center;gap:11px;
+  color:#e5fff4;background:linear-gradient(135deg,#d1fffc0b,#d1fffc03),#061d1a80;
+  border:1px solid #c6ffef27;border-radius:16px;cursor:pointer;
+  font-weight:600;line-height:1.38;font-size:.81rem;letter-spacing:-.02em
+}
+#twin-dock button {padding:11px 3px;text-align:left;min-height:59px}
+#twin-dock svg {color:var(--device);flex:none}
+#twin-dock small{display:block;color:#b3cfc4;font-size:.71rem;margin-top:2px;font-weight:500}
+#twin-dock .powered small,.device-strip .changed small {color:var(--device)}
+#twin-dock .powered svg{filter:drop-shadow(0 0 6px var(--device))}
+.device-strip button:is(:hover:enabled,[aria-pressed=true],.changed) {
+  border-color:var(--device);color:var(--device);
+  background:linear-gradient(125deg,color-mix(in srgb,var(--device) 15%,transparent),transparent)
+}
+#twin-dock button:disabled {opacity:1;cursor:default}
+#open-diary {--device:#a4f8d8;background:linear-gradient(135deg,#59fad523,#d6ff6408);border-color:#87ffdd63}
+#open-diary:hover,#diary button:enabled:hover{border-color:#a0ffdd}
+#open-diary span:last-child{font-size:1.25rem;color:#a4f8d8}
+.to-signal {display:inline-flex;align-items:center;min-height:40px;text-decoration:none;font-size:.8rem;font-weight:600;color:var(--device,var(--diary-accent))}
+.to-signal:hover{text-decoration:underline;text-underline-offset:4px}
+#device-lab {margin-top:7px}
+#device-panel {padding-bottom:11px}
+.show-diary #open-diary,.show-diary .hero-info,.show-diary .orbit :is([data-pick],[data-device]),#diary button[hidden] {display:none}
+.show-diary #twin-dock:not([hidden]) {grid-template-columns:minmax(0,1fr)}
+.show-diary .orbit::before{--glow:color-mix(in srgb,var(--diary-accent) 25%,transparent)}
+#diary:not([hidden]) {
+  margin:16px 0 16px 16px;padding:16px 20px 8px;align-self:center;border:1px solid #bdfde334;
+  border-radius:22px;box-shadow:inset 1px 1px #ffffff10,0 18px 36px -18px #0007;
+  background:linear-gradient(135deg,#e8fff916,transparent 45%),#0313109c
+}
+.diary-head,.diary-controls {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#diary .eyebrow,#diary-time {color:var(--diary-accent)}
+#diary .eyebrow {font-size:.66rem}
+#diary-title{font-size:clamp(1.18rem,1.7vw,1.68rem);line-height:1.25;margin:14px 0 6px;text-wrap:pretty}
+#diary-note{font-size:.8rem;min-height:3em;line-height:1.5}
+#diary-transport{margin:14px 0 7px;font-size:.77rem;color:#c4dfd2;font-variant-numeric:tabular-nums}
+#diary-seek {accent-color:var(--diary-accent);width:100%;cursor:pointer;height:30px;margin:0}
+#diary button {border-radius:30px;font-size:.74rem;min-height:36px;padding:0 12px}
+#diary button:disabled{opacity:.55;cursor:default}
+#diary .diary-controls button {min-height:40px;min-width:44px;font-size:1.4rem}
+#diary #diary-play {flex:1;font-size:.83rem;background:var(--diary-accent);color:#05221c}
+#diary #diary-play:hover{filter:brightness(1.09)}
+@media(max-width:1240px){
+  #twin-dock:not([hidden]){padding:10px;gap:7px}
+  #twin-dock button{gap:6px;font-size:.75rem}
+  .device-strip:not([hidden]){gap:5px}
+  #diary:not([hidden]){padding:13px 14px 8px}
+}
+@media(max-width:1050px){
+  .device-strip button{flex-direction:column}
+  #twin-dock .device-strip button {text-align:center;line-height:1.2;letter-spacing:-.035em}
+  #twin-dock:not([hidden]){grid-template-columns:minmax(0,1fr) 130px}
+  .show-diary #twin-dock:not([hidden]){grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:740px){
+  #twin-dock:not([hidden]){grid-template-columns:minmax(0,1fr);padding:9px}
+  #twin-dock .device-strip button{padding:10px 0 8px;font-size:clamp(.59rem,2.62vw,.77rem);border-radius:13px}
+  #twin-dock small{font-size:clamp(.56rem,2.5vw,.7rem)}
+  #diary:not([hidden]){margin:10px 10px 0}
+  #diary-title{margin:8px 0 4px}
+  #diary-note {font-size:.74rem;min-height:0}
+  #diary-transport {margin:9px 0 4px}
+  #twin-dock #open-diary{padding:6px 14px;min-height:44px}
+  #open-diary span:first-of-type{flex:1;display:flex;align-items:center;justify-content:space-between}
+  #diary .to-signal,#diary button {font-size:.71rem}
+  #diary .eyebrow{font-size:.59rem;letter-spacing:.08em}
+  #twin-dock svg {width:19px;height:19px}
+}

@@ -776,7 +776,7 @@
       .modal-table table { min-width: 480px; }
     }
   </style>
-  <link rel="stylesheet" href="./garden.css?v=pick1">
+  <link rel="stylesheet" href="./garden.css?v=diary1">
 </head>
 <body>
   <!-- Nền -->
@@ -890,6 +890,29 @@
               <button type="button" class="ctrl-btn btn-on"></button>
               <button type="button" class="ctrl-btn btn-off"></button>
             </div>
+            <a id="device-lab" class="to-signal">Theo dấu tín hiệu trong Studio ↗</a>
+          </aside>
+          <aside id="diary" aria-label="Nhật ký 3D" hidden>
+            <div class="diary-head">
+              <span class="eyebrow" id="diary-mode"></span>
+              <button type="button" id="diary-close">Về trực tiếp ↗</button>
+            </div>
+            <h2 id="diary-title" aria-live="polite"></h2>
+            <p id="diary-note"></p>
+            <div id="diary-transport">
+              <div class="diary-head"><b id="diary-time"></b><span id="diary-index"></span></div>
+              <input type="range" id="diary-seek" aria-label="Chọn mốc thay đổi" min="0" step="1">
+              <div class="diary-controls">
+                <button type="button" id="diary-prev" aria-label="Mốc trước">‹</button>
+                <button type="button" id="diary-play" aria-pressed="false"></button>
+                <button type="button" id="diary-next" aria-label="Mốc tiếp">›</button>
+              </div>
+            </div>
+            <div class="diary-head">
+              <a id="diary-lab" class="to-signal"></a>
+              <button id="diary-fresh" type="button" hidden>Có mốc mới</button>
+              <button id="diary-demo" type="button">Xem minh họa</button>
+            </div>
           </aside>
           <div class="orbit" role="group" aria-label="Chọn thiết bị để đến thẻ điều khiển">
             <canvas id="orbit-fx" aria-hidden="true"></canvas>
@@ -914,7 +937,14 @@
               <span class="pill" id="live-mist">Phun sương · Chờ</span>
             </button>
           </div>
-          <div class="device-strip" aria-label="Chọn thiết bị trên mô hình" hidden></div>
+          <div id="twin-dock" hidden>
+            <div class="device-strip" aria-label="Chọn thiết bị trên mô hình" hidden></div>
+            <button type="button" id="open-diary" aria-controls="diary" aria-expanded="false">
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v6l3 2"/></svg>
+              <span>Nhật ký 3D<small id="diary-count">Xem minh họa</small></span>
+              <span aria-hidden="true">›</span>
+            </button>
+          </div>
           <!-- Giữ hoạt cảnh thời tiết cho hộp chi tiết. -->
           <div hidden>
             <svg class="wx" id="scene" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice">
@@ -1625,8 +1655,8 @@
   <span id="live-water" hidden>Bơm tưới · Chờ</span>
   <span id="live-fert" hidden>Phân bón · Chờ</span>
   <script src="./twin/motors.js"></script>
-  <script src="./twin/status.js?v=pick1"></script>
-  <script type="module" src="./twin/view.js?v=pick1"></script>
+  <script src="./twin/status.js?v=diary1"></script>
+  <script type="module" src="./twin/view.js?v=diary1"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <script>
@@ -4865,6 +4895,6 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       }
     }, 500);
   </script>
-  <script src="./garden.js?v=pick1"></script>
+  <script src="./garden.js?v=diary1"></script>
 </body>
 </html>

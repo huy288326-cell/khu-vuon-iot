@@ -58,5 +58,28 @@
   }
   setInterval(check,500);
   document.addEventListener('visibilitychange',check);
-  window.gardenTwin = {listen,state,events};
+  // Một gói trạng thái của hub có thể đổi nhiều ngõ ra. Chỉ chụp sau khi xử lý xong gói.
+  const records = [];
+  let pending = false, preview = null;
+  function record() {
+    pending = false;
+    const last=records.at(-1);
+    if (Object.keys(state).every(k=>state[k]===(last?.state[k]??null))) return;
+    records.push({time:Date.now(), state:{...state}});
+    if (records.length>150) records.shift();
+    events.dispatchEvent(new Event('record'));
+  }
+  events.addEventListener('change',()=>{
+    if(!pending){pending=true;queueMicrotask(record);}
+  });
+  window.gardenTwin = {
+    listen,state,events,roof,
+    snapshot:()=>records.slice(),
+    get visual(){return preview || state;},
+    get replaying(){return !!preview;},
+    show(frame){
+      preview=frame;
+      events.dispatchEvent(new Event('frame'));
+    }
+  };
 })();

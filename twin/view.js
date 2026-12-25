@@ -1,4 +1,5 @@
-import { setupDevices } from './devices.js';
+import { setupDevices } from './devices.js?v=diary1';
+import { setupDiary } from './diary.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from './RoomEnvironment.js';
 import { buildSmartGardenModel } from './garden-models.js';
@@ -7,7 +8,7 @@ const stage = document.querySelector('.orbit');
 const canvas = stage.querySelector('.garden-model');
 const message = stage.querySelector('.twin-msg');
 const tools = stage.querySelector('.twin-tools');
-const {state,events} = window.gardenTwin;
+const {events} = window.gardenTwin;
 const clamp = THREE.MathUtils.clamp;
 function start() {
   const renderer = new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
@@ -32,13 +33,23 @@ function start() {
 
   let yaw=.54, pitch=.37, zoom=1, drag=null;
   let visible=false, lost=false, frame=0, last=0, elapsed=0;
-  let progress=state.roof==='OPEN'?1:0, direction=0;
+  let progress=window.gardenTwin.state.roof==='OPEN'?1:0, direction=0;
   const center = new THREE.Vector3();
   function request() {
     if (!frame && visible && !lost && !document.hidden) frame=requestAnimationFrame(draw);
   }
   const devices=setupDevices({model,stage,canvas,camera,request});
+  setupDiary(stage,devices);
+  let savedProgress=null;
   function draw(now) {
+    const {visual:state,replaying}=window.gardenTwin;
+    // Quay về góc mái trực tiếp trước đó nếu bản ghi cuối không có vị trí xác nhận.
+    if(replaying && savedProgress===null) savedProgress=progress;
+    if(!replaying && savedProgress!==null){
+      progress=savedProgress;
+      savedProgress=null;
+      direction=0;
+    }
     frame=0;
     if (!visible || document.hidden || lost) return;
     const still=document.documentElement.classList.contains('still');
@@ -65,8 +76,8 @@ function start() {
       mist:state.mist===true, light:state.light===true
     });
     const rise=Math.sin(Math.PI*progress);
-    center.set(-.24*progress,.59+.78*rise,0);
-    const span=Math.max(3.57+rise*.95,6.1/camera.aspect);
+    center.set(-.24*progress,.5+.78*rise,0);
+    const span=Math.max(3.82+rise*.95,6.1/camera.aspect);
     const distance=span/(2*Math.tan(17*Math.PI/180))/zoom/(1+.24*(stage.depth||0));
     camera.position.setFromSphericalCoords(distance,Math.PI/2-pitch,yaw).add(center);
     model.rootGroup.updateMatrixWorld(true);
@@ -90,6 +101,7 @@ function start() {
   document.addEventListener('visibilitychange',request);
   stage.addEventListener('depthchange',request);
   events.addEventListener('change',request);
+  events.addEventListener('frame',request);
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault();lost=true;message.hidden=false;message.textContent='Đang khôi phục 3D…';
   });

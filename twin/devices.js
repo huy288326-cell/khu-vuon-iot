@@ -1,61 +1,8 @@
 import * as THREE from 'three';
-
-const definitions={
-  roof:['Mái che','#7cddff',.44,1.2,0,.45,.74,3.8],
-  mist:['Phun sương','#a1f565',.32,1.05,-.53,2.85,.55,2.65],
-  light:['Đèn UV','#d8a9ff',.4,.55,.42,.08,-.12,2.15],
-  water:['Bơm tưới','#53dfff',-.09,.29,1.07,-.35,.25,1.26],
-  fert:['Phân bón','#ffbf65',.94,.29,1.07,.33,.25,1.26]
-};
-
-// Cụm minh họa lắp rời, không thay đổi 34 partId gốc.
-function makeMotor(root,id) {
-  const [,color,x,y,z]=definitions[id];
-  const group=new THREE.Group();
-  root.add(group);
-  group.position.set(x,y,z);
-  const casing=new THREE.MeshStandardMaterial({color:0x21333d,metalness:.48,roughness:.36});
-  const metal=new THREE.MeshStandardMaterial({color:0xb2c7ce,metalness:.55,roughness:.32});
-  const tint=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:0});
-  function mesh(geo,mat,x,y,z,parent=group){
-    const m=new THREE.Mesh(geo,mat);
-    m.position.set(x,y,z);
-    m.userData.device=id;
-    parent.add(m);
-    return m;
-  }
-  function disk(r,d,z,mat){
-    mesh(new THREE.CylinderGeometry(r,r,d,36),mat,0,0,z).rotation.x=Math.PI/2;
-  }
-  mesh(new THREE.BoxGeometry(.39,.06,.32),metal,0,-.17,-.12);
-  disk(.145,.25,-.13,casing);
-  disk(.168,.052,0,metal);
-  disk(.146,.025,.034,casing);
-  mesh(new THREE.TorusGeometry(.14,.009,8,40),tint,0,0,.05);
-  const rotor=new THREE.Group();
-  group.add(rotor);
-  for(let i=0;i<6;i++){
-    const a=i*Math.PI/3;
-    mesh(new THREE.BoxGeometry(.085,.03,.022),tint,.074*Math.cos(a),.074*Math.sin(a),.06,rotor).rotation.z=a+.38;
-  }
-  disk(.038,.05,.067,metal);
-  if(id==='fert'){
-    mesh(new THREE.CylinderGeometry(.11,.045,.15,24),tint,0,.21,-.07);
-    mesh(new THREE.CylinderGeometry(.12,.12,.035,24),casing,0,.30,-.07);
-  }
-  const side=id==='water'?1:-1;
-  const tube=new THREE.CatmullRomCurve3([[.11,0,-.05],[.26,0,-.05],[.31,.1,-.16],[.31,.1,-.46]].map(([x,y,z])=>new THREE.Vector3(side*x,y,z)));
-  mesh(new THREE.TubeGeometry(tube,28,.023,10,false),tint,0,0,0);
-  const bead=mesh(new THREE.SphereGeometry(.032,12,10),metal,0,0,0);
-  return (on,t)=>{
-    tint.emissiveIntensity=on ? .65 : .02;
-    bead.visible=!!on;
-    if(on){rotor.rotation.z=t*(id==='water'?6:-3);tube.getPointAt(t%1,bead.position);}
-  };
-}
+import {definitions,makeMotor,deviceIcon} from './device-kit.js';
 
 export function setupDevices({model,stage,canvas,camera,request}) {
-  const {events,state}=window.gardenTwin;
+  const {events}=window.gardenTwin;
   const hero=stage.closest('.hero');
   const panel=hero.querySelector('#device-panel');
   const strip=hero.querySelector('.device-strip');
@@ -74,7 +21,11 @@ export function setupDevices({model,stage,canvas,camera,request}) {
   }
   events.addEventListener('change',refresh);
   function select(id,source){
-    if(id===selected && !id)return;
+    if(window.gardenTwin.replaying || (!id && !selected))return;
+    const url=new URL(location.href);
+    if(id) url.searchParams.set('device',id);
+    else url.searchParams.delete('device');
+    if(url.href!==location.href) history.replaceState(history.state,'',url);
     if(id) returnTo=source;
     focusZoom=1;
     stage.querySelector('.twin-tools span').textContent=id?'↺ Toàn cảnh':'Chạm điểm sáng · Kéo xoay';
@@ -87,6 +38,7 @@ export function setupDevices({model,stage,canvas,camera,request}) {
     for(const b of strip.children)b.setAttribute('aria-pressed',String(b.dataset.pick===id));
     if(id){
       const [name,color]=definitions[id];
+      el('device-lab').href='https://ndhquag.github.io/smartgd/?device='+id+'#studio';
       panel.style.setProperty('--device',color);
       el('device-title').textContent=({water:'Máy bơm tưới nước',fert:'Động cơ phân bón'})[id]||name;
       el('device-kind').textContent=({water:'GPIO19',fert:'GPIO23',light:'GPIO21'})[id]||'ESP32';
@@ -108,7 +60,7 @@ export function setupDevices({model,stage,canvas,camera,request}) {
       b.style.setProperty('--device',color);
       b.setAttribute('aria-label','Điều khiển '+name);
       b.title=name;
-      if(parent===strip)b.textContent=name;
+      if(parent===strip)b.innerHTML=deviceIcon(id)+'<span>'+name+'<small></small></span>';
       else {markers[id]=b;b.tabIndex=-1;b.setAttribute('aria-hidden','true');}
       if(parent===strip)b.onclick=()=>select(id,b);
       parent.append(b);
@@ -122,12 +74,13 @@ export function setupDevices({model,stage,canvas,camera,request}) {
   // Cùng một đường gửi lệnh với các nút ở mục Điều khiển.
   for(const button of panel.querySelectorAll('.ctrl-btn')){
     button.onclick=()=>{
-      if(!selected)return;
+      if(!selected||window.gardenTwin.replaying)return;
       const card=el('dev-'+(controls[selected]||selected));
       card.querySelector(button.classList.contains('btn-on')?'.btn-on':'.btn-off').click();
     };
   }
   function pick(e){
+    if(window.gardenTwin.replaying)return;
     if(!selected){
       for(const [id,b] of Object.entries(markers)){
         if(b.hidden)continue;
@@ -146,7 +99,10 @@ export function setupDevices({model,stage,canvas,camera,request}) {
       if(!object.material?.transparent)break;
     }
   }
+  const initial=new URLSearchParams(location.search).get('device');
+  let first=true;
   function frame(center,elapsed,still,now){
+    const state=window.gardenTwin.visual;
     for(const [id,update] of motors)update(state[id],elapsed);
     anchors.roof.set(.92,0,0).applyMatrix4(canopy.matrixWorld);
     baseCamera.copy(camera.position);
@@ -189,6 +145,11 @@ export function setupDevices({model,stage,canvas,camera,request}) {
         placed.push({x,y});
         b.style.transform='translate('+(x-16)+'px,'+(y-16)+'px)';
       }
+    }
+    if(first){
+      first=false;
+      if(Object.hasOwn(definitions,initial) && location.hash==='#overview')
+        select(initial,strip.querySelector('[data-pick='+initial+']'));
     }
     return flying||(!still&&(state.water||state.fert));
   }
