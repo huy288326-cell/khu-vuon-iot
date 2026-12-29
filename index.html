@@ -4626,114 +4626,228 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       const octx = ov.getContext('2d');
       octx.clearRect(0, 0, fw, fh);
 
-      const W = 160, H = 120;
+      const W = 160, H = 120, N = W * H;
       let pixels;
       try {
         leafWorkCtx.drawImage(imgEl, 0, 0, W, H);
         pixels = leafWorkCtx.getImageData(0, 0, W, H).data;
-      } catch (e) {
-        return; // CORS chưa cho phép đọc pixel
+      } catch (err) {
+        return;
       }
 
-      // Chia lưới 20x15 ô để loại nhiễu hạt & gom vùng lá bằng Excess Green (ExG) + HSV
-      const GW = 20, GH = 15, cw = W / GW, ch = H / GH;
-      const mask = new Uint8Array(GW * GH);
+      // 1. Mat na xanh (ExG + HSV) & ban do do sang Y o 160x120
+      const mask = new Uint8Array(N);
+      const luma = new Uint8Array(N);
       let greenTotal = 0;
 
-      for (let gy = 0; gy < GH; gy++) {
-        for (let gx = 0; gx < GW; gx++) {
-          let gHits = 0;
-          const x0 = Math.floor(gx * cw), y0 = Math.floor(gy * ch);
-          for (let y = y0; y < y0 + ch; y++) {
-            for (let x = x0; x < x0 + cw; x++) {
-              const i = (y * W + x) * 4;
-              const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
-              const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
-              if (mx < 32 || d < 18) continue;
-              const sat = d / mx;
-              if (sat < 0.22) continue;
-              const exg = 2 * g - r - b;
-              if (exg < 24 || g <= r * 1.04) continue;
-              let hue = 0;
-              if (mx === g) hue = 60 * (((b - r) / d) + 2);
-              else if (mx === r) hue = 60 * (((g - b) / d) % 6);
-              else hue = 60 * (((r - g) / d) + 4);
-              if (hue < 0) hue += 360;
-              if (hue >= 60 && hue <= 168) {
-                gHits++;
-                greenTotal++;
-              }
-            }
-          }
-          if (gHits >= (cw * ch) * 0.26) mask[gy * GW + gx] = 1;
+      for (let idx = 0; idx < N; idx++) {
+        const i = idx * 4;
+        const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+        luma[idx] = (77 * r + 150 * g + 29 * b) >> 8;
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+        if (mx < 34 || d < 18) continue;
+        const sat = d / mx;
+        if (sat < 0.22) continue;
+        const exg = 2 * g - r - b;
+        if (exg < 24 || g <= r * 1.04) continue;
+        let hue = 0;
+        if (mx === g) hue = 60 * (((b - r) / d) + 2);
+        else if (mx === r) hue = 60 * (((g - b) / d) % 6);
+        else hue = 60 * (((r - g) / d) + 4);
+        if (hue < 0) hue += 360;
+        if (hue >= 60 && hue <= 165) {
+          mask[idx] = 1;
+          greenTotal++;
         }
       }
 
-      // Connected components (4-neighbor BFS) tìm các cụm lá rõ ràng (bỏ đốm nhiễu < 3 ô)
-      const visited = new Uint8Array(GW * GH);
-      const boxes = [];
-      for (let gy = 0; gy < GH; gy++) {
-        for (let gx = 0; gx < GW; gx++) {
-          const idx = gy * GW + gx;
-          if (!mask[idx] || visited[idx]) continue;
-          const q = [idx];
-          visited[idx] = 1;
-          let minX = gx, maxX = gx, minY = gy, maxY = gy, count = 0;
-          while (q.length) {
-            const cur = q.pop();
-            const cx = cur % GW, cy = (cur - cx) / GW;
-            count++;
+      // 2. Loc nhieu hinh thai nhe
+      const clean = new Uint8Array(N);
+      for (let y = 1; y < H - 1; y++) {
+        for (let x = 1; x < W - 1; x++) {
+          const idx = y * W + x;
+          if (!mask[idx]) continue;
+          if (mask[idx - 1] + mask[idx + 1] + mask[idx - W] + mask[idx + W] >= 2) clean[idx] = 1;
+        }
+      }
+
+      // 3. BFS tim cum xanh + kiem tra RIA SAC - GAN LA - HINH DANG/KHIA
+      const visited = new Uint8Array(N);
+      const regions = [];
+      const queue = new Int32Array(N);
+
+      for (let y = 1; y < H - 1; y++) {
+        for (let x = 1; x < W - 1; x++) {
+          const start = y * W + x;
+          if (!clean[start] || visited[start]) continue;
+
+          let qh = 0, qt = 0;
+          queue[qt++] = start;
+          visited[start] = 1;
+
+          let minX = x, maxX = x, minY = y, maxY = y;
+          let area = 0, perim = 0;
+          let edgeContrastSum = 0, sharpEdgeCount = 0;
+          let interiorCount = 0, veinHits = 0, lumaSum = 0, lumaSqSum = 0;
+          let boundaryTurns = 0;
+          const edgePts = [];
+
+          while (qh < qt) {
+            const cur = queue[qh++];
+            const cx = cur % W, cy = (cur - cx) / W;
+            area++;
             if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
             if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
-            const nbs = [[cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1]];
-            for (const [nx, ny] of nbs) {
-              if (nx < 0 || nx >= GW || ny < 0 || ny >= GH) continue;
-              const ni = ny * GW + nx;
-              if (mask[ni] && !visited[ni]) { visited[ni] = 1; q.push(ni); }
+
+            const nL = cx > 0 ? clean[cur - 1] : 0;
+            const nR = cx < W - 1 ? clean[cur + 1] : 0;
+            const nU = cy > 0 ? clean[cur - W] : 0;
+            const nD = cy < H - 1 ? clean[cur + W] : 0;
+            const nbSum = nL + nR + nU + nD;
+
+            if (nbSum < 4) {
+              perim++;
+              if (edgePts.length < 1800) edgePts.push(cx, cy);
+              if (nbSum === 1 || nbSum === 2) boundaryTurns++;
+
+              const ci = cur * 4;
+              const cr = pixels[ci], cg = pixels[ci + 1], cb = pixels[ci + 2];
+              let maxGrad = 0;
+              const dirs = [[-2, 0], [2, 0], [0, -2], [0, 2]];
+              for (let d = 0; d < 4; d++) {
+                const ox2 = cx + dirs[d][0], oy2 = cy + dirs[d][1];
+                if (ox2 < 0 || ox2 >= W || oy2 < 0 || oy2 >= H) continue;
+                const oIdx = oy2 * W + ox2;
+                if (clean[oIdx]) continue;
+                const oi = oIdx * 4;
+                const grad = (Math.abs(cr - pixels[oi]) + Math.abs(cg - pixels[oi + 1]) + Math.abs(cb - pixels[oi + 2])) / 3;
+                if (grad > maxGrad) maxGrad = grad;
+              }
+              edgeContrastSum += maxGrad;
+              if (maxGrad >= 24) sharpEdgeCount++;
+            } else {
+              interiorCount++;
+              const lv = luma[cur];
+              lumaSum += lv;
+              lumaSqSum += lv * lv;
+              const lap = Math.abs(4 * lv - luma[cur - 1] - luma[cur + 1] - luma[cur - W] - luma[cur + W]);
+              if (lap >= 14) veinHits++;
             }
+
+            if (nL && !visited[cur - 1]) { visited[cur - 1] = 1; queue[qt++] = cur - 1; }
+            if (nR && !visited[cur + 1]) { visited[cur + 1] = 1; queue[qt++] = cur + 1; }
+            if (nU && !visited[cur - W]) { visited[cur - W] = 1; queue[qt++] = cur - W; }
+            if (nD && !visited[cur + W]) { visited[cur + W] = 1; queue[qt++] = cur + W; }
           }
-          if (count >= 3) boxes.push({ minX, maxX: maxX + 1, minY, maxY: maxY + 1, count });
+
+          if (area < 150) continue;
+
+          const bw = maxX - minX + 1, bh = maxY - minY + 1;
+          const bboxArea = bw * bh;
+          const fillRatio = area / bboxArea;
+          const areaPct = area / N;
+          const aspect = Math.max(bw, bh) / Math.max(1, Math.min(bw, bh));
+          const compactness = (perim * perim) / (4 * Math.PI * area);
+          const avgEdgeContrast = perim > 0 ? edgeContrastSum / perim : 0;
+          const sharpEdgeRatio = perim > 0 ? sharpEdgeCount / perim : 0;
+          const veinRatio = interiorCount > 0 ? veinHits / interiorCount : 0;
+          const meanL = interiorCount > 0 ? lumaSum / interiorCount : 0;
+          const stdL = interiorCount > 0 ? Math.sqrt(Math.max(0, lumaSqSum / interiorCount - meanL * meanL)) : 0;
+          const serration = perim > 0 ? boundaryTurns / perim : 0;
+
+          const edgeOk = (avgEdgeContrast >= 20 && sharpEdgeRatio >= 0.32);
+          const veinOk = (veinRatio >= 0.12 && stdL >= 9.0);
+          const shapeOk = (fillRatio >= 0.18 && fillRatio <= 0.86 && areaPct <= 0.78 && compactness >= 1.12);
+
+          let shapeName = "lá bầu dục";
+          if (compactness >= 2.5 || serration >= 0.42) shapeName = "lá có khía/thùy";
+          else if (aspect >= 2.2) shapeName = "lá dài/mũi giáo";
+          else if (aspect <= 1.35 && fillRatio >= 0.58) shapeName = "lá tròn";
+
+          let reason = "";
+          if (!edgeOk) reason = "rìa mờ/nhạt dần";
+          else if (!veinOk) reason = "không thấy gân lá";
+          else if (!shapeOk) reason = "dạng khối phẳng";
+
+          regions.push({
+            minX, maxX: maxX + 1, minY, maxY: maxY + 1,
+            area, edgePts, isLeaf: edgeOk && veinOk && shapeOk,
+            shapeName, reason, veinRatio
+          });
         }
       }
 
-      // Tính vùng ảnh thật đang hiển thị trong khung object-fit: contain
       const ir = imgEl.naturalWidth / imgEl.naturalHeight;
       const fr = fw / fh;
       let dw = fw, dh = fh, ox = 0, oy = 0;
       if (ir > fr) { dh = fw / ir; oy = (fh - dh) * 0.5; }
       else { dw = fh * ir; ox = (fw - dw) * 0.5; }
 
-      boxes.sort((a, b) => b.count - a.count);
-      const topBoxes = boxes.slice(0, 4);
-      octx.lineWidth = 2;
+      regions.sort((a, b) => (Number(b.isLeaf) - Number(a.isLeaf)) || (b.area - a.area));
+      const confirmedLeaves = regions.filter(r => r.isLeaf).slice(0, 3);
+      const rejectedGreens = regions.filter(r => !r.isLeaf).slice(0, 2);
+
       octx.font = "700 11px 'Be Vietnam Pro', system-ui, sans-serif";
-      topBoxes.forEach((b, k) => {
-        const x = ox + (b.minX / GW) * dw;
-        const y = oy + (b.minY / GH) * dh;
-        const bw = ((b.maxX - b.minX) / GW) * dw;
-        const bh = ((b.maxY - b.minY) / GH) * dh;
+
+      confirmedLeaves.forEach((b, k) => {
+        const x = ox + (b.minX / W) * dw;
+        const y = oy + (b.minY / H) * dh;
+        const bw = ((b.maxX - b.minX) / W) * dw;
+        const bh = ((b.maxY - b.minY) / H) * dh;
+
+        octx.fillStyle = k === 0 ? "rgba(52, 211, 153, 0.9)" : "rgba(56, 189, 248, 0.85)";
+        const step = b.edgePts.length > 900 ? 4 : 2;
+        for (let p = 0; p < b.edgePts.length; p += step) {
+          const px = ox + (b.edgePts[p] / W) * dw;
+          const py = oy + (b.edgePts[p + 1] / H) * dh;
+          octx.fillRect(px - 1, py - 1, 2.2, 2.2);
+        }
+
+        octx.setLineDash([]);
+        octx.lineWidth = 2;
         octx.strokeStyle = k === 0 ? "#34d399" : "#38bdf8";
-        octx.fillStyle = k === 0 ? "rgba(52, 211, 153, 0.12)" : "rgba(56, 189, 248, 0.10)";
-        octx.fillRect(x, y, bw, bh);
         octx.strokeRect(x, y, bw, bh);
-        const lbl = k === 0 ? `🌿 Lá chính` : `🌿 Vùng lá ${k + 1}`;
+
+        const lbl = `🌿 ${k === 0 ? "Lá thật" : "Lá " + (k + 1)}: ${b.shapeName} • gân ${Math.round(b.veinRatio * 100)}%`;
         const tw = octx.measureText(lbl).width + 10;
         const ly = y > 18 ? y - 18 : y + 2;
-        octx.fillStyle = "rgba(4, 20, 14, 0.85)";
+        octx.fillStyle = "rgba(4, 20, 14, 0.88)";
         octx.fillRect(x, ly, tw, 17);
         octx.fillStyle = k === 0 ? "#6ee7b7" : "#7dd3fc";
         octx.fillText(lbl, x + 5, ly + 12);
       });
 
-      const greenPct = (greenTotal / (W * H)) * 100;
+      rejectedGreens.forEach((b) => {
+        const x = ox + (b.minX / W) * dw;
+        const y = oy + (b.minY / H) * dh;
+        const bw = ((b.maxX - b.minX) / W) * dw;
+        const bh = ((b.maxY - b.minY) / H) * dh;
+        octx.setLineDash([5, 4]);
+        octx.lineWidth = 1.5;
+        octx.strokeStyle = "rgba(251, 191, 36, 0.75)";
+        octx.strokeRect(x, y, bw, bh);
+        octx.setLineDash([]);
+        const lbl = `⚠️ Vật xanh (${b.reason})`;
+        const tw = octx.measureText(lbl).width + 10;
+        const ly = y > 18 ? y - 18 : y + 2;
+        octx.fillStyle = "rgba(30, 20, 4, 0.85)";
+        octx.fillRect(x, ly, tw, 17);
+        octx.fillStyle = "#fde68a";
+        octx.fillText(lbl, x + 5, ly + 12);
+      });
+
+      const greenPct = (greenTotal / N) * 100;
       if (pill) {
         pill.style.display = "inline-block";
-        if (topBoxes.length > 0) {
+        if (confirmedLeaves.length > 0) {
           pill.className = "cam-leaf-pill";
-          pill.textContent = `🌿 Phát hiện ${topBoxes.length} vùng lá (${greenPct.toFixed(1)}% xanh)`;
+          pill.textContent = `🌿 Xác nhận ${confirmedLeaves.length} lá thật (${confirmedLeaves[0].shapeName} • rìa rõ & có gân)`;
+        } else if (rejectedGreens.length > 0) {
+          pill.className = "cam-leaf-pill empty";
+          pill.textContent = `⚠️ Thấy màu xanh (${greenPct.toFixed(1)}%) nhưng loại: ${rejectedGreens[0].reason}`;
         } else {
           pill.className = "cam-leaf-pill empty";
-          pill.textContent = "Chưa thấy vùng lá rõ trong khung";
+          pill.textContent = "Chưa thấy lá thật trong khung";
         }
       }
     }
