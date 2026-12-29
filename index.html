@@ -4694,15 +4694,17 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
 
           let minX = x, maxX = x, minY = y, maxY = y;
           let area = 0, perim = 0;
+          let sumX = 0, sumY = 0, sumXX = 0, sumYY = 0, sumXY = 0;
           let edgeContrastSum = 0, sharpEdgeCount = 0;
           let interiorCount = 0, veinHits = 0, lumaSum = 0, lumaSqSum = 0;
-          let boundaryTurns = 0;
           const edgePts = [];
 
           while (qh < qt) {
             const cur = queue[qh++];
             const cx = cur % W, cy = (cur - cx) / W;
             area++;
+            sumX += cx; sumY += cy;
+            sumXX += cx * cx; sumYY += cy * cy; sumXY += cx * cy;
             if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
             if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
 
@@ -4715,8 +4717,6 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
             if (nbSum < 4) {
               perim++;
               if (edgePts.length < 1800) edgePts.push(cx, cy);
-              if (nbSum === 1 || nbSum === 2) boundaryTurns++;
-
               const ci = cur * 4;
               const cr = pixels[ci], cg = pixels[ci + 1], cb = pixels[ci + 2];
               let maxGrad = 0;
@@ -4747,38 +4747,55 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
             if (nD && !visited[cur + W]) { visited[cur + W] = 1; queue[qt++] = cur + W; }
           }
 
-          if (area < 150) continue;
+          if (area < 220) continue;
 
           const bw = maxX - minX + 1, bh = maxY - minY + 1;
           const bboxArea = bw * bh;
           const fillRatio = area / bboxArea;
           const areaPct = area / N;
-          const aspect = Math.max(bw, bh) / Math.max(1, Math.min(bw, bh));
           const compactness = (perim * perim) / (4 * Math.PI * area);
           const avgEdgeContrast = perim > 0 ? edgeContrastSum / perim : 0;
           const sharpEdgeRatio = perim > 0 ? sharpEdgeCount / perim : 0;
           const veinRatio = interiorCount > 0 ? veinHits / interiorCount : 0;
           const meanL = interiorCount > 0 ? lumaSum / interiorCount : 0;
           const stdL = interiorCount > 0 ? Math.sqrt(Math.max(0, lumaSqSum / interiorCount - meanL * meanL)) : 0;
-          const serration = perim > 0 ? boundaryTurns / perim : 0;
 
-          const edgeOk = (avgEdgeContrast >= 20 && sharpEdgeRatio >= 0.32);
-          const veinOk = (veinRatio >= 0.12 && stdL >= 9.0);
-          const shapeOk = (fillRatio >= 0.18 && fillRatio <= 0.86 && areaPct <= 0.78 && compactness >= 1.12);
+          const mx = sumX / area, my = sumY / area;
+          const mu20 = Math.max(1e-3, sumXX / area - mx * mx);
+          const mu02 = Math.max(1e-3, sumYY / area - my * my);
+          const mu11 = sumXY / area - mx * my;
+          const diffM = mu20 - mu02;
+          const rad = Math.sqrt(diffM * diffM + 4 * mu11 * mu11);
+          const lam1 = Math.max(1e-3, (mu20 + mu02 + rad) * 0.5);
+          const lam2 = Math.max(1e-3, (mu20 + mu02 - rad) * 0.5);
+          const semiA = 2 * Math.sqrt(lam1);
+          const semiB = 2 * Math.sqrt(lam2);
+          const ellipseArea = Math.PI * semiA * semiB;
+          const ellipseFill = area / Math.max(1, ellipseArea);
+          const elongation = semiA / Math.max(0.5, semiB);
+          const touchesBorder = (minX <= 1 || maxX >= W - 2 || minY <= 1 || maxY >= H - 2);
+          const clippedFragment = touchesBorder && areaPct < 0.04;
 
-          let shapeName = "lá bầu dục";
-          if (compactness >= 2.5 || serration >= 0.42) shapeName = "lá có khía/thùy";
-          else if (aspect >= 2.2) shapeName = "lá dài/mũi giáo";
-          else if (aspect <= 1.35 && fillRatio >= 0.58) shapeName = "lá tròn";
+          const edgeOk = (avgEdgeContrast >= 22 && sharpEdgeRatio >= 0.35);
+          const veinOk = (veinRatio >= 0.10 && veinRatio <= 0.36 && stdL >= 9.0);
+          const ovalOk = (!clippedFragment && ellipseFill >= 0.62 && ellipseFill <= 1.12 &&
+                          elongation >= 1.05 && elongation <= 4.2 &&
+                          fillRatio >= 0.42 && fillRatio <= 0.85 &&
+                          compactness >= 1.08 && compactness <= 2.9 && areaPct <= 0.75);
+
+          let shapeName = "lá bầu dục/elip";
+          if (elongation >= 2.3) shapeName = "lá elip dài";
+          else if (compactness >= 2.0) shapeName = "lá elip có khía";
+          else if (elongation <= 1.35) shapeName = "lá bầu dục tròn";
 
           let reason = "";
           if (!edgeOk) reason = "rìa mờ/nhạt dần";
-          else if (!veinOk) reason = "không thấy gân lá";
-          else if (!shapeOk) reason = "dạng khối phẳng";
+          else if (!ovalOk) reason = "không phải hình bầu dục/elip";
+          else if (!veinOk) reason = veinRatio > 0.36 ? "nhiễu/không phải gân lá" : "không thấy gân lá";
 
           regions.push({
             minX, maxX: maxX + 1, minY, maxY: maxY + 1,
-            area, edgePts, isLeaf: edgeOk && veinOk && shapeOk,
+            area, edgePts, isLeaf: edgeOk && veinOk && ovalOk,
             shapeName, reason, veinRatio
           });
         }
