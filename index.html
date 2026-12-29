@@ -4642,7 +4642,6 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
         return;
       }
 
-      // 1. Mat na xanh (ExG + HSV) & ban do do sang Y o 160x120
       const mask = new Uint8Array(N);
       const luma = new Uint8Array(N);
       let greenTotal = 0;
@@ -4652,23 +4651,22 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
         const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
         luma[idx] = (77 * r + 150 * g + 29 * b) >> 8;
         const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
-        if (mx < 34 || d < 18) continue;
+        if (mx < 38 || d < 22) continue;
         const sat = d / mx;
-        if (sat < 0.22) continue;
+        if (sat < 0.28) continue;
         const exg = 2 * g - r - b;
-        if (exg < 24 || g <= r * 1.04) continue;
+        if (exg < 32 || g <= r * 1.12 || g <= b * 1.12) continue;
         let hue = 0;
         if (mx === g) hue = 60 * (((b - r) / d) + 2);
         else if (mx === r) hue = 60 * (((g - b) / d) % 6);
         else hue = 60 * (((r - g) / d) + 4);
         if (hue < 0) hue += 360;
-        if (hue >= 60 && hue <= 165) {
+        if (hue >= 74 && hue <= 156) {
           mask[idx] = 1;
           greenTotal++;
         }
       }
 
-      // 2. Loc nhieu hinh thai nhe
       const clean = new Uint8Array(N);
       for (let y = 1; y < H - 1; y++) {
         for (let x = 1; x < W - 1; x++) {
@@ -4678,7 +4676,6 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
         }
       }
 
-      // 3. BFS tim cum xanh + kiem tra RIA SAC - GAN LA - HINH DANG/KHIA
       const visited = new Uint8Array(N);
       const regions = [];
       const queue = new Int32Array(N);
@@ -4747,7 +4744,7 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
             if (nD && !visited[cur + W]) { visited[cur + W] = 1; queue[qt++] = cur + W; }
           }
 
-          if (area < 220) continue;
+          if (area < 320) continue;
 
           const bw = maxX - minX + 1, bh = maxY - minY + 1;
           const bboxArea = bw * bh;
@@ -4774,14 +4771,15 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
           const ellipseFill = area / Math.max(1, ellipseArea);
           const elongation = semiA / Math.max(0.5, semiB);
           const touchesBorder = (minX <= 1 || maxX >= W - 2 || minY <= 1 || maxY >= H - 2);
-          const clippedFragment = touchesBorder && areaPct < 0.04;
+          const clippedFragment = touchesBorder && areaPct < 0.06;
+          const centerSolid = clean[Math.round(my) * W + Math.round(mx)] === 1;
 
-          const edgeOk = (avgEdgeContrast >= 22 && sharpEdgeRatio >= 0.35);
-          const veinOk = (veinRatio >= 0.10 && veinRatio <= 0.36 && stdL >= 9.0);
-          const ovalOk = (!clippedFragment && ellipseFill >= 0.62 && ellipseFill <= 1.12 &&
-                          elongation >= 1.05 && elongation <= 4.2 &&
-                          fillRatio >= 0.42 && fillRatio <= 0.85 &&
-                          compactness >= 1.08 && compactness <= 2.9 && areaPct <= 0.75);
+          const edgeOk = (avgEdgeContrast >= 24 && sharpEdgeRatio >= 0.38);
+          const veinOk = (veinRatio >= 0.10 && veinRatio <= 0.34 && stdL >= 9.0);
+          const ovalOk = (centerSolid && !clippedFragment && ellipseFill >= 0.68 && ellipseFill <= 1.10 &&
+                          elongation >= 1.05 && elongation <= 4.0 &&
+                          fillRatio >= 0.50 && fillRatio <= 0.85 &&
+                          compactness >= 1.05 && compactness <= 2.35 && areaPct <= 0.72);
 
           let shapeName = "lá bầu dục/elip";
           if (elongation >= 2.3) shapeName = "lá elip dài";
@@ -4791,7 +4789,7 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
           let reason = "";
           if (!edgeOk) reason = "rìa mờ/nhạt dần";
           else if (!ovalOk) reason = "không phải hình bầu dục/elip";
-          else if (!veinOk) reason = veinRatio > 0.36 ? "nhiễu/không phải gân lá" : "không thấy gân lá";
+          else if (!veinOk) reason = veinRatio > 0.34 ? "nhiễu/không phải gân lá" : "không thấy gân lá";
 
           regions.push({
             minX, maxX: maxX + 1, minY, maxY: maxY + 1,
