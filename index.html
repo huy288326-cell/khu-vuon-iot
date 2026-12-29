@@ -3549,9 +3549,15 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
         };
         img.onload = () => {
           done();
-          if (leafAutoScanEnabled && performance.now() - lastLeafScanAt > 450) scanLeafRegions(img, false);
+          if (ws.readyState === WebSocket.OPEN) { try { ws.send("r"); } catch (e) {} }
+          if (leafAutoScanEnabled && performance.now() - lastLeafScanAt > 750) {
+            setTimeout(() => scanLeafRegions(img, false), 0);
+          }
         };
-        img.onerror = done;
+        img.onerror = () => {
+          done();
+          if (ws.readyState === WebSocket.OPEN) { try { ws.send("r"); } catch (e) {} }
+        };
         img.src = blobUrl;
       }
 
@@ -3569,9 +3575,10 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
 
       ws.onopen = () => {
         if (token !== frameLoopToken) return;
+        try { ws.send("r"); } catch (e) {}
         if (camStreaming && !camDetectActive) {
           badge.textContent = "🔴 LIVE (WS)";
-          setCamMsg("⚡ Đang phát trực tiếp qua WebSocket (không giới hạn FPS, không đệm trễ)...");
+          setCamMsg("⚡ Đang phát trực tiếp qua WebSocket (zero-queue, không đệm trễ)...");
         }
       };
 
