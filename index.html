@@ -3303,7 +3303,6 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
     let lastTooDarkCmdAt = 0;
     let leafAutoScanEnabled = localStorage.getItem('garden_leaf_scan') !== '0';
     let lastLeafScanAt = 0;
-    let lastLeafRoi = null;
     const leafWorkCanvas = document.createElement('canvas');
     leafWorkCanvas.width = 160; leafWorkCanvas.height = 120;
     const leafWorkCtx = leafWorkCanvas.getContext('2d', { willReadFrequently: true });
@@ -4782,21 +4781,26 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
                           fillRatio >= 0.50 && fillRatio <= 0.85 &&
                           compactness >= 1.05 && compactness <= 2.35 && areaPct <= 0.72);
 
+          const edgeScore = Math.min(1, avgEdgeContrast / 36) * 0.5 + Math.min(1, sharpEdgeRatio / 0.55) * 0.5;
+          const ovalScore = (centerSolid && !clippedFragment && compactness <= 2.4 && fillRatio >= 0.48 && areaPct <= 0.72)
+            ? Math.min(1, ellipseFill / 0.85) : 0;
+          const veinScore = (veinRatio >= 0.08 && veinRatio <= 0.36 && stdL >= 8.5)
+            ? Math.max(0, 1 - Math.abs(veinRatio - 0.20) / 0.22) : 0;
+          const conf = Math.round(100 * (0.35 * edgeScore + 0.40 * ovalScore + 0.25 * veinScore));
+          const isLeaf = (edgeOk && veinOk && ovalOk && conf >= 65);
+
           let shapeName = "lá bầu dục/elip";
           if (elongation >= 2.3) shapeName = "lá elip dài";
           else if (compactness >= 2.0) shapeName = "lá elip có khía";
           else if (elongation <= 1.35) shapeName = "lá bầu dục tròn";
 
-          let reason = "";
-          if (!edgeOk) reason = "rìa mờ/nhạt dần";
-          else if (!ovalOk) reason = "không phải hình bầu dục/elip";
-          else if (!veinOk) reason = veinRatio > 0.34 ? "nhiễu/không phải gân lá" : "không thấy gân lá";
-
-          regions.push({
-            minX, maxX: maxX + 1, minY, maxY: maxY + 1,
-            area, edgePts, isLeaf: edgeOk && veinOk && ovalOk,
-            shapeName, reason, veinRatio
-          });
+          if (isLeaf) {
+            regions.push({
+              minX, maxX: maxX + 1, minY, maxY: maxY + 1,
+              area, edgePts, isLeaf: true, conf,
+              shapeName, veinRatio
+            });
+          }
         }
       }
 
@@ -4806,9 +4810,8 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       if (ir > fr) { dh = fw / ir; oy = (fh - dh) * 0.5; }
       else { dw = fh * ir; ox = (fw - dw) * 0.5; }
 
-      regions.sort((a, b) => (Number(b.isLeaf) - Number(a.isLeaf)) || (b.area - a.area));
-      const confirmedLeaves = regions.filter(r => r.isLeaf).slice(0, 3);
-      const rejectedGreens = regions.filter(r => !r.isLeaf).slice(0, 2);
+      regions.sort((a, b) => (b.conf - a.conf) || (b.area - a.area));
+      const confirmedLeaves = regions.slice(0, 3);
 
       octx.font = "700 11px 'Be Vietnam Pro', system-ui, sans-serif";
 
@@ -4831,7 +4834,7 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
         octx.strokeStyle = k === 0 ? "#34d399" : "#38bdf8";
         octx.strokeRect(x, y, bw, bh);
 
-        const lbl = `🌿 ${k === 0 ? "Lá thật" : "Lá " + (k + 1)}: ${b.shapeName} • gân ${Math.round(b.veinRatio * 100)}%`;
+        const lbl = `🌿 ${k === 0 ? "Lá thật" : "Lá " + (k + 1)} (${b.conf}%): ${b.shapeName}`;
         const tw = octx.measureText(lbl).width + 10;
         const ly = y > 18 ? y - 18 : y + 2;
         octx.fillStyle = "rgba(4, 20, 14, 0.88)";
@@ -4840,43 +4843,23 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
         octx.fillText(lbl, x + 5, ly + 12);
       });
 
-      rejectedGreens.forEach((b) => {
-        const x = ox + (b.minX / W) * dw;
-        const y = oy + (b.minY / H) * dh;
-        const bw = ((b.maxX - b.minX) / W) * dw;
-        const bh = ((b.maxY - b.minY) / H) * dh;
-        octx.setLineDash([5, 4]);
-        octx.lineWidth = 1.5;
-        octx.strokeStyle = "rgba(251, 191, 36, 0.75)";
-        octx.strokeRect(x, y, bw, bh);
-        octx.setLineDash([]);
-        const lbl = `⚠️ Vật xanh (${b.reason})`;
-        const tw = octx.measureText(lbl).width + 10;
-        const ly = y > 18 ? y - 18 : y + 2;
-        octx.fillStyle = "rgba(30, 20, 4, 0.85)";
-        octx.fillRect(x, ly, tw, 17);
-        octx.fillStyle = "#fde68a";
-        octx.fillText(lbl, x + 5, ly + 12);
-      });
-
-      const greenPct = (greenTotal / N) * 100;
       if (confirmedLeaves.length > 0) {
         const b0 = confirmedLeaves[0];
-        lastLeafRoi = { cx: ((b0.minX + b0.maxX) * 0.5) / W, cy: ((b0.minY + b0.maxY) * 0.5) / H, ts: Date.now() };
+        lastLeafRoi = {
+          cx: ((b0.minX + b0.maxX) * 0.5) / W,
+          cy: ((b0.minY + b0.maxY) * 0.5) / H,
+          ts: Date.now()
+        };
       } else {
         lastLeafRoi = null;
       }
       if (pill) {
-        pill.style.display = "inline-block";
         if (confirmedLeaves.length > 0) {
+          pill.style.display = "inline-block";
           pill.className = "cam-leaf-pill";
-          pill.textContent = `🌿 Xác nhận ${confirmedLeaves.length} lá thật (${confirmedLeaves[0].shapeName} • rìa rõ & có gân)`;
-        } else if (rejectedGreens.length > 0) {
-          pill.className = "cam-leaf-pill empty";
-          pill.textContent = `⚠️ Thấy màu xanh (${greenPct.toFixed(1)}%) nhưng loại: ${rejectedGreens[0].reason}`;
+          pill.textContent = `🌿 Xác nhận ${confirmedLeaves.length} lá thật (${confirmedLeaves[0].conf}% • ${confirmedLeaves[0].shapeName})`;
         } else {
-          pill.className = "cam-leaf-pill empty";
-          pill.textContent = "Chưa thấy lá thật trong khung";
+          pill.style.display = "none";
         }
       }
     }
@@ -4986,18 +4969,13 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
           startWebSocketStream(++frameLoopToken);
         }
       }
-      const useAutoZoom = Boolean(lastLeafRoi && (Date.now() - lastLeafRoi.ts < 12000));
-      const reqRes = useAutoZoom ? "roi" : resVal;
-      const roiQuery = useAutoZoom ? `&roi=${lastLeafRoi.cx.toFixed(3)},${lastLeafRoi.cy.toFixed(3)}` : "";
-      setCamScanOverlay("scanning", useAutoZoom ? "Đang zoom cận cảnh 1:1 vào vùng lá & phân tích AI..." : "Đang xử lý và phân tích...");
+      setCamScanOverlay("scanning", "Đang xử lý và phân tích...");
       document.getElementById('cam-live-badge').className = "cam-badge";
-      document.getElementById('cam-live-badge').textContent = useAutoZoom ? "🔍 Zoom lá 1:1..." : `📸 Đang chụp & quét...`;
-      setCamMsg(useAutoZoom
-        ? `🔍 Đã khóa vùng lá -> tự động zoom 1:1 (5MP ROI) chụp cận cảnh & phân tích AI...`
-        : `📸 Đang lấy ảnh xem trước tức thì, sau đó chụp ảnh nét (${resVal.toUpperCase()}) & phân tích AI...`);
+      document.getElementById('cam-live-badge').textContent = `📸 Đang chụp & quét...`;
+      setCamMsg(`📸 Đang lấy ảnh xem trước tức thì, sau đó chụp ảnh nét (${resVal.toUpperCase()}) & phân tích AI...`);
       startStagePoll();
       try {
-        const r = await fetch(`${camBaseUrl}/detect?res=${encodeURIComponent(reqRes)}${roiQuery}`, { method: "POST" });
+        const r = await fetch(`${camBaseUrl}/detect?res=${encodeURIComponent(resVal)}`, { method: "POST" });
         const txt = await r.text();
         await checkCamStatus();
         // Hiển thị ảnh nét cuối cùng kèm hậu kỳ nếu có
