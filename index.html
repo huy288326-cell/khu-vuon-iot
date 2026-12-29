@@ -3303,6 +3303,7 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
     let lastTooDarkCmdAt = 0;
     let leafAutoScanEnabled = localStorage.getItem('garden_leaf_scan') !== '0';
     let lastLeafScanAt = 0;
+    let lastLeafRoi = null;
     const leafWorkCanvas = document.createElement('canvas');
     leafWorkCanvas.width = 160; leafWorkCanvas.height = 120;
     const leafWorkCtx = leafWorkCanvas.getContext('2d', { willReadFrequently: true });
@@ -4859,6 +4860,12 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
       });
 
       const greenPct = (greenTotal / N) * 100;
+      if (confirmedLeaves.length > 0) {
+        const b0 = confirmedLeaves[0];
+        lastLeafRoi = { cx: ((b0.minX + b0.maxX) * 0.5) / W, cy: ((b0.minY + b0.maxY) * 0.5) / H, ts: Date.now() };
+      } else {
+        lastLeafRoi = null;
+      }
       if (pill) {
         pill.style.display = "inline-block";
         if (confirmedLeaves.length > 0) {
@@ -4979,13 +4986,18 @@ document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", 
           startWebSocketStream(++frameLoopToken);
         }
       }
-      setCamScanOverlay("scanning", "Đang xử lý và phân tích...");
+      const useAutoZoom = Boolean(lastLeafRoi && (Date.now() - lastLeafRoi.ts < 12000));
+      const reqRes = useAutoZoom ? "roi" : resVal;
+      const roiQuery = useAutoZoom ? `&roi=${lastLeafRoi.cx.toFixed(3)},${lastLeafRoi.cy.toFixed(3)}` : "";
+      setCamScanOverlay("scanning", useAutoZoom ? "Đang zoom cận cảnh 1:1 vào vùng lá & phân tích AI..." : "Đang xử lý và phân tích...");
       document.getElementById('cam-live-badge').className = "cam-badge";
-      document.getElementById('cam-live-badge').textContent = `📸 Đang chụp & quét...`;
-      setCamMsg(`📸 Đang lấy ảnh xem trước tức thì, sau đó chụp ảnh nét (${resVal.toUpperCase()}) & phân tích AI...`);
+      document.getElementById('cam-live-badge').textContent = useAutoZoom ? "🔍 Zoom lá 1:1..." : `📸 Đang chụp & quét...`;
+      setCamMsg(useAutoZoom
+        ? `🔍 Đã khóa vùng lá -> tự động zoom 1:1 (5MP ROI) chụp cận cảnh & phân tích AI...`
+        : `📸 Đang lấy ảnh xem trước tức thì, sau đó chụp ảnh nét (${resVal.toUpperCase()}) & phân tích AI...`);
       startStagePoll();
       try {
-        const r = await fetch(`${camBaseUrl}/detect?res=${encodeURIComponent(resVal)}`, { method: "POST" });
+        const r = await fetch(`${camBaseUrl}/detect?res=${encodeURIComponent(reqRes)}${roiQuery}`, { method: "POST" });
         const txt = await r.text();
         await checkCamStatus();
         // Hiển thị ảnh nét cuối cùng kèm hậu kỳ nếu có
