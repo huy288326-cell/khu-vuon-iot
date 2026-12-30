@@ -1043,11 +1043,6 @@
       box-shadow: 0 12px 28px -12px rgba(52, 211, 153, .48), inset 0 1px 0 rgba(255, 255, 255, .14);
       transition: transform .52s var(--spring), height .4s var(--ease-cine), width .52s var(--spring), opacity .3s;
     }
-    .nav-indicator::before {
-      content: ""; position: absolute; left: -1px; top: 22%; bottom: 22%; width: 3px; border-radius: 99px;
-      background: linear-gradient(180deg, var(--accent), var(--gold));
-      box-shadow: 0 0 12px var(--accent);
-    }
     .nav-btn {
       z-index: 1; padding: 12px 14px; border-radius: 14px; color: var(--sub);
       transition: color .28s, transform .3s var(--spring);
@@ -1081,7 +1076,6 @@
     @media (max-width: 920px) {
       .nav-list { flex-direction: row; width: 100%; gap: 4px; }
       .nav-indicator { right: auto; height: auto; top: 0; bottom: 0; }
-      .nav-indicator::before { left: 24%; right: 24%; top: auto; bottom: -1px; width: auto; height: 3px; }
       .hero-scene { min-height: 192px; }
     }
     .btn-ico { width: 15px; height: 15px; flex: none; stroke: currentColor; }
@@ -1552,13 +1546,14 @@
     }
     .nav-indicator {
       position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none;
+      box-sizing: border-box;
       border-radius: 999px !important;
-      background: rgba(255, 255, 255, .14) !important;
-      border: 0 !important;
-      border-top: 1px solid rgba(255, 255, 255, .22) !important;
-      box-shadow: 0 8px 24px -8px rgba(52, 211, 153, .38) !important;
-      transition: transform .48s cubic-bezier(.34, 1.56, .64, 1), width .42s cubic-bezier(.34, 1.56, .64, 1), opacity .25s ease !important;
+      background: linear-gradient(135deg, rgba(52, 211, 153, .14), rgba(255, 255, 255, .08)) !important;
+      border: 1px solid rgba(52, 211, 153, .55) !important;
+      box-shadow: 0 0 14px rgba(52, 211, 153, .28), inset 0 1px 0 rgba(255, 255, 255, .16) !important;
+      transition: transform .48s cubic-bezier(.34, 1.56, .64, 1), width .42s cubic-bezier(.34, 1.56, .64, 1), height .35s ease, opacity .25s ease !important;
     }
+    .nav-indicator::before, .nav-indicator::after { display: none !important; content: none !important; }
     .nav-btn {
       position: relative; z-index: 1;
       flex-direction: row !important; gap: 8px !important;
@@ -1571,8 +1566,8 @@
     }
     .nav-btn:hover { color: #f0fdf4 !important; background: rgba(255, 255, 255, .05) !important; }
     .nav-btn:active { transform: scale(.94) !important; }
-    .nav-btn.active { color: #ffffff !important; background: transparent !important; box-shadow: none !important; }
-    .nav-btn.active svg { color: #6ee7b7; }
+    .nav-btn.active { color: #f8fafc !important; background: transparent !important; box-shadow: none !important; }
+    .nav-btn.active svg { color: #34d399 !important; filter: drop-shadow(0 0 8px rgba(52, 211, 153, .5)); }
     .nav-btn svg { width: 18px !important; height: 18px !important; }
     @media (max-width: 640px) {
       .sidebar { width: calc(100vw - 24px) !important; max-width: 420px; justify-content: space-between; padding: 6px !important; }
