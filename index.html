@@ -2197,6 +2197,46 @@
       #view-data .chip .lbl { display: inline !important; }
       #view-data .toolbar-right { margin-left: 0; width: 100%; justify-content: flex-end; }
     }
+
+    /* Custom Apple Glass Legend cho biểu đồ 20 lần đo gần nhất */
+    .live-chart-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .live-head-title {
+      display: flex; align-items: center; gap: 8px;
+    }
+    .live-head-title svg { width: 17px; height: 17px; color: #34d399; flex: none; }
+    .live-legend {
+      display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .ll-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 999px; cursor: pointer;
+      font-size: .75rem; font-weight: 600; line-height: 1.2;
+      background: rgba(255, 255, 255, .05);
+      border: 1px solid rgba(255, 255, 255, .08);
+      color: rgba(226, 240, 234, .78);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      opacity: .42;
+      transition: transform .25s cubic-bezier(.34, 1.56, .64, 1), background .25s ease, border-color .25s ease, color .25s ease, opacity .25s ease;
+    }
+    .ll-pill svg { width: 14px; height: 14px; flex: none; }
+    .ll-pill:active { transform: scale(.95); }
+    .ll-pill.ll-pop { animation: llPop .28s cubic-bezier(.34, 1.56, .64, 1); }
+    @keyframes llPop { 0% { transform: scale(.95); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+    .ll-pill.active { opacity: 1; }
+    .ll-pill.is-temp.active {
+      background: rgba(251, 113, 133, .14); border-color: rgba(251, 113, 133, .35); color: #ffe4e6;
+    }
+    .ll-pill.is-temp.active svg { color: #fb7185; }
+    .ll-pill.is-hum.active {
+      background: rgba(56, 189, 248, .14); border-color: rgba(56, 189, 248, .35); color: #e0f2fe;
+    }
+    .ll-pill.is-hum.active svg { color: #38bdf8; }
+    .ll-pill.is-soil.active {
+      background: rgba(251, 191, 36, .14); border-color: rgba(251, 191, 36, .35); color: #fef3c7;
+    }
+    .ll-pill.is-soil.active svg { color: #fbbf24; }
   </style>
 </head>
 <body class="pre-intro">
@@ -3674,7 +3714,27 @@
         <!-- Trực tiếp (20 lần đo gần nhất) -->
         <div class="live-panel" id="live-panel" style="display:none;">
           <div class="chart-card glass">
-            <div class="sec-head"><h3>⚡ 20 lần đo gần nhất</h3><span class="muted">tự làm mới mỗi 2 giây</span></div>
+            <div class="sec-head live-chart-head">
+              <div class="live-head-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+                <h3>20 lần đo gần nhất</h3>
+                <span class="muted">• 2s</span>
+              </div>
+              <div class="live-legend" id="live-chart-legend" role="group" aria-label="Chú thích biểu đồ">
+                <button type="button" class="ll-pill is-temp active" data-ds="0" onclick="toggleLiveDataset(0, this)" onmouseenter="highlightLiveDataset(0)" onmouseleave="highlightLiveDataset(-1)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
+                  <span>Nhiệt độ (°C)</span>
+                </button>
+                <button type="button" class="ll-pill is-hum active" data-ds="1" onclick="toggleLiveDataset(1, this)" onmouseenter="highlightLiveDataset(1)" onmouseleave="highlightLiveDataset(-1)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05Z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></svg>
+                  <span>Độ ẩm KK (%)</span>
+                </button>
+                <button type="button" class="ll-pill is-soil active" data-ds="2" onclick="toggleLiveDataset(2, this)" onmouseenter="highlightLiveDataset(2)" onmouseleave="highlightLiveDataset(-1)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8Z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2Z"/></svg>
+                  <span>Độ ẩm đất (%)</span>
+                </button>
+              </div>
+            </div>
             <div class="chart-box"><canvas id="envChart"></canvas></div>
           </div>
         </div>
@@ -4898,12 +4958,51 @@
         return;
       }
       const mk = (label, data, c) => ({ label, data, borderColor: c, backgroundColor: gradientFill(c, .22), fill: true, tension: .4, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5, pointBackgroundColor: c });
+      const liveOpts = chartBaseOptions();
+      liveOpts.plugins = { ...liveOpts.plugins, legend: { display: false } };
       chartInstance = new Chart($("envChart").getContext("2d"), {
         type: "line",
-        data: { labels, datasets: [mk("Nhiệt độ (°C)", temps, "#fb7185"), mk("Độ ẩm KK (%)", hums, "#38bdf8"), mk("Độ ẩm đất (%)", soils, "#f0b45b")] },
-        options: chartBaseOptions()
+        data: { labels, datasets: [mk("Nhiệt độ (°C)", temps, "#fb7185"), mk("Độ ẩm KK (%)", hums, "#38bdf8"), mk("Độ ẩm đất (%)", soils, "#fbbf24")] },
+        options: liveOpts
       });
       applyLiveMetricFilter();
+    }
+
+    function syncLiveLegendUI() {
+      if (!chartInstance) return;
+      document.querySelectorAll("#live-chart-legend .ll-pill").forEach(btn => {
+        const idx = +btn.dataset.ds;
+        const ds = chartInstance.data.datasets[idx];
+        if (ds) btn.classList.toggle("active", !ds.hidden);
+      });
+    }
+    function toggleLiveDataset(idx, btn) {
+      if (btn) {
+        btn.classList.remove("ll-pop");
+        void btn.offsetWidth;
+        btn.classList.add("ll-pop");
+      }
+      if (!chartInstance || !chartInstance.data.datasets[idx]) return;
+      chartInstance.data.datasets[idx].hidden = !chartInstance.data.datasets[idx].hidden;
+      chartInstance.update();
+      syncLiveLegendUI();
+    }
+    function highlightLiveDataset(idx) {
+      if (!chartInstance) return;
+      const baseColors = ["#fb7185", "#38bdf8", "#fbbf24"];
+      chartInstance.data.datasets.forEach((ds, i) => {
+        if (idx < 0) {
+          ds.borderWidth = 2.5;
+          ds.borderColor = baseColors[i];
+        } else if (i === idx) {
+          ds.borderWidth = 3.6;
+          ds.borderColor = baseColors[i];
+        } else {
+          ds.borderWidth = 1.4;
+          ds.borderColor = hexA(baseColors[i], .38);
+        }
+      });
+      chartInstance.update("none");
     }
     function chartBaseOptions(extra = {}) {
       return Object.assign({
@@ -5075,6 +5174,7 @@
       const keys = ["temp", "hum", "soil"];
       chartInstance.data.datasets.forEach((ds, i) => { ds.hidden = !(dataState.metric === "all" || dataState.metric === keys[i]); });
       chartInstance.update();
+      syncLiveLegendUI();
     }
 
     function labelFor(t, bms, days) {
