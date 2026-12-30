@@ -2237,6 +2237,43 @@
       background: rgba(251, 191, 36, .14); border-color: rgba(251, 191, 36, .35); color: #fef3c7;
     }
     .ll-pill.is-soil.active svg { color: #fbbf24; }
+    .ll-pill.dyn.active {
+      background: color-mix(in srgb, var(--lc, #34d399) 14%, transparent);
+      border-color: color-mix(in srgb, var(--lc, #34d399) 36%, transparent);
+      color: #f8fafc;
+    }
+    .ll-pill.dyn.active svg { color: var(--lc, #34d399); }
+
+    /* Đồng bộ 5 thẻ KPI & tiêu đề biểu đồ trang Dữ liệu */
+    #view-data .kpi {
+      border-radius: 24px !important;
+      font-variant-numeric: tabular-nums;
+    }
+    #view-data .kpi .k-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      flex-wrap: nowrap;
+    }
+    #view-data .kpi .k-label {
+      display: inline-flex; align-items: center; gap: 6px; min-width: 0;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-size: .72rem; font-weight: 600; color: rgba(214, 235, 227, .78);
+    }
+    #view-data .kpi .k-label svg { width: 14px; height: 14px; flex: none; color: var(--c, #34d399); }
+    #view-data .kpi .k-val, #view-data .kpi .k-rows b { font-variant-numeric: tabular-nums; }
+    #view-data .kpi .k-sub-ico {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: .74rem; color: rgba(203, 224, 216, .72); margin-top: 10px;
+    }
+    #view-data .kpi .k-sub-ico svg { width: 13px; height: 13px; flex: none; color: #fde047; }
+    #view-data .chart-head-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    #view-data .chart-head-left {
+      display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    #view-data .chart-head-left svg { width: 17px; height: 17px; flex: none; color: #34d399; }
+    #view-data .tag { display: inline-flex; align-items: center; gap: 5px; }
+    #view-data .tag svg { width: 12px; height: 12px; flex: none; }
   </style>
 </head>
 <body class="pre-intro">
@@ -3656,39 +3693,74 @@
           <div class="data-panel active" id="dp-trend">
             <div class="kpi-grid" id="kpi-grid"></div>
             <div class="chart-card glass">
-              <div class="sec-head"><h3 id="hist-title">📈 Diễn biến</h3><span class="muted" id="hist-sub"></span></div>
+              <div class="sec-head chart-head-row">
+                <div class="chart-head-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+                  <h3 id="hist-title">Diễn biến môi trường</h3>
+                  <span class="muted" id="hist-sub"></span>
+                </div>
+                <div class="live-legend" id="hist-legend"></div>
+              </div>
               <div class="chart-box"><canvas id="histChart"></canvas></div>
-              <div class="empty-state" id="hist-empty">🌱 Chưa có dữ liệu trong khoảng thời gian này.</div>
+              <div class="empty-state" id="hist-empty">Chưa có dữ liệu trong khoảng thời gian này.</div>
             </div>
           </div>
 
           <div class="data-panel" id="dp-daily">
             <div class="chart-card glass">
-              <div class="sec-head"><h3>📅 Trung bình theo ngày</h3><span class="muted" id="daily-sub"></span></div>
+              <div class="sec-head chart-head-row">
+                <div class="chart-head-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg>
+                  <h3>Trung bình theo ngày</h3>
+                  <span class="muted" id="daily-sub"></span>
+                </div>
+                <div class="live-legend" id="daily-legend"></div>
+              </div>
               <div class="chart-box sm"><canvas id="dailyChart"></canvas></div>
             </div>
           </div>
 
           <div class="data-panel" id="dp-weather">
             <div class="chart-card glass">
-              <div class="sec-head"><h3>🌦️ Thời tiết</h3><span class="muted">tỉ lệ thời gian</span></div>
+              <div class="sec-head chart-head-row">
+                <div class="chart-head-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg>
+                  <h3>Thời tiết</h3>
+                  <span class="muted">tỉ lệ thời gian</span>
+                </div>
+                <div class="live-legend" id="rain-legend"></div>
+              </div>
               <div class="chart-box sm"><canvas id="rainChart"></canvas></div>
             </div>
           </div>
 
           <div class="data-panel" id="dp-npk">
             <div class="chart-card glass" id="npk-card">
-              <div class="sec-head"><h3>🧪 Diễn biến dinh dưỡng NPK</h3><span class="muted">mg/kg</span></div>
+              <div class="sec-head chart-head-row">
+                <div class="chart-head-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16.5h10"/></svg>
+                  <h3>Diễn biến dinh dưỡng NPK</h3>
+                  <span class="muted">mg/kg</span>
+                </div>
+                <div class="live-legend" id="npk-legend"></div>
+              </div>
               <div class="chart-box sm"><canvas id="npkChart"></canvas></div>
-              <div class="empty-state" id="npk-empty">🧪 Chưa có dữ liệu NPK trong khoảng này.</div>
+              <div class="empty-state" id="npk-empty">Chưa có dữ liệu NPK trong khoảng này.</div>
             </div>
           </div>
 
           <div class="data-panel" id="dp-ec">
             <div class="chart-card glass" id="ec-card">
-              <div class="sec-head"><h3>⚡ Diễn biến độ dẫn điện EC &amp; TDS</h3><span class="muted">µS/cm &amp; ppm</span></div>
+              <div class="sec-head chart-head-row">
+                <div class="chart-head-left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+                  <h3>Diễn biến độ dẫn điện EC &amp; TDS</h3>
+                  <span class="muted">µS/cm &amp; ppm</span>
+                </div>
+                <div class="live-legend" id="ec-legend"></div>
+              </div>
               <div class="chart-box sm"><canvas id="ecChart"></canvas></div>
-              <div class="empty-state" id="ec-empty">⚡ Chưa có dữ liệu EC / TDS trong khoảng này.</div>
+              <div class="empty-state" id="ec-empty">Chưa có dữ liệu EC / TDS trong khoảng này.</div>
             </div>
           </div>
         </div>
@@ -5216,10 +5288,25 @@
     }
 
     function renderKpis(h, sel) {
+      const LUCIDE = {
+        temp: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>`,
+        hum: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05Z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></svg>`,
+        soil: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8Z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2Z"/></svg>`,
+        rain: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg>`,
+        sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+        moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
+        db: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>`,
+        flask: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16.5h10"/></svg>`,
+        zap: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>`,
+        activity: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>`
+      };
+      const KPI_NAME = { temp: "Nhiệt độ", hum: "Độ ẩm KK", soil: "Độ ẩm đất" };
+      const KPI_COLOR = { temp: "#fb7185", hum: "#38bdf8", soil: "#fbbf24" };
+
       const cards = sel.map(k => {
-        const m = METRICS[k], s = (h.summary && h.summary[k]) || {};
-        return `<div class="kpi glass tilt" style="--c:${m.color}">
-          <div class="k-top"><span>${m.emoji} ${m.name} • TB</span>${trendHtml(trendOf(h.series, k), m.unit)}</div>
+        const m = METRICS[k], s = (h.summary && h.summary[k]) || {}, col = KPI_COLOR[k] || m.color;
+        return `<div class="kpi glass tilt" style="--c:${col}">
+          <div class="k-top"><span class="k-label">${LUCIDE[k] || ""}<span>${KPI_NAME[k] || m.name} • TB</span></span>${trendHtml(trendOf(h.series, k), m.unit)}</div>
           <div class="k-val" data-count="${s.avg ?? ""}" data-unit="${m.unit}">--</div>
           <div class="k-rows">
             <div>Thấp nhất<b>${fmtNum(s.min)} ${m.unit}</b><em>${fmtDT(s.minT)}</em></div>
@@ -5228,13 +5315,13 @@
         </div>`;
       });
       cards.push(`<div class="kpi glass tilt" style="--c:#38bdf8">
-          <div class="k-top"><span>🌧️ Thời gian có mưa</span></div>
+          <div class="k-top"><span class="k-label">${LUCIDE.rain}<span>Thời gian có mưa</span></span></div>
           <div class="k-val" data-count="${h.rainPct ?? 0}" data-unit="%">--</div>
           <div class="bar-mini"><i data-w="${h.rainPct || 0}"></i></div>
-          <div class="muted" style="margin-top:10px">☀️ Trời sáng chiếm ${h.dayPct ?? 0}% thời gian</div>
+          <div class="k-sub-ico">${LUCIDE.sun}<span>Trời sáng chiếm ${h.dayPct ?? 0}% thời gian</span></div>
         </div>`);
       cards.push(`<div class="kpi glass tilt" style="--c:#a3e635">
-          <div class="k-top"><span>📦 Số lần ghi nhận</span></div>
+          <div class="k-top"><span class="k-label">${LUCIDE.db}<span>Số lần ghi nhận</span></span></div>
           <div class="k-val" data-count="${h.count || 0}" data-unit="">--</div>
           <div class="muted" style="margin-top:6px;line-height:1.6">Bản ghi đầu: <b style="color:var(--text)">${fmtDT(h.firstT)}</b><br>Bản ghi cuối: <b style="color:var(--text)">${fmtDT(h.lastT)}</b></div>
         </div>`);
@@ -5247,6 +5334,48 @@
       });
       requestAnimationFrame(() => grid.querySelectorAll(".bar-mini i").forEach(i => i.style.width = i.dataset.w + "%"));
       grid.querySelectorAll(".tilt").forEach(bindTilt);
+    }
+
+    // Reusable Apple Glass Pill Custom Legend for all history charts
+    const CHART_LUCIDE = {
+      temp: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>`,
+      hum: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05Z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></svg>`,
+      soil: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8Z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2Z"/></svg>`,
+      rain: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg>`,
+      sun: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+      moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
+      flask: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16.5h10"/></svg>`,
+      zap: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>`,
+      activity: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>`
+    };
+    function renderGlassLegend(elId, chart, items) {
+      const wrap = $(elId);
+      if (!wrap || !chart) return;
+      wrap.innerHTML = "";
+      items.forEach(item => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ll-pill dyn active";
+        btn.style.setProperty("--lc", item.color);
+        btn.innerHTML = `${CHART_LUCIDE[item.ico] || CHART_LUCIDE.activity}<span>${item.label}</span>`;
+        btn.addEventListener("click", () => {
+          btn.classList.remove("ll-pop");
+          void btn.offsetWidth;
+          btn.classList.add("ll-pop");
+          if (typeof item.sliceIdx === "number") {
+            chart.toggleDataVisibility(item.sliceIdx);
+            btn.classList.toggle("active", chart.getDataVisibility(item.sliceIdx));
+          } else {
+            const idxs = Array.isArray(item.dsIdxs) ? item.dsIdxs : [item.dsIdx];
+            const first = chart.data.datasets[idxs[0]];
+            const nextHidden = first ? !first.hidden : false;
+            idxs.forEach(i => { if (chart.data.datasets[i]) chart.data.datasets[i].hidden = nextHidden; });
+            btn.classList.toggle("active", !nextHidden);
+          }
+          chart.update();
+        });
+        wrap.appendChild(btn);
+      });
     }
 
     function renderHistChart(h, sel) {
@@ -5271,7 +5400,7 @@
       }
       const nPts = series.length;
       $("hist-empty").classList.toggle("show", !nPts);
-      $("hist-title").textContent = "📈 Diễn biến " + (sel.length === 1 ? METRICS[sel[0]].name.toLowerCase() : "môi trường");
+      $("hist-title").textContent = "Diễn biến " + (sel.length === 1 ? METRICS[sel[0]].name.toLowerCase() : "môi trường");
       const dotR = nPts === 1 ? 6 : nPts <= 4 ? 4 : nPts <= 16 ? 2.6 : 0;
       $("hist-sub").textContent = (sel.length === 1 ? "đường = trung bình • vùng mờ = thấp nhất ↔ cao nhất" : `${nPts} mốc dữ liệu`) + (rawMode ? " • mẫu gần nhất" : (nPts > 0 && nPts <= 2 ? " • chấm = mốc hiện có" : ""));
       if (typeof Chart === "undefined") return;
@@ -5281,25 +5410,34 @@
         return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
       });
       const ds = [];
+      const legendItems = [];
       const multi = sel.length > 1;
+      const PAL = { temp: "#fb7185", hum: "#38bdf8", soil: "#fbbf24" };
+      const SHORT = { temp: "Nhiệt độ (°C)", hum: "Độ ẩm KK (%)", soil: "Độ ẩm đất (%)" };
       sel.forEach(k => {
-        const m = METRICS[k];
+        const m = METRICS[k], col = PAL[k] || m.color;
+        const groupIdxs = [];
         if (sel.length === 1 && !rawMode) {
-          ds.push({ label: "Cao nhất", data: series.map(s => s[k][2]), borderColor: hexA(m.color, .35), borderWidth: 1, borderDash: [4, 4], pointRadius: 0, fill: false, tension: .35, spanGaps: true });
-          ds.push({ label: "Thấp nhất", data: series.map(s => s[k][1]), borderColor: hexA(m.color, .35), borderWidth: 1, borderDash: [4, 4], backgroundColor: hexA(m.color, .14), pointRadius: 0, fill: "-1", tension: .35, spanGaps: true });
+          groupIdxs.push(ds.length);
+          ds.push({ label: "Cao nhất", data: series.map(s => s[k][2]), borderColor: hexA(col, .35), borderWidth: 1, borderDash: [4, 4], pointRadius: 0, fill: false, tension: .35, spanGaps: true });
+          groupIdxs.push(ds.length);
+          ds.push({ label: "Thấp nhất", data: series.map(s => s[k][1]), borderColor: hexA(col, .35), borderWidth: 1, borderDash: [4, 4], backgroundColor: hexA(col, .14), pointRadius: 0, fill: "-1", tension: .35, spanGaps: true });
         }
-        ds.push({ label: `${m.name} (${m.unit})`, data: series.map(s => s[k][0]), borderColor: m.color, backgroundColor: sel.length === 1 ? m.color : gradientFill(m.color, .18),
-          fill: sel.length === 1 ? false : true, yAxisID: multi && k === "hum" ? "y1" : "y", borderWidth: 2.6, tension: .35, pointRadius: dotR, pointHoverRadius: 7, pointBorderWidth: 2, pointBorderColor: "rgba(6,20,14,.85)", pointBackgroundColor: m.color, spanGaps: true });
+        groupIdxs.push(ds.length);
+        ds.push({ label: SHORT[k] || `${m.name} (${m.unit})`, data: series.map(s => s[k][0]), borderColor: col, backgroundColor: sel.length === 1 ? col : gradientFill(col, .18),
+          fill: sel.length === 1 ? false : true, yAxisID: multi && k === "hum" ? "y1" : "y", borderWidth: 2.6, tension: .35, pointRadius: dotR, pointHoverRadius: 7, pointBorderWidth: 2, pointBorderColor: "rgba(6,20,14,.85)", pointBackgroundColor: col, spanGaps: true });
+        legendItems.push({ ico: k, label: SHORT[k] || `${m.name} (${m.unit})`, color: col, dsIdxs: groupIdxs });
       });
       if (histChart) histChart.destroy();
       const opt = chartBaseOptions();
-      opt.plugins.legend.labels.filter = (it) => !/^(Cao nhất|Thấp nhất)$/.test(it.text);
+      opt.plugins = { ...opt.plugins, legend: { display: false } };
       opt.scales.x.ticks.maxTicksLimit = 10;
       opt.scales.y.grace = "8%";
       if (multi) {
         opt.scales.y1 = { position: "right", min: 0, max: 110, grid: { drawOnChartArea: false }, ticks: { stepSize: 10, color: "rgba(148,196,170,.85)", callback: (v) => v + "%" } };
       }
       histChart = new Chart($("histChart"), { type: "line", data: { labels, datasets: ds }, options: opt });
+      renderGlassLegend("hist-legend", histChart, legendItems);
     }
 
     function groupDaily(h) {
@@ -5329,18 +5467,28 @@
       $("daily-sub").textContent = `${daily.length} ngày`;
       if (typeof Chart === "undefined") return;
       const labels = daily.map(g => dayLabel(g.d));
-      let ds;
+      const PAL = { temp: "#fb7185", hum: "#38bdf8", soil: "#fbbf24" };
+      const SHORT = { temp: "Nhiệt độ (°C)", hum: "Độ ẩm KK (%)", soil: "Độ ẩm đất (%)" };
+      let ds, legendItems;
       if (sel.length === 1) {
-        const k = sel[0], m = METRICS[k];
+        const k = sel[0], col = PAL[k] || METRICS[k].color;
         ds = [
           { type: "line", label: "Trung bình", data: daily.map(g => g[k].avg), borderColor: "#fff", backgroundColor: "#fff", borderWidth: 2, pointRadius: 3, tension: .35, order: 0 },
-          { type: "bar", label: "Thấp nhất ↔ Cao nhất", data: daily.map(g => g[k].min === null ? null : [g[k].min, g[k].max]), backgroundColor: hexA(m.color, .45), borderColor: m.color, borderWidth: 1, borderRadius: 8, borderSkipped: false, order: 1 }
+          { type: "bar", label: "Thấp nhất ↔ Cao nhất", data: daily.map(g => g[k].min === null ? null : [g[k].min, g[k].max]), backgroundColor: hexA(col, .45), borderColor: col, borderWidth: 1, borderRadius: 8, borderSkipped: false, order: 1 }
+        ];
+        legendItems = [
+          { ico: "activity", label: "Trung bình", color: "#e2f5ee", dsIdx: 0 },
+          { ico: k, label: "Thấp ↔ Cao", color: col, dsIdx: 1 }
         ];
       } else {
-        ds = sel.map(k => ({ type: "bar", label: METRICS[k].name, data: daily.map(g => g[k].avg), backgroundColor: hexA(METRICS[k].color, .7), borderRadius: 8, borderSkipped: false, maxBarThickness: 26 }));
+        ds = sel.map(k => ({ type: "bar", label: SHORT[k] || METRICS[k].name, data: daily.map(g => g[k].avg), backgroundColor: hexA(PAL[k] || METRICS[k].color, .72), borderRadius: 8, borderSkipped: false, maxBarThickness: 26 }));
+        legendItems = sel.map((k, i) => ({ ico: k, label: SHORT[k] || METRICS[k].name, color: PAL[k] || METRICS[k].color, dsIdx: i }));
       }
       if (dailyChart) dailyChart.destroy();
-      dailyChart = new Chart($("dailyChart"), { data: { labels, datasets: ds }, options: chartBaseOptions() });
+      const opt = chartBaseOptions();
+      opt.plugins = { ...opt.plugins, legend: { display: false } };
+      dailyChart = new Chart($("dailyChart"), { data: { labels, datasets: ds }, options: opt });
+      renderGlassLegend("daily-legend", dailyChart, legendItems);
     }
 
     function renderRainChart(h) {
@@ -5361,11 +5509,17 @@
           responsive: true, maintainAspectRatio: false, cutout: "48%",
           animation: { animateRotate: true, duration: 1200, easing: "easeOutQuart" },
           plugins: {
-            legend: { position: "bottom", labels: { usePointStyle: true, pointStyle: "circle", boxWidth: 8, padding: 14 } },
+            legend: { display: false },
             tooltip: { callbacks: { label: (c) => c.raw ? ` ${c.label}: ${c.raw}%` : "" } }
           }
         }
       });
+      renderGlassLegend("rain-legend", rainChart, [
+        { ico: "rain", label: "Có mưa", color: "#38bdf8", sliceIdx: 0 },
+        { ico: "sun", label: "Khô ráo", color: "#fbbf24", sliceIdx: 1 },
+        { ico: "sun", label: "Trời sáng", color: "#fde047", sliceIdx: 2 },
+        { ico: "moon", label: "Trời tối", color: "#818cf8", sliceIdx: 3 }
+      ]);
     }
 
     function renderNpkChart(h) {
@@ -5375,7 +5529,14 @@
       const labels = list.map(s => labelFor(s.t, h.days <= 3 ? 3600000 : 864e5, h.days));
       const mk = (k) => ({ label: METRICS[k].name, data: list.map(s => s[k]), borderColor: METRICS[k].color, backgroundColor: gradientFill(METRICS[k].color, .15), fill: true, tension: .35, borderWidth: 2.4, pointRadius: list.length < 30 ? 3 : 0, spanGaps: true });
       if (npkChart) npkChart.destroy();
-      npkChart = new Chart($("npkChart"), { type: "line", data: { labels, datasets: [mk("n"), mk("p"), mk("k")] }, options: chartBaseOptions() });
+      const opt = chartBaseOptions();
+      opt.plugins = { ...opt.plugins, legend: { display: false } };
+      npkChart = new Chart($("npkChart"), { type: "line", data: { labels, datasets: [mk("n"), mk("p"), mk("k")] }, options: opt });
+      renderGlassLegend("npk-legend", npkChart, [
+        { ico: "flask", label: "Đạm (N)", color: METRICS.n.color, dsIdx: 0 },
+        { ico: "flask", label: "Lân (P)", color: METRICS.p.color, dsIdx: 1 },
+        { ico: "flask", label: "Kali (K)", color: METRICS.k.color, dsIdx: 2 }
+      ]);
     }
 
     function renderEcChart(h) {
@@ -5388,7 +5549,13 @@
         { label: "TDS (ppm)", data: list.map(s => s.tds), borderColor: METRICS.tds.color, backgroundColor: gradientFill(METRICS.tds.color, .14), fill: true, tension: .35, borderWidth: 2.3, pointRadius: list.length < 30 ? 3 : 0, spanGaps: true }
       ];
       if (ecChart) ecChart.destroy();
-      ecChart = new Chart($("ecChart"), { type: "line", data: { labels, datasets: ds }, options: chartBaseOptions() });
+      const opt = chartBaseOptions();
+      opt.plugins = { ...opt.plugins, legend: { display: false } };
+      ecChart = new Chart($("ecChart"), { type: "line", data: { labels, datasets: ds }, options: opt });
+      renderGlassLegend("ec-legend", ecChart, [
+        { ico: "zap", label: "EC (µS/cm)", color: METRICS.ec.color, dsIdx: 0 },
+        { ico: "hum", label: "TDS (ppm)", color: METRICS.tds.color, dsIdx: 1 }
+      ]);
     }
 
     function heatCell(k, a) {
@@ -5398,13 +5565,13 @@
     }
     function renderDailyTable(daily) {
       const body = $("daily-body");
-      if (!daily.length) { body.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:28px">🌱 Chưa có dữ liệu trong khoảng thời gian này</td></tr>`; return; }
+      if (!daily.length) { body.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:28px">Chưa có dữ liệu trong khoảng thời gian này</td></tr>`; return; }
       body.innerHTML = [...daily].reverse().map(g => `<tr>
         <td><b>${dayLabel(g.d)}</b></td>
         <td>${heatCell("temp", g.temp)}</td>
         <td>${heatCell("hum", g.hum)}</td>
         <td>${heatCell("soil", g.soil)}</td>
-        <td><span class="tag ${g.rain > 0 ? "rain" : "dry"}">${g.rain > 0 ? "🌧️ " + g.rain.toFixed(0) + "%" : "☀️ Khô"}</span></td>
+        <td><span class="tag ${g.rain > 0 ? "rain" : "dry"}">${g.rain > 0 ? CHART_LUCIDE.rain + g.rain.toFixed(0) + "%" : CHART_LUCIDE.sun + "Khô"}</span></td>
         <td class="muted">${g.n.toLocaleString("vi-VN")}</td>
       </tr>`).join("");
     }
@@ -5424,7 +5591,7 @@
       if (!src) return;
       const box = src.querySelector(".table-box");
       if (!box) return;
-      const title = kind === "daily" ? "🗓️ Nhật ký tổng hợp theo ngày" : "📋 Nhật ký đo thời gian thực";
+      const title = kind === "daily" ? "Nhật ký tổng hợp theo ngày" : "Nhật ký đo thời gian thực";
       const sub = kind === "daily" ? "Trung bình (thấp nhất – cao nhất) theo từng ngày" : "Các lần đo gần nhất từ Google Sheet";
       const clone = box.cloneNode(true);
       clone.querySelectorAll("[id]").forEach(el => el.removeAttribute("id"));
