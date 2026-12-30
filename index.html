@@ -8,7 +8,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=JetBrains+Mono:wght@500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/MotionPathPlugin.min.js"></script>
@@ -71,7 +70,7 @@
     }
     .blob {
       position: absolute; border-radius: 50%; pointer-events: none;
-      will-change: transform; animation: blobFloat 28s ease-in-out infinite;
+      animation: blobFloat 28s ease-in-out infinite;
     }
     .b1 { width: 680px; height: 680px; background: radial-gradient(circle, rgba(16,185,129,.22) 0%, transparent 68%); top: -220px; left: -180px; }
     .b2 { width: 620px; height: 620px; background: radial-gradient(circle, rgba(14,165,233,.18) 0%, transparent 68%); top: 22%; right: -220px; animation-delay: -9s; }
@@ -112,7 +111,7 @@
     .nav-btn {
       display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; color: var(--sub);
       background: transparent; border: 0; cursor: pointer; font-weight: 600; font-size: .92rem; position: relative; overflow: hidden;
-      transition: color .3s, background .3s, transform .3s var(--spring); text-align: left;
+      transition: transform .3s var(--spring); text-align: left;
     }
     .nav-btn svg { width: 22px; height: 22px; flex: none; transition: transform .4s var(--spring); }
     .nav-btn:hover { color: var(--text); background: var(--glass); }
@@ -147,10 +146,10 @@
       border: 1px solid rgba(52, 211, 153, .2); position: relative; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
     }
     .status::before { content: ""; position: absolute; left: 12px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 0 currentColor; animation: ping 2s infinite; }
-    @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, .6); } 70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); } 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); } }
+    @keyframes ping { 0%, 100% { transform: scale(1); opacity: 1; } 65% { transform: scale(1.55); opacity: .48; } }
     .icon-btn {
       width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--text);
-      background: var(--glass); border: 1px solid var(--stroke); transition: transform .4s var(--spring), background .3s;
+      background: var(--glass); border: 1px solid var(--stroke); transition: transform .4s var(--spring);
     }
     .icon-btn:hover { background: var(--glass-2); transform: scale(1.08); }
     .icon-btn svg { width: 18px; height: 18px; }
@@ -182,13 +181,13 @@
     .tilt {
       position: relative; cursor: pointer;
       transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, var(--ty, 0px), 0) scale(var(--s, 1));
-      transition: transform .42s var(--ease), border-color .3s, box-shadow .35s var(--ease);
+      transition: transform .42s var(--ease);
     }
     .tilt::after {
       content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s;
       background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--c, #34d399) 18%, transparent), transparent 50%);
     }
-    .tilt.hovering { --s: 1.016; --ty: -4px; will-change: transform; transition: transform .12s linear, border-color .25s, box-shadow .3s var(--ease);
+    .tilt.hovering { --s: 1.016; --ty: -4px; transition: transform .12s linear;
       border-color: color-mix(in srgb, var(--c, #34d399) 42%, transparent);
       box-shadow: 0 28px 60px -28px color-mix(in srgb, var(--c, #34d399) 50%, transparent), 0 1px 0 rgba(255,255,255,.1) inset; }
     .tilt.hovering::after { opacity: 1; }
@@ -204,7 +203,7 @@
     .score svg { width: 100%; height: 100%; transform: rotate(-90deg); }
     .score circle { fill: none; stroke-width: 8.5; stroke-linecap: round; }
     .score .track { stroke: rgba(255,255,255,.08); }
-    .score .bar { stroke: url(#scoreGrad); stroke-dasharray: 289; stroke-dashoffset: calc(289 * (1 - var(--p, 0))); transition: stroke-dashoffset 1.1s var(--ease); filter: drop-shadow(0 0 6px rgba(52,211,153,.45)); }
+    .score .bar { stroke: url(#scoreGrad); stroke-dasharray: 289; stroke-dashoffset: calc(289 * (1 - var(--p, 0))); transition: none; filter: drop-shadow(0 0 6px rgba(52,211,153,.45)); }
     .score-num { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-weight: 800; font-size: 1.7rem; line-height: 1; font-family: var(--font-display); }
     .score-num small { display: block; font-size: .58rem; color: var(--sub); font-weight: 700; letter-spacing: .09em; margin-top: 4px; }
     .hero h2 { font-size: clamp(1.15rem, 1.9vw, 1.48rem); font-weight: 800; letter-spacing: -.015em; font-family: var(--font-display); }
@@ -275,10 +274,10 @@
     .m-ico .ring { position: absolute; inset: 0; transform: rotate(-90deg); }
     .m-ico .ring circle { fill: none; stroke-width: 4; stroke-linecap: round; }
     .m-ico .ring .track { stroke: rgba(255,255,255,.08); }
-    .m-ico .ring .bar { stroke: var(--c); stroke-dasharray: 151; stroke-dashoffset: calc(151 * (1 - var(--p, 0))); transition: stroke-dashoffset 1.2s var(--ease); filter: drop-shadow(0 0 5px var(--c)); }
+    .m-ico .ring .bar { stroke: var(--c); stroke-dasharray: 151; stroke-dashoffset: calc(151 * (1 - var(--p, 0))); transition: none; filter: drop-shadow(0 0 5px var(--c)); }
     .m-ico .glyph { position: absolute; inset: 13px; width: 32px; height: 32px; transition: transform .5s var(--spring); }
     .metric.hovering .m-ico .glyph { transform: scale(1.18) rotate(-6deg); }
-    .m-badge { font-size: .7rem; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--sub); border: 1px solid var(--stroke); white-space: nowrap; transition: all .4s; }
+    .m-badge { font-size: .7rem; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.07); color: var(--sub); border: 1px solid var(--stroke); white-space: nowrap; transition: transform .4s, opacity .4s; }
     .m-badge.ok { color: #6ee7b7; background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.3); }
     .m-badge.warn { color: #fcd34d; background: rgba(251,191,36,.12); border-color: rgba(251,191,36,.3); }
     .m-badge.bad { color: #fda4af; background: rgba(244,63,94,.14); border-color: rgba(244,63,94,.35); }
@@ -287,13 +286,13 @@
     .m-value { font-size: clamp(1.6rem, 2.6vw, 2.1rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; font-family: var(--font-display); }
     .m-value .unit { font-size: .5em; color: var(--sub); font-weight: 600; margin-left: 3px; }
     .m-value.bump { animation: bump .6s var(--spring); }
-    @keyframes bump { 40% { transform: scale(1.08); color: var(--c); } }
+    @keyframes bump { 40% { transform: scale(1.08); } }
     .spark { width: 100%; height: 42px; margin-top: auto; display: block; overflow: visible; }
     .spark path.line { fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 55%, transparent)); }
-    .spark path.line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: sparkDraw 1.2s var(--ease) forwards; }
+    .spark path.line { transform-origin: left center; animation: sparkDraw 1.2s var(--ease) forwards; }
     .spark circle { fill: var(--c); filter: drop-shadow(0 0 4px var(--c)); }
     .spark circle.dot { animation: sparkPulse 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
-    @keyframes sparkDraw { to { stroke-dashoffset: 0; } }
+    @keyframes sparkDraw { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
     @keyframes sparkPulse { 0%, 100% { opacity: .5; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.5); } }
     .m-foot { display: flex; justify-content: space-between; align-items: center; font-size: .72rem; color: var(--muted); margin-top: 6px; }
     .m-foot svg { width: 16px; height: 16px; transition: transform .4s var(--spring); }
@@ -302,13 +301,13 @@
 
     /* Icon động */
     .g-temp .merc { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--p, .3)); transition: transform 1.2s var(--ease); }
-    .g-temp .bulb { animation: glowPulse 2.4s ease-in-out infinite; }
+    .g-temp .bulb { filter: drop-shadow(0 0 3px #fb7185); animation: glowPulse 2.4s ease-in-out infinite; }
     .g-hum .wave-y { transform: translateY(calc((1 - var(--p, .5)) * 18px)); transition: transform 1.2s var(--ease); }
     .g-hum .wave { animation: waveX 2.2s linear infinite; }
     .g-soil .leafL, .g-soil .leafR { transform-box: fill-box; animation: sway 3s ease-in-out infinite; }
     .g-soil .leafL { transform-origin: 100% 100%; } .g-soil .leafR { transform-origin: 0% 100%; animation-delay: -1.5s; }
     @keyframes waveX { from { transform: translateX(0); } to { transform: translateX(-16px); } }
-    @keyframes glowPulse { 0%, 100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 4px #fb7185); } }
+    @keyframes glowPulse { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
 
     /* ============ BENTO ĐẤT: NPK & EC/TDS SONG SONG ============ */
     .soil-bento { display: grid; grid-template-columns: 1.12fr 1fr; gap: 16px; margin-bottom: 16px; align-items: stretch; }
@@ -318,10 +317,10 @@
     .npk-wrap { padding: 20px; margin-bottom: 0; display: flex; flex-direction: column; }
     .npk-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; flex: 1; }
     @media (max-width: 560px) { .npk-grid { grid-template-columns: 1fr; } }
-    .npk-wrap.is-live .liquid { transition: height .08s linear; }
+    .npk-wrap.is-live .liquid { transition: transform .08s linear; }
     .npk { display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 18px; background: rgba(255,255,255,.035); border: 1px solid var(--stroke); min-width: 0; }
     .tube { width: 32px; height: 82px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid var(--stroke-2); position: relative; overflow: hidden; flex: none; }
-    .liquid { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--p, 0) * 100%); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 80%, #fff), var(--c)); transition: height 1.2s var(--ease); box-shadow: 0 0 18px var(--c); }
+    .liquid { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; transform-origin: bottom; transform: scaleY(var(--p, 0)); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 80%, #fff), var(--c)); transition: transform 1.2s var(--ease); box-shadow: 0 0 18px var(--c); }
     .liquid::before { content: ""; position: absolute; left: -50%; top: -6px; width: 200%; height: 12px; border-radius: 40%; background: color-mix(in srgb, var(--c) 70%, #fff); animation: waveX 2s linear infinite; opacity: .8; }
     .liquid i { position: absolute; bottom: 0; width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.7); animation: bubble 3s ease-in infinite; }
     .liquid i:nth-child(1) { left: 6px; } .liquid i:nth-child(2) { left: 16px; animation-delay: -1s; width: 4px; height: 4px; } .liquid i:nth-child(3) { left: 22px; animation-delay: -2s; }
@@ -337,7 +336,7 @@
     .ec-sub { font-size: .76rem; color: var(--sub); margin-top: 2px; }
     .ec-advice { padding: 11px 14px; border-radius: 14px; background: rgba(255,255,255,.035); border: 1px solid var(--stroke); font-size: .82rem; color: var(--sub); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; line-height: 1.45; }
     .ec-advice b { color: var(--text); }
-    .ec-wrap.is-live .liquid { transition: height .08s linear; }
+    .ec-wrap.is-live .liquid { transition: transform .08s linear; }
     .ec-report { border-radius: 16px; border: 1px solid var(--stroke); background: rgba(0,0,0,.22); overflow: hidden; margin-top: auto; }
     .ec-report summary { cursor: pointer; list-style: none; padding: 11px 14px; font-weight: 700; font-size: .82rem; color: var(--text); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .ec-report summary::-webkit-details-marker { display: none; }
@@ -358,13 +357,13 @@
     .quick-card .q-ico { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); flex: none; font-size: 1.4rem; }
     .quick-card b { display: block; font-size: .95rem; }
     .quick-card span { color: var(--sub); font-size: .82rem; }
-    .quick-card .go { margin-left: auto; color: var(--sub); transition: transform .4s var(--spring), color .3s; }
+    .quick-card .go { margin-left: auto; color: var(--sub); transition: transform .4s var(--spring); }
     .quick-card.hovering .go { transform: translateX(5px); color: var(--c); }
 
     /* ============ NÚT ============ */
     .ctrl-btn {
       position: relative; overflow: hidden; padding: 12px 14px; border-radius: 14px; border: 1px solid transparent; color: #fff; font-weight: 700; font-size: .88rem;
-      cursor: pointer; transition: transform .35s var(--spring), box-shadow .35s, filter .3s; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      cursor: pointer; transition: transform .35s var(--spring); display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     }
     .ctrl-btn:hover { transform: translateY(-2px) scale(1.02); filter: brightness(1.1); }
     .ctrl-btn:active { transform: scale(.96); }
@@ -373,16 +372,16 @@
     .btn-manual { background: linear-gradient(135deg, #f59e0b, #ea580c); box-shadow: 0 10px 24px -12px #f59e0b; }
     .btn-on { background: linear-gradient(135deg, #10b981, #65a30d); box-shadow: 0 10px 24px -12px #10b981; }
     .btn-off { background: linear-gradient(135deg, #f43f5e, #be123c); box-shadow: 0 10px 24px -12px #f43f5e; }
-    .ghost-btn { padding: 9px 14px; border-radius: 12px; border: 1px solid var(--stroke-2); background: var(--glass); color: var(--text); font-weight: 600; font-size: .82rem; cursor: pointer; transition: all .3s var(--spring); display: inline-flex; align-items: center; gap: 6px; position: relative; overflow: hidden; }
+    .ghost-btn { padding: 9px 14px; border-radius: 12px; border: 1px solid var(--stroke-2); background: var(--glass); color: var(--text); font-weight: 600; font-size: .82rem; cursor: pointer; transition: transform .3s var(--spring), opacity .3s var(--spring); display: inline-flex; align-items: center; gap: 6px; position: relative; overflow: hidden; }
     .ghost-btn:hover { background: var(--glass-2); transform: translateY(-1px); border-color: rgba(52,211,153,.4); }
     .full { grid-column: 1 / -1; }
 
     /* Segmented control có thanh trượt */
     .seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 5px; border-radius: 16px; background: rgba(0,0,0,.25); border: 1px solid var(--stroke); }
-    .seg button { position: relative; z-index: 1; border: 0; background: none; color: var(--sub); font-weight: 700; font-size: .84rem; padding: 10px 8px; border-radius: 12px; cursor: pointer; transition: color .35s; line-height: 1.2; }
+    .seg button { position: relative; z-index: 1; border: 0; background: none; color: var(--sub); font-weight: 700; font-size: .84rem; padding: 10px 8px; border-radius: 12px; cursor: pointer; transition: none; line-height: 1.2; }
     .seg button small { display: block; font-weight: 500; font-size: .68rem; opacity: .75; }
     .seg button.active { color: #03140c; }
-    .seg-thumb { position: absolute; top: 5px; bottom: 5px; left: 5px; width: 0; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 8px 20px -8px rgba(52,211,153,.7); transition: transform .5s var(--spring), width .5s var(--spring); }
+    .seg-thumb { position: absolute; top: 5px; bottom: 5px; left: 5px; width: 0; border-radius: 12px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 8px 20px -8px rgba(52,211,153,.7); transition: transform .5s var(--spring); }
 
     /* ============ ĐIỀU KHIỂN THIẾT BỊ ============ */
     .ctrl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
@@ -407,7 +406,7 @@
     #dev-roof .roof-slide-l,
     #dev-roof .roof-slide-r {
       transition: transform .7s cubic-bezier(.34, 1.2, .64, 1);
-      will-change: transform;
+
     }
     #dev-roof.is-open .roof-slide-l { transform: translateX(-54px); }
     #dev-roof.is-open .roof-slide-r { transform: translateX(54px); }
@@ -422,7 +421,7 @@
     #dev-roof .rf-foliage {
       transform-box: fill-box; transform-origin: 50% 100%;
       filter: brightness(.84) saturate(.9);
-      transition: filter .7s ease;
+      transition: none;
     }
     #dev-roof.is-open .rf-foliage {
       filter: brightness(1.16) saturate(1.14);
@@ -442,7 +441,7 @@
     #dev-mist .mist circle:nth-child(6) { animation-delay: -1s; } #dev-mist .mist circle:nth-child(7) { animation-delay: -1.2s; }
     #dev-mist .mist circle:nth-child(8) { animation-delay: -1.4s; }
     @keyframes mist { 0% { opacity: 0; transform: translate(0, 0) scale(.3); } 20% { opacity: .9; } 100% { opacity: 0; transform: translate(var(--dx, 0px), 70px) scale(1.6); } }
-    #dev-mist .nozzle-led { fill: #475569; transition: fill .4s; }
+    #dev-mist .nozzle-led { fill: #475569; transition: none; }
     #dev-mist.is-on .nozzle-led { fill: #38bdf8; filter: drop-shadow(0 0 6px #38bdf8); }
     #dev-mist .plant { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 4s ease-in-out infinite; }
     /* Đèn chiếu sáng */
@@ -451,12 +450,12 @@
     #dev-light.is-on .bulb-glow { opacity: .85; }
     #dev-light .bulb-cone { opacity: 0; transition: opacity .45s ease; }
     #dev-light.is-on .bulb-cone { opacity: .42; }
-    #dev-light .bulb-core { fill: #475569; transition: fill .35s, filter .35s; }
+    #dev-light .bulb-core { fill: #475569; transition: none; }
     #dev-light.is-on .bulb-core { fill: #fef08a; filter: drop-shadow(0 0 12px #fbbf24); }
     #dev-light .bulb-ray { opacity: 0; stroke: #fde047; stroke-width: 2.5; stroke-linecap: round; transition: opacity .35s; }
     #dev-light.is-on .bulb-ray { opacity: .9; }
     #dev-light .plant { transform-box: fill-box; transform-origin: 50% 100%; animation: sway 4s ease-in-out infinite; }
-    .dev-state { font-size: .75rem; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid var(--stroke); color: var(--sub); white-space: nowrap; transition: all .4s; }
+    .dev-state { font-size: .75rem; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid var(--stroke); color: var(--sub); white-space: nowrap; transition: transform .4s, opacity .4s; }
     .dev-state.on { color: #6ee7b7; background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.35); box-shadow: 0 0 20px -6px rgba(52,211,153,.6); }
     .hw-line { font-size: .78rem; color: var(--sub); padding: 9px 12px; border-radius: 12px; background: rgba(0,0,0,.2); border: 1px dashed var(--stroke-2); }
     .rules { padding: 22px; }
@@ -470,7 +469,7 @@
     .cam-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
     .cam-head h2 { font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 8px; font-family: var(--font-display); }
     .cam-url-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-    .cam-url-bar input { flex: 1; min-width: 220px; background: rgba(0,0,0,.3); color: var(--text); border: 1px solid var(--stroke-2); border-radius: 12px; padding: 11px 14px; font-size: .85rem; outline: none; transition: border-color .3s, box-shadow .3s; }
+    .cam-url-bar input { flex: 1; min-width: 220px; background: rgba(0,0,0,.3); color: var(--text); border: 1px solid var(--stroke-2); border-radius: 12px; padding: 11px 14px; font-size: .85rem; outline: none; transition: none; }
     .cam-url-bar input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(52,211,153,.15); }
     .cam-url-bar button { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #03140c; border: none; border-radius: 12px; padding: 10px 16px; font-weight: 800; font-size: .84rem; cursor: pointer; transition: transform .3s var(--spring); }
     .cam-url-bar button:hover { transform: scale(1.04); }
@@ -481,14 +480,14 @@
     .cam-frame::before { left: 12px; bottom: 12px; border-right: 0; border-top: 0; border-radius: 0 0 0 8px; }
     .cam-frame::after { right: 12px; bottom: 12px; border-left: 0; border-top: 0; border-radius: 0 0 8px 0; }
     .cam-frame .scanline { position: absolute; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, transparent, rgba(52,211,153,.45), transparent); animation: scan 4s linear infinite; pointer-events: none; z-index: 1; }
-    @keyframes scan { from { top: 0; } to { top: 100%; } }
+    @keyframes scan { from { transform: translateY(0); } to { transform: translateY(var(--scan-h, 280px)); } }
     /* Hiệu ứng quét xanh dương khi xử lý/phân tích ảnh & cảnh báo ảnh tối chụp lại */
     #cam-leaf-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
     .cam-leaf-pill {
       position: absolute; bottom: 12px; left: 12px; z-index: 3; pointer-events: none;
       padding: 4px 10px; border-radius: 999px; font-size: .71rem; font-weight: 700;
       background: rgba(4, 18, 12, .84); border: 1px solid rgba(52, 211, 153, .5);
-      color: #6ee7b7; display: none; backdrop-filter: blur(6px);
+      color: #6ee7b7; display: none; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
     }
     .cam-leaf-pill.empty { border-color: rgba(148, 163, 184, .4); color: #cbd5e1; }
     .cam-scan-overlay {
@@ -513,7 +512,7 @@
       display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
       background: rgba(3, 18, 32, .86); border: 1px solid rgba(56,189,248,.65);
       color: #e0f2fe; font-size: .8rem; font-weight: 700; letter-spacing: .01em;
-      box-shadow: 0 10px 28px -8px rgba(14,165,233,.65); backdrop-filter: blur(8px);
+      box-shadow: 0 10px 28px -8px rgba(14,165,233,.65); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
     }
     .cam-scan-pill i { width: 8px; height: 8px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 10px #38bdf8; animation: recBlink 1s infinite; }
     .cam-scan-overlay.is-dark .cam-scan-pill { border-color: rgba(251,191,36,.7); color: #fef3c7; box-shadow: 0 10px 28px -8px rgba(245,158,11,.55); }
@@ -524,7 +523,7 @@
       100% { transform: translateY(0); opacity: .9; }
     }
     .cam-frame img { width: 100%; max-height: 440px; object-fit: contain; display: block; color: var(--muted); font-size: .85rem; text-align: center; }
-    .cam-badge { position: absolute; top: 12px; left: 12px; padding: 5px 12px; border-radius: 999px; font-size: .74rem; font-weight: 700; background: rgba(4,14,10,.8); border: 1px solid var(--stroke-2); color: var(--sub); z-index: 3; backdrop-filter: blur(6px); max-width: calc(100% - 24px); }
+    .cam-badge { position: absolute; top: 12px; left: 12px; padding: 5px 12px; border-radius: 999px; font-size: .74rem; font-weight: 700; background: rgba(4,14,10,.8); border: 1px solid var(--stroke-2); color: var(--sub); z-index: 3; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); max-width: calc(100% - 24px); }
     .cam-badge.live { background: rgba(225,29,72,.9); border-color: #fb7185; color: #fff; box-shadow: 0 0 20px -2px rgba(244,63,94,.7); }
     .cam-badge.rec { left: auto; right: 12px; background: rgba(234,88,12,.92); border-color: #fdba74; color: #fff; display: none; animation: recBlink 1.2s infinite; }
     @keyframes recBlink { 50% { opacity: .55; } }
@@ -536,13 +535,13 @@
     .tools[open] summary::after { transform: rotate(180deg); }
     .tools[open] .cam-mini { animation: revealIn .5s var(--ease); }
     .cam-mini { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 0 12px 12px; }
-    .cam-mini button, .cam-mini select { background: rgba(255,255,255,.05); color: var(--text); border: 1px solid var(--stroke-2); border-radius: 11px; padding: 9px 10px; font-size: .8rem; cursor: pointer; transition: all .3s var(--spring); font-weight: 600; }
+    .cam-mini button, .cam-mini select { background: rgba(255,255,255,.05); color: var(--text); border: 1px solid var(--stroke-2); border-radius: 11px; padding: 9px 10px; font-size: .8rem; cursor: pointer; transition: transform .3s var(--spring), opacity .3s var(--spring); font-weight: 600; }
     .cam-mini button:hover { background: rgba(255,255,255,.1); transform: translateY(-2px); }
     .cam-mini select { grid-column: span 2; color: #e2e8f0; border-color: rgba(56,189,248,.5); }
     .cam-mini select option { background: #0b1d16; }
     @media (max-width: 420px) { .cam-mini select { grid-column: 1 / -1; } }
     .cam-msg { margin-top: 10px; font-size: .82rem; color: #fde68a; min-height: 18px; padding: 10px 12px; border-radius: 12px; background: rgba(251,191,36,.06); border: 1px solid rgba(251,191,36,.15); line-height: 1.5; }
-    .ai-box { background: rgba(255,255,255,.035); border: 1px solid var(--stroke); border-radius: 18px; padding: 16px; margin-bottom: 12px; transition: transform .4s var(--spring), border-color .3s; }
+    .ai-box { background: rgba(255,255,255,.035); border: 1px solid var(--stroke); border-radius: 18px; padding: 16px; margin-bottom: 12px; transition: transform .4s var(--spring); }
     .ai-box:hover { transform: translateY(-3px); border-color: var(--stroke-2); }
     .ai-box h3 { font-size: .92rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .ai-pill { font-size: .7rem; padding: 4px 10px; border-radius: 999px; font-weight: 700; }
@@ -567,7 +566,7 @@
     #view-data .filter-label .fl-dot.alt { background: #7dd3fc; box-shadow: 0 0 10px #38bdf8; }
     #view-data .chips { position: relative; display: flex; gap: 3px; padding: 5px; border-radius: 14px; background: rgba(0,0,0,.3); border: 1px solid var(--stroke); overflow-x: auto; scrollbar-width: none; max-width: 100%; }
     #view-data .chips::-webkit-scrollbar { display: none; }
-    #view-data .chip { position: relative; z-index: 1; border: 0; background: none; color: var(--sub); font-weight: 700; font-size: .8rem; padding: 8px 13px; border-radius: 11px; cursor: pointer; white-space: nowrap; transition: color .35s; }
+    #view-data .chip { position: relative; z-index: 1; border: 0; background: none; color: var(--sub); font-weight: 700; font-size: .8rem; padding: 8px 13px; border-radius: 11px; cursor: pointer; white-space: nowrap; transition: none; }
     #view-data .chip:hover { color: var(--text); }
     #view-data .chip.active { color: #03140c; }
     #view-data .chips .seg-thumb { border-radius: 11px; }
@@ -596,7 +595,7 @@
     #view-data .trend.down { color: #7dd3fc; background: rgba(56,189,248,.12); }
     #view-data .trend.flat { color: var(--sub); background: rgba(255,255,255,.06); }
     #view-data .bar-mini { height: 8px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; margin-top: 12px; }
-    #view-data .bar-mini i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--c, var(--accent)), var(--accent-2)); transition: width 1.2s var(--ease); }
+    #view-data .bar-mini i { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); border-radius: inherit; background: linear-gradient(90deg, var(--c, var(--accent)), var(--accent-2)); transition: transform 1.2s var(--ease); }
     #view-data .chart-card { padding: 20px; margin-bottom: 16px; position: relative; border-radius: 22px; min-width: 0; max-width: 100%; }
     #view-data .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; padding-bottom: 13px; border-bottom: 1px solid var(--stroke); }
     #view-data .sec-head h3 { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; font-family: var(--font-display); }
@@ -610,18 +609,18 @@
     #view-data .loading .chart-box, #view-data .loading .kpi { position: relative; }
     #view-data .loading .chart-box::after, #view-data .loading .kpi::after {
       content: ""; position: absolute; inset: 0; border-radius: 14px;
-      background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.07) 50%, transparent 80%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite;
+      background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.07) 50%, transparent 80%); animation: shimmer 1.2s linear infinite;
     }
-    @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    @keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
     #view-data .table-box { overflow-x: auto; border-radius: 14px; border: 1px solid var(--stroke); background: rgba(0,0,0,.14); max-width: 100%; }
     #view-data table { width: 100%; border-collapse: collapse; text-align: left; font-size: .86rem; white-space: nowrap; }
     #view-data th, #view-data td { padding: 12px 16px; border-bottom: 1px solid var(--stroke); }
-    #view-data th { color: var(--sub); font-weight: 700; font-size: .71rem; text-transform: uppercase; letter-spacing: .07em; background: rgba(6,20,14,.72); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 2; }
-    #view-data tbody tr { transition: background .25s; }
+    #view-data th { color: var(--sub); font-weight: 700; font-size: .71rem; text-transform: uppercase; letter-spacing: .07em; background: rgba(6,20,14,.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 2; }
+    #view-data tbody tr { transition: none; }
     #view-data tbody tr:nth-child(even) { background: rgba(255,255,255,.015); }
     #view-data tbody tr:hover { background: rgba(52,211,153,.07); }
     #view-data tbody tr.new-row { animation: rowIn .8s var(--ease); }
-    @keyframes rowIn { from { background: rgba(52,211,153,.25); } to { background: transparent; } }
+    @keyframes rowIn { from { opacity: .3; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
     #view-data tr:last-child td { border-bottom: none; }
     #view-data .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: .72rem; font-weight: 700; background: rgba(255,255,255,.06); }
     #view-data .tag.rain { color: #7dd3fc; background: rgba(56,189,248,.14); }
@@ -656,7 +655,7 @@
     .scale { margin: 6px 0 18px; }
     .scale-bar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; position: relative; }
     .scale-bar span { height: 100%; }
-    .scale-marker { position: absolute; top: -6px; width: 4px; height: 24px; border-radius: 4px; background: #fff; box-shadow: 0 0 12px #fff; transform: translateX(-50%); transition: left 1.2s var(--spring); }
+    .scale-marker { position: absolute; top: -6px; width: 4px; height: 24px; border-radius: 4px; background: #fff; box-shadow: 0 0 12px #fff; transform: translateX(-50%); transition: transform 1.2s var(--spring); }
     .scale-wrap { position: relative; }
     .scale-labels { display: flex; font-size: .68rem; color: var(--sub); margin-top: 8px; }
     .scale-labels span { text-align: center; }
@@ -671,7 +670,7 @@
     /* ============ TOAST ============ */
     .toasts { position: fixed; right: 18px; top: 18px; z-index: 2000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
     .toast { pointer-events: auto; min-width: 240px; max-width: 360px; padding: 12px 16px; border-radius: 16px; font-size: .85rem; font-weight: 600;
-      background: rgba(10, 28, 20, .92); border: 1px solid var(--stroke-2); backdrop-filter: blur(12px); box-shadow: 0 20px 40px -10px rgba(0,0,0,.6);
+      background: rgba(10, 28, 20, .92); border: 1px solid var(--stroke-2); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 20px 40px -10px rgba(0,0,0,.6);
       display: flex; gap: 10px; align-items: center; animation: toastIn .55s var(--spring); }
     .toast.out { animation: toastOut .4s var(--ease) forwards; }
     .toast .t-ico { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: rgba(52,211,153,.18); flex: none; }
@@ -712,7 +711,7 @@
     .icon-btn.sm .ico { font-size: 1rem; font-weight: 800; line-height: 1; }
 
     .data-tabs { display: flex; gap: 4px; padding: 5px; margin: 0 0 12px; border-radius: 14px; background: rgba(0,0,0,.28); border: 1px solid var(--stroke); }
-    .data-tab { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 6px; border: 0; border-radius: 10px; background: none; color: var(--sub); font-weight: 700; font-size: .74rem; cursor: pointer; white-space: nowrap; transition: color .25s, background .25s; }
+    .data-tab { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 6px; border: 0; border-radius: 10px; background: none; color: var(--sub); font-weight: 700; font-size: .74rem; cursor: pointer; white-space: nowrap; transition: none; }
     .data-tab span { font-size: 1rem; line-height: 1; }
     .data-tab.active { color: #03140c; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 8px 20px -10px rgba(52,211,153,.6); }
     .data-panel { display: none; }
@@ -829,7 +828,7 @@
         radial-gradient(1000px 760px at 88% 82%, rgba(14, 165, 233, .15) 0%, transparent 58%),
         radial-gradient(900px 640px at 32% 108%, rgba(52, 211, 153, .12) 0%, transparent 60%),
         linear-gradient(180deg, #040d09 0%, #020705 100%);
-      transition: filter 1.2s var(--ease-cine), background 1.2s var(--ease-cine);
+      transition: none;
     }
     body.is-night .bg-aurora {
       background:
@@ -865,12 +864,11 @@
     /* ============ CINEMATIC OPENING — BOTANICAL AWAKENING ============ */
     body.pre-intro .app {
       opacity: 0;
-      transform: scale(1.045) translateY(12px);
-      filter: blur(10px);
+
       pointer-events: none;
     }
     .app {
-      transition: opacity 1.05s var(--ease-out-expo), transform 1.15s var(--ease-out-expo), filter 1.05s var(--ease-out-expo);
+      transition: opacity 1.05s var(--ease-out-expo), transform 1.15s var(--ease-out-expo);
       transform-origin: 50% 35%;
     }
     body.app-entered .app {
@@ -882,6 +880,8 @@
     body.app-entered .sidebar {
       animation: sideEnter .95s var(--ease-out-expo) backwards;
     }
+    body.app-entered main { animation: gardenEnter 1.15s var(--ease-out-expo); }
+    @keyframes gardenEnter { from { transform: scale(1.045) translateY(12px); } to { transform: none; } }
     body.app-entered .topbar {
       animation: topEnter .85s .12s var(--ease-out-expo) backwards;
     }
@@ -890,8 +890,8 @@
       to { opacity: 1; transform: none; }
     }
     @keyframes topEnter {
-      from { opacity: 0; transform: translateY(-14px); filter: blur(6px); }
-      to { opacity: 1; transform: none; filter: none; }
+      from { opacity: 0; transform: translateY(-14px); }
+      to { opacity: 1; transform: none; }
     }
 
     /* ============ MÀN HÌNH INTRO (GSAP 3 + SVG) ============ */
@@ -900,13 +900,13 @@
       display: grid; place-items: center; overflow: hidden;
       background: radial-gradient(circle at 50% 48%, #0f332c 0%, #09201c 46%, #061116 100%);
       font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-      will-change: opacity;
+
     }
     .splash-fireflies {
       position: absolute; inset: 0; pointer-events: none; overflow: hidden;
     }
     .splash-ff {
-      position: absolute; border-radius: 50%; pointer-events: none; will-change: transform, opacity;
+      position: absolute; border-radius: 50%; pointer-events: none;
       background: radial-gradient(circle, #fef08a 0%, #34d399 55%, transparent 100%);
       box-shadow: 0 0 8px rgba(52, 211, 153, .65);
     }
@@ -917,7 +917,7 @@
     .splash-stage {
       position: relative; z-index: 2; width: min(92vw, 600px);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      will-change: transform, opacity;
+
     }
     #splash-svg {
       width: 100%; max-width: 560px; height: auto; overflow: visible;
@@ -935,13 +935,13 @@
       background: linear-gradient(100deg, #ecfdf5 8%, #a7f3d0 45%, #fef08a 75%, #ecfdf5 96%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
       text-shadow: 0 0 28px rgba(52, 211, 153, .22);
-      opacity: 0; will-change: transform, opacity;
+      opacity: 0;
     }
     .splash-title-sheen {
       position: absolute; top: 0; bottom: 0; left: -65%; width: 55%;
       background: linear-gradient(105deg, transparent 0%, rgba(254, 240, 138, .35) 50%, transparent 100%);
       transform: skewX(-22deg); pointer-events: none; opacity: 0;
-      mix-blend-mode: screen; will-change: transform, opacity;
+      mix-blend-mode: screen;
     }
     .splash-skip-btn {
       position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
@@ -950,7 +950,7 @@
       color: rgba(209, 250, 229, .58); font-family: 'Be Vietnam Pro', system-ui, sans-serif;
       font-size: .78rem; font-weight: 500; letter-spacing: .04em;
       cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-      transition: color .25s ease, background .25s ease, border-color .25s ease;
+      transition: none;
     }
     .splash-skip-btn:hover {
       color: #ecfdf5; background: rgba(16, 185, 129, .22); border-color: rgba(167, 243, 208, .42);
@@ -994,20 +994,20 @@
       animation: viewStageOut .26s var(--ease) forwards;
     }
     @keyframes viewStageIn {
-      from { opacity: 0; transform: translate3d(calc(var(--vdir, 1) * 26px), 0, 0) scale(.988); filter: blur(6px); }
-      to { opacity: 1; transform: none; filter: none; }
+      from { opacity: 0; transform: translate3d(calc(var(--vdir, 1) * 26px), 0, 0) scale(.988); }
+      to { opacity: 1; transform: none; }
     }
     @keyframes viewStageOut {
-      from { opacity: 1; transform: none; filter: none; }
-      to { opacity: 0; transform: translate3d(calc(var(--vdir, 1) * -22px), 0, 0) scale(.985); filter: blur(6px); }
+      from { opacity: 1; transform: none; }
+      to { opacity: 0; transform: translate3d(calc(var(--vdir, 1) * -22px), 0, 0) scale(.985); }
     }
     .view.active .reveal {
       animation: opticalReveal .68s var(--ease-out-expo) backwards;
       animation-delay: calc(var(--i, 0) * 58ms + 40ms);
     }
     @keyframes opticalReveal {
-      from { opacity: 0; transform: translate3d(0, 20px, 0) scale(.982); filter: blur(7px); }
-      to { opacity: 1; transform: none; filter: none; }
+      from { opacity: 0; transform: translate3d(0, 20px, 0) scale(.982); }
+      to { opacity: 1; transform: none; }
     }
 
     /* ============ SIDEBAR ARCHITECTURAL REFINEMENT & MAGNETIC INDICATOR ============ */
@@ -1041,11 +1041,11 @@
       background: linear-gradient(135deg, rgba(52, 211, 153, .20), rgba(230, 198, 117, .10) 65%, rgba(56, 189, 248, .12));
       border: 1px solid rgba(52, 211, 153, .38);
       box-shadow: 0 12px 28px -12px rgba(52, 211, 153, .48), inset 0 1px 0 rgba(255, 255, 255, .14);
-      transition: transform .52s var(--spring), height .4s var(--ease-cine), width .52s var(--spring), opacity .3s;
+      transition: transform .52s var(--spring), opacity .3s;
     }
     .nav-btn {
       z-index: 1; padding: 12px 14px; border-radius: 14px; color: var(--sub);
-      transition: color .28s, transform .3s var(--spring);
+      transition: transform .3s var(--spring);
     }
     .nav-btn:hover { color: var(--text); background: rgba(255, 255, 255, .035); }
     .nav-btn.active {
@@ -1062,7 +1062,7 @@
       padding: 8px 10px; border-radius: 11px; border: 1px solid rgba(230, 198, 117, .24);
       background: rgba(230, 198, 117, .07); color: var(--gold);
       font-family: var(--font-mono); font-size: .68rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
-      cursor: pointer; transition: all .3s var(--spring);
+      cursor: pointer; transition: transform .3s var(--spring), opacity .3s var(--spring);
     }
     .replay-intro-btn:hover {
       background: rgba(230, 198, 117, .15); border-color: rgba(230, 198, 117, .5);
@@ -1103,8 +1103,8 @@
     }
     .page-title.swap { animation: titleClipIn .55s var(--ease-out-expo) both; }
     @keyframes titleClipIn {
-      from { opacity: 0; transform: translateY(22px); filter: blur(6px); }
-      to { opacity: 1; transform: none; filter: none; }
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: none; }
     }
     .clock {
       font-family: var(--font-mono); font-size: .78rem; letter-spacing: .03em;
@@ -1225,7 +1225,7 @@
     /* Quỹ đạo Mặt trời & Mặt trăng */
     .lg-celestial {
       transition: transform 1.1s cubic-bezier(.22, 1, .36, 1), opacity 1s ease;
-      will-change: transform, opacity;
+
     }
     .lg-sun-rays { transform-box: fill-box; transform-origin: center; animation: spin 28s linear infinite; }
     .lg-stars circle { animation: twinkle 3.2s ease-in-out infinite; }
@@ -1241,7 +1241,7 @@
     .lg-plant {
       transform-box: fill-box; transform-origin: 50% 100%;
       animation: lgPlantSway 4.2s ease-in-out infinite;
-      will-change: transform;
+
     }
     .lg-plant.p2 { animation-duration: 4.8s; animation-delay: -1.1s; }
     .lg-plant.p3 { animation-duration: 3.9s; animation-delay: -2.2s; }
@@ -1249,7 +1249,7 @@
     .lg-plant.p5 { animation-duration: 4.4s; animation-delay: -3s; }
     @keyframes lgPlantSway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.8deg); } }
     .lg-leaf-l, .lg-leaf-r {
-      transform-box: fill-box; transition: transform 1s var(--ease), filter 1s ease;
+      transform-box: fill-box; transition: transform 1s var(--ease);
     }
     .lg-leaf-l { transform-origin: 100% 100%; }
     .lg-leaf-r { transform-origin: 0% 100%; }
@@ -1324,7 +1324,7 @@
       border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.06);
       color: #a7f3d0; font-size: .65rem; font-weight: 600; padding: 3px 7px;
       border-radius: 999px; cursor: pointer; line-height: 1.3;
-      transition: background .2s, border-color .2s, color .2s;
+      transition: none;
     }
     .lg-tbtn:hover { background: rgba(52, 211, 153, .2); border-color: rgba(52, 211, 153, .45); color: #ecfdf5; }
     .lg-tbtn.active { background: rgba(52, 211, 153, .28); border-color: #34d399; color: #fff; }
@@ -1388,12 +1388,12 @@
     /* ============ CONTROL DECK — LIVE AURA & PUMP/FERT SCHEMATICS ============ */
     .device {
       overflow: hidden;
-      transition: border-color .45s var(--ease), box-shadow .5s var(--ease), transform .4s var(--ease);
+      transition: transform .4s var(--ease);
     }
     .device::before {
       content: ""; position: absolute; left: 16%; right: 16%; top: 0; height: 2px; border-radius: 99px;
       background: linear-gradient(90deg, transparent, var(--c), transparent);
-      opacity: .22; transition: opacity .5s, left .5s, right .5s;
+      opacity: .22; transition: opacity .5s;
     }
     .device.is-open::before, .device.is-on::before { left: 6%; right: 6%; opacity: .95; box-shadow: 0 0 18px var(--c); }
     .device.is-open, .device.is-on {
@@ -1429,7 +1429,11 @@
     #dev-pump .water-jet circle { animation: mist 1.25s ease-out infinite; }
     #dev-pump .water-jet circle:nth-child(2n) { animation-delay: -.4s; }
     #dev-pump .water-jet circle:nth-child(3n) { animation-delay: -.8s; }
-    @keyframes flowDash { to { stroke-dashoffset: -40; } }
+    @keyframes flowDash { to { transform: translate(var(--dx),var(--dy)); } }
+    .pipe-flow { --dx: 40px; --dy: 0px; }
+    .fert-flow { --dx: 32px; --dy: 0px; }
+    .pipe-flow.down { --dx: 0px; --dy: 40px; }
+    .fert-flow.down { --dx: 0px; --dy: 32px; }
 
     .fert-bubbles circle { opacity: 0; }
     #dev-fertilizer.is-on .fert-bubbles circle { animation: fertRise 1.6s ease-in infinite; }
@@ -1440,9 +1444,9 @@
     #dev-fertilizer.is-on .fert-rotor { animation: spin 2.2s linear infinite; }
     #dev-fertilizer.is-on .fert-flow { opacity: 1; animation: flowDash .85s linear infinite; }
     .fert-flow { stroke-dasharray: 6 10; opacity: .20; transition: opacity .4s; }
-    #dev-fertilizer .fert-led { fill: #475569; transition: fill .35s; }
+    #dev-fertilizer .fert-led { fill: #475569; transition: none; }
     #dev-fertilizer.is-on .fert-led { fill: #c4b5fd; filter: drop-shadow(0 0 8px #a78bfa); }
-    #dev-light .plant { filter: brightness(.82); transition: filter .55s ease; }
+    #dev-light .plant { filter: brightness(.82); transition: none; }
     #dev-light.is-on .plant { filter: brightness(1.16) saturate(1.12); }
     #dev-mist .mist { filter: blur(1.8px); }
     @keyframes fertRise { 0% { opacity: 0; transform: translateY(0); } 25% { opacity: .92; } 100% { opacity: 0; transform: translateY(-48px); } }
@@ -1490,12 +1494,12 @@
     /* ============ MODAL POLISH (APPLE FOCUS MODE) ============ */
     .modal-bg {
       background: rgba(3, 8, 11, .58);
-      backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
-      transition: opacity .35s ease, visibility .35s ease;
+      backdrop-filter: blur(12px) saturate(140%); -webkit-backdrop-filter: blur(12px) saturate(140%);
+      transition: opacity .35s ease;
     }
     .modal {
       background: rgba(16, 26, 32, .78);
-      backdrop-filter: blur(32px) saturate(180%); -webkit-backdrop-filter: blur(32px) saturate(180%);
+      backdrop-filter: blur(12px) saturate(180%); -webkit-backdrop-filter: blur(12px) saturate(180%);
       border: 0; border-top: 1px solid rgba(255, 255, 255, .14);
       border-radius: 28px;
       box-shadow: 0 40px 100px -20px rgba(0, 0, 0, .85);
@@ -1532,8 +1536,8 @@
       padding: 7px 8px !important; border-radius: 999px !important;
       flex-direction: row !important; align-items: center; gap: 4px;
       background: rgba(15, 25, 31, .68) !important;
-      backdrop-filter: blur(28px) saturate(180%) !important;
-      -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+      backdrop-filter: blur(12px) saturate(180%) !important;
+      -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
       border: 0 !important;
       border-top: 1px solid rgba(255, 255, 255, .14) !important;
       box-shadow: 0 22px 54px -12px rgba(0, 0, 0, .78), 0 0 0 1px rgba(255, 255, 255, .04) inset !important;
@@ -1551,7 +1555,7 @@
       background: linear-gradient(135deg, rgba(52, 211, 153, .14), rgba(255, 255, 255, .08)) !important;
       border: 1px solid rgba(52, 211, 153, .55) !important;
       box-shadow: 0 0 14px rgba(52, 211, 153, .28), inset 0 1px 0 rgba(255, 255, 255, .16) !important;
-      transition: transform .48s cubic-bezier(.34, 1.56, .64, 1), width .42s cubic-bezier(.34, 1.56, .64, 1), height .35s ease, opacity .25s ease !important;
+      transition: transform .48s cubic-bezier(.34, 1.56, .64, 1), opacity .25s ease !important;
     }
     .nav-indicator::before, .nav-indicator::after { display: none !important; content: none !important; }
     .nav-btn {
@@ -1562,7 +1566,7 @@
       color: rgba(226, 245, 238, .66) !important;
       background: transparent !important; box-shadow: none !important;
       white-space: nowrap;
-      transition: color .25s ease, transform .35s cubic-bezier(.34, 1.56, .64, 1) !important;
+      transition: transform .35s cubic-bezier(.34, 1.56, .64, 1) !important;
     }
     .nav-btn:hover { color: #f0fdf4 !important; background: rgba(255, 255, 255, .05) !important; }
     .nav-btn:active { transform: scale(.94) !important; }
@@ -1578,7 +1582,7 @@
     /* 2. Apple Frosted Glass Tiles (Bỏ viền cứng & hộp lồng hộp) */
     .glass {
       background: rgba(255, 255, 255, .06) !important;
-      backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+      backdrop-filter: blur(12px) saturate(160%); -webkit-backdrop-filter: blur(12px) saturate(160%);
       border: 0 !important;
       border-top: 1px solid rgba(255, 255, 255, .08) !important;
       border-radius: 26px !important;
@@ -1595,7 +1599,7 @@
     .page-title { font-size: clamp(1.25rem, 2.2vw, 1.65rem); }
     .clock, .status, .icon-btn {
       background: rgba(255, 255, 255, .06); border: 0; border-top: 1px solid rgba(255, 255, 255, .1);
-      backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+      backdrop-filter: blur(12px) saturate(160%); -webkit-backdrop-filter: blur(12px) saturate(160%);
     }
 
     /* 3. Dynamic Island / Stacked Notification Center */
@@ -1614,10 +1618,10 @@
     .notif-island {
       width: min(100%, 440px); border-radius: 26px; overflow: hidden;
       background: rgba(14, 24, 30, .78);
-      backdrop-filter: blur(28px) saturate(180%); -webkit-backdrop-filter: blur(28px) saturate(180%);
+      backdrop-filter: blur(12px) saturate(180%); -webkit-backdrop-filter: blur(12px) saturate(180%);
       border: 0; border-top: 1px solid rgba(255, 255, 255, .14);
       box-shadow: 0 18px 46px -14px rgba(0, 0, 0, .75);
-      transition: transform .48s cubic-bezier(.34, 1.56, .64, 1), background .3s ease, box-shadow .35s ease;
+      transition: transform .48s cubic-bezier(.34, 1.56, .64, 1);
       transform-origin: 50% 0%;
     }
     .notif-island.has-alerts {
@@ -1650,10 +1654,10 @@
     .notif-chev { color: rgba(255, 255, 255, .5); transition: transform .4s cubic-bezier(.34, 1.56, .64, 1); font-size: .78rem; }
     .notif-island.expanded .notif-chev { transform: rotate(180deg); }
     .notif-body {
-      max-height: 0; opacity: 0; overflow: hidden; padding: 0 12px;
-      transition: max-height .45s cubic-bezier(.22, 1, .36, 1), opacity .3s ease, padding .35s ease;
+      transform-origin: top; transform: scaleY(.75); max-height: 0; opacity: 0; overflow: hidden; padding: 0 12px;
+      transition: transform .45s cubic-bezier(.22, 1, .36, 1), opacity .3s ease;
     }
-    .notif-island.expanded .notif-body { max-height: 320px; opacity: 1; padding: 2px 12px 12px; }
+    .notif-island.expanded .notif-body { transform: none; max-height: 320px; opacity: 1; padding: 2px 12px 12px; }
     .notif-item {
       display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; margin-top: 6px;
       border-radius: 16px; background: rgba(255, 255, 255, .055);
@@ -1718,10 +1722,10 @@
       padding: 15px 18px; border-radius: 24px; border: 0;
       border-top: 1px solid rgba(255, 255, 255, .1);
       background: rgba(255, 255, 255, .06);
-      backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+      backdrop-filter: blur(12px) saturate(160%); -webkit-backdrop-filter: blur(12px) saturate(160%);
       color: #ecfdf5; cursor: pointer; text-align: left;
-      transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), background .35s ease, box-shadow .35s ease;
-      will-change: transform;
+      transition: transform .42s cubic-bezier(.34, 1.56, .64, 1);
+
     }
     .cc-tile:hover { background: rgba(255, 255, 255, .09); }
     .cc-tile:active { transform: scale(.94); }
@@ -1732,7 +1736,7 @@
       width: 44px; height: 44px; border-radius: 50%; flex: none;
       display: grid; place-items: center;
       background: rgba(255, 255, 255, .1); color: rgba(236, 253, 245, .82);
-      transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), background .35s ease, color .35s ease, box-shadow .35s ease;
+      transition: transform .45s cubic-bezier(.34, 1.56, .64, 1);
     }
     .cc-ico svg { width: 21px; height: 21px; }
     .cc-meta { min-width: 0; }
@@ -1838,12 +1842,12 @@
       position: relative; overflow: visible;
       padding: 20px 20px 18px; border-radius: 28px !important;
       background: rgba(255, 255, 255, .05) !important;
-      backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+      backdrop-filter: blur(12px) saturate(160%); -webkit-backdrop-filter: blur(12px) saturate(160%);
       border: 1px solid rgba(255, 255, 255, .08) !important;
       box-shadow: 0 22px 48px -26px rgba(0, 0, 0, .72) !important;
       display: flex; flex-direction: column; gap: 12px;
-      transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), background .45s ease, box-shadow .45s ease, border-color .45s ease;
-      will-change: transform;
+      transition: transform .42s cubic-bezier(.34, 1.56, .64, 1);
+
     }
     #view-control .device::before {
       content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
@@ -1884,7 +1888,7 @@
     .ah-hw-dot {
       width: 8px; height: 8px; border-radius: 50%; flex: none;
       background: #fbbf24; box-shadow: 0 0 8px rgba(251, 191, 36, .75);
-      transition: background .3s ease, box-shadow .3s ease;
+      transition: none;
     }
     .ah-hw-dot.ok { background: #34d399; box-shadow: 0 0 9px rgba(52, 211, 153, .85); }
     .ah-hw-dot.err { background: #fb7185; box-shadow: 0 0 9px rgba(244, 63, 94, .85); }
@@ -1927,8 +1931,8 @@
       display: grid; place-items: center; cursor: pointer;
       border: 1px solid rgba(255, 255, 255, .12);
       background: rgba(255, 255, 255, .08); color: rgba(226, 240, 234, .75);
-      transition: transform .4s cubic-bezier(.34, 1.56, .64, 1), background .3s ease, color .3s ease, box-shadow .35s ease, border-color .3s ease;
-      will-change: transform;
+      transition: transform .4s cubic-bezier(.34, 1.56, .64, 1);
+
     }
     .ah-pwr-btn:hover { background: rgba(255, 255, 255, .14); color: #fff; }
     .ah-pwr-btn:active { transform: scale(.88); }
@@ -1981,7 +1985,7 @@
       background: rgba(255, 255, 255, .16) !important;
       border-top: 1px solid rgba(255, 255, 255, .24);
       box-shadow: 0 4px 14px -4px rgba(0, 0, 0, .45) !important;
-      transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), width .38s cubic-bezier(.34, 1.56, .64, 1) !important;
+      transition: transform .42s cubic-bezier(.34, 1.56, .64, 1) !important;
     }
     #view-control .seg button {
       padding: 8px 10px !important; border-radius: 999px !important;
@@ -1995,7 +1999,7 @@
     #dev-fertilizer .fert-wave { transform-box: fill-box; transform-origin: center; transition: opacity .4s ease; }
     #dev-fertilizer.is-on .fert-wave { animation: ahFertWave 2.2s ease-in-out infinite; }
     @keyframes ahFertWave { 0%, 100% { transform: translateY(0) scaleX(1); } 50% { transform: translateY(-2px) scaleX(1.04); } }
-    #dev-light.is-on .plant { filter: drop-shadow(0 0 10px rgba(253, 224, 71, .35)); transition: filter .6s ease; }
+    #dev-light.is-on .plant { filter: drop-shadow(0 0 10px rgba(253, 224, 71, .35)); transition: none; }
 
     /* Mục Quy tắc tự động kiểu Apple Shortcuts */
     #view-control .rules {
@@ -2010,7 +2014,7 @@
       display: flex; align-items: center; gap: 14px;
       padding: 12px 14px; border-radius: 18px;
       background: rgba(255, 255, 255, .04); border: 0;
-      transition: background .25s ease;
+      transition: none;
     }
     #view-control .rule:hover { background: rgba(255, 255, 255, .07); }
     #view-control .rule .r-ico {
@@ -2027,7 +2031,7 @@
       position: relative; width: 44px; height: 26px; border-radius: 999px; flex: none;
       border: 0; padding: 0; cursor: pointer;
       background: rgba(255, 255, 255, .14);
-      transition: background .3s ease;
+      transition: none;
     }
     .ios-switch::after {
       content: ""; position: absolute; top: 3px; left: 3px;
@@ -2047,7 +2051,7 @@
       padding: 12px 16px !important; margin-bottom: 8px !important;
       border-radius: 24px !important;
       background: rgba(255, 255, 255, .05) !important;
-      backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+      backdrop-filter: blur(12px) saturate(160%); -webkit-backdrop-filter: blur(12px) saturate(160%);
       border: 1px solid rgba(255, 255, 255, .08) !important;
     }
     #view-data .filter-block {
@@ -2072,7 +2076,7 @@
       background: rgba(16, 185, 129, .22) !important;
       border: 1px solid rgba(52, 211, 153, .42) !important;
       box-shadow: 0 4px 16px -4px rgba(16, 185, 129, .35) !important;
-      transition: transform .42s cubic-bezier(.34, 1.3, .64, 1), width .38s cubic-bezier(.34, 1.3, .64, 1) !important;
+      transition: transform .42s cubic-bezier(.34, 1.3, .64, 1) !important;
     }
     #view-data .chips.metric-filter .seg-thumb {
       background: rgba(255, 255, 255, .14) !important;
@@ -2085,7 +2089,7 @@
       font-size: .76rem !important; font-weight: 600 !important;
       color: rgba(214, 235, 227, .64) !important;
       font-variant-numeric: tabular-nums;
-      transition: color .25s ease !important;
+      transition: none !important;
     }
     #view-data .chip:hover { color: #f8fafc !important; }
     #view-data .chip.active { color: #ffffff !important; }
@@ -2117,7 +2121,7 @@
       display: grid; place-items: center; cursor: pointer;
       background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .09);
       color: rgba(226, 244, 238, .78);
-      transition: background .25s ease, color .25s ease, transform .35s cubic-bezier(.34, 1.3, .64, 1), border-color .25s ease;
+      transition: transform .35s cubic-bezier(.34, 1.3, .64, 1);
     }
     #view-data .dt-tool-btn svg { width: 15px; height: 15px; }
     #view-data .dt-tool-btn:hover {
@@ -2168,16 +2172,16 @@
       border-radius: 999px !important;
       background: linear-gradient(90deg, #34d399, #6ee7b7) !important;
       box-shadow: 0 0 12px rgba(52, 211, 153, .85) !important;
-      transition: transform .42s cubic-bezier(.34, 1.3, .64, 1), width .38s cubic-bezier(.34, 1.3, .64, 1) !important;
+      transition: transform .42s cubic-bezier(.34, 1.3, .64, 1) !important;
     }
     #view-data .data-tab {
       position: relative; z-index: 1; flex: 1 0 auto;
       display: inline-flex; align-items: center; justify-content: center; gap: 7px;
       padding: 10px 14px !important; border: 0; background: transparent !important;
       color: rgba(203, 224, 216, .58) !important; font-size: .8rem !important; font-weight: 600;
-      cursor: pointer; white-space: nowrap; transition: color .25s ease;
+      cursor: pointer; white-space: nowrap; transition: none;
     }
-    #view-data .data-tab svg { width: 15px; height: 15px; flex: none; opacity: .72; transition: opacity .25s ease, color .25s ease; }
+    #view-data .data-tab svg { width: 15px; height: 15px; flex: none; opacity: .72; transition: opacity .25s ease; }
     #view-data .data-tab:hover { color: #ecfdf5 !important; }
     #view-data .data-tab.active { color: #ffffff !important; }
     #view-data .data-tab.active svg { opacity: 1; color: #34d399; }
@@ -2213,7 +2217,7 @@
       color: rgba(226, 240, 234, .78);
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       opacity: .42;
-      transition: transform .25s cubic-bezier(.34, 1.56, .64, 1), background .25s ease, border-color .25s ease, color .25s ease, opacity .25s ease;
+      transition: transform .25s cubic-bezier(.34, 1.56, .64, 1), opacity .25s ease;
     }
     .ll-pill svg { width: 14px; height: 14px; flex: none; }
     .ll-pill:active { transform: scale(.95); }
@@ -2275,7 +2279,7 @@
     #view-camera .cam-section {
       padding: 22px; border-radius: 28px !important;
       background: rgba(255, 255, 255, .045) !important;
-      backdrop-filter: blur(26px) saturate(160%); -webkit-backdrop-filter: blur(26px) saturate(160%);
+      backdrop-filter: blur(12px) saturate(160%); -webkit-backdrop-filter: blur(12px) saturate(160%);
       border: 1px solid rgba(255, 255, 255, .08) !important;
     }
     #view-camera .cam-head {
@@ -2291,7 +2295,7 @@
     #view-camera .cam-head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     #view-camera .cam-head-right .status {
       padding: 5px 12px; border-radius: 999px; font-size: .74rem; font-weight: 600;
-      border: 1px solid rgba(255, 255, 255, .09); backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, .09); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
     }
     /* Header LIVE / STANDBY glass chip (no red pill inside video frame) */
     #view-camera .cam-badge {
@@ -2300,12 +2304,12 @@
       font-size: .71rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
       font-variant-numeric: tabular-nums;
       background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1);
-      color: rgba(226, 238, 233, .78); box-shadow: none; backdrop-filter: blur(16px);
-      transition: background .25s ease, border-color .25s ease, color .25s ease;
+      color: rgba(226, 238, 233, .78); box-shadow: none; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+      transition: none;
     }
     #view-camera .cam-badge::before {
       content: ""; width: 7px; height: 7px; border-radius: 50%; flex: none;
-      background: #94a3b8; transition: background .25s ease, box-shadow .25s ease;
+      background: #94a3b8; transition: none;
     }
     #view-camera .cam-badge.live {
       background: rgba(255, 255, 255, .07); border-color: rgba(239, 68, 68, .32);
@@ -2315,15 +2319,11 @@
       background: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, .65);
       animation: camLivePulse 1.8s ease-out infinite;
     }
-    @keyframes camLivePulse {
-      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .65); }
-      70% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-    }
+    @keyframes camLivePulse { 0%, 100% { transform: scale(1); opacity: 1; } 65% { transform: scale(1.55); opacity: .48; } }
     #view-camera .cam-badge.rec {
       position: absolute; top: 12px; right: 12px; left: auto; z-index: 5;
       background: rgba(20, 12, 14, .72); border-color: rgba(239, 68, 68, .48);
-      color: #fecaca; backdrop-filter: blur(12px);
+      color: #fecaca; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
     }
     #view-camera .cam-badge.rec::before { background: #ef4444; animation: camLivePulse 1.2s ease-out infinite; }
     /* Clean viewfinder */
@@ -2354,7 +2354,7 @@
       display: flex; align-items: center; justify-content: center; gap: 16px;
       padding: 8px 14px; border-radius: 999px;
       background: rgba(15, 25, 31, .64);
-      backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%);
+      backdrop-filter: blur(12px) saturate(170%); -webkit-backdrop-filter: blur(12px) saturate(170%);
       border: 1px solid rgba(255, 255, 255, .1);
       box-shadow: 0 16px 36px -14px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .08);
     }
@@ -2363,7 +2363,7 @@
       padding: 9px 15px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .1);
       background: rgba(255, 255, 255, .06); color: #e2f5ee;
       font-size: .8rem; font-weight: 600; cursor: pointer;
-      transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), background .22s ease, border-color .22s ease, color .22s ease;
+      transition: transform .3s cubic-bezier(.34, 1.56, .64, 1);
     }
     #view-camera .cam-pill-btn svg { width: 16px; height: 16px; flex: none; }
     #view-camera .cam-pill-btn:hover { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .18); }
@@ -2382,7 +2382,7 @@
       padding: 0; border: 2px solid rgba(255, 255, 255, .72);
       background: rgba(255, 255, 255, .06); cursor: pointer;
       display: grid; place-items: center;
-      transition: transform .32s cubic-bezier(.34, 1.56, .64, 1), border-color .25s ease, box-shadow .25s ease;
+      transition: transform .32s cubic-bezier(.34, 1.56, .64, 1);
     }
     #view-camera .cam-shutter:hover { border-color: #ffffff; box-shadow: 0 0 18px -4px rgba(255, 255, 255, .32); }
     #view-camera .cam-shutter:active { transform: scale(.92); }
@@ -2390,12 +2390,12 @@
       width: 38px; height: 38px; border-radius: 50%;
       background: rgba(255, 255, 255, .14); color: #f8fafc;
       display: grid; place-items: center;
-      transition: width .28s cubic-bezier(.34, 1.56, .64, 1), height .28s cubic-bezier(.34, 1.56, .64, 1), border-radius .28s ease, background .25s ease, box-shadow .25s ease;
+      transition: transform .28s cubic-bezier(.34, 1.56, .64, 1);
     }
     #view-camera .cam-shutter-core svg { width: 18px; height: 18px; margin-left: 2px; transition: opacity .18s ease, transform .2s ease; }
     #view-camera .cam-shutter.is-live { border-color: rgba(239, 68, 68, .65); }
     #view-camera .cam-shutter.is-live .cam-shutter-core {
-      width: 20px; height: 20px; border-radius: 6px;
+      transform: scale(.526); border-radius: 11px;
       background: #ef4444; box-shadow: 0 0 14px rgba(239, 68, 68, .55);
     }
     #view-camera .cam-shutter.is-live .cam-shutter-core svg { opacity: 0; transform: scale(.4); }
@@ -2404,7 +2404,7 @@
       margin-top: 12px; border-radius: 18px;
       border: 1px solid rgba(255, 255, 255, .07);
       background: rgba(255, 255, 255, .035);
-      backdrop-filter: blur(18px); overflow: hidden;
+      -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); overflow: hidden;
     }
     #view-camera .tools summary {
       padding: 11px 15px; font-weight: 600; font-size: .82rem; color: rgba(226, 240, 234, .82);
@@ -2422,11 +2422,11 @@
     /* Right AI Result Column — layered frosted glass */
     #view-camera .ai-box {
       background: rgba(255, 255, 255, .045);
-      backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+      backdrop-filter: blur(12px) saturate(150%); -webkit-backdrop-filter: blur(12px) saturate(150%);
       border: 1px solid rgba(255, 255, 255, .08); border-radius: 24px;
       padding: 18px; margin-bottom: 12px;
       box-shadow: 0 14px 32px -20px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .06);
-      transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), border-color .25s ease;
+      transition: transform .35s cubic-bezier(.34, 1.56, .64, 1);
     }
     #view-camera .ai-box:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, .14); }
     #view-camera .ai-box h3 {
@@ -2451,6 +2451,41 @@
     #view-camera .care-chip.c-light b svg { color: #fbbf24; }
     #view-camera .care-chip.c-soil b svg { color: #34d399; }
     #view-camera .care-chip.c-note b svg { color: #a78bfa; }
+    /* One backdrop per surface. Keep the fixed dock outside transformed ancestors. */
+    .sidebar, .metric, .garden-live-wrap, .npk-wrap, .ec-wrap { contain: layout style paint; }
+    .score circle.bar, .m-ico circle.bar { transform-origin: center; }
+    .scale-wrap { container-type: inline-size; }
+    #view-data .loading :is(.chart-box,.kpi) { overflow: clip; }
+    .device.is-open::before, .device.is-on::before { left: 16%; right: 16%; transform: scaleX(1.29); }
+    .device::before { transition: transform .5s, opacity .5s; }
+    .cam-frame .scanline { top: 0; }
+
+    .nav-indicator { width: 100px; height: 44px; transform-origin: 0 0; }
+    .seg-thumb { width: 80px; transform-origin: 0 50%; }
+    .motion-paused *, .motion-paused *::before, .motion-paused *::after,
+    .page-hidden *, .page-hidden *::before, .page-hidden *::after,
+    .cam-scan-overlay:not(.active) .blue-laser { animation-play-state: paused !important; }
+    .glass :is(.glass,.status,.icon-btn,.ah-tech-tip,.ll-pill,th,.lg-hud,.lg-test-panel,.cam-badge,.cam-leaf-pill,.cam-scan-pill),
+    #view-camera .cam-section, .modal-bd + .modal, .modal :is(.glass,.icon-btn) {
+      -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    }
+    /* Static specular edges also work in WebKit without SVG backdrop support. */
+    .sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar {
+      --frost: blur(9px) saturate(155%);
+      -webkit-backdrop-filter: var(--frost) !important;
+      backdrop-filter: var(--lens, var(--frost)) !important;
+      background-image:
+        radial-gradient(85% 100% at 16% -40%, rgba(226,255,251,.26), transparent 75%),
+        radial-gradient(65% 85% at 96% 126%, rgba(117,226,255,.18), transparent 76%),
+        linear-gradient(115deg,rgba(255,255,255,.045),transparent 34%,rgba(255,255,255,.02)) !important;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.29), inset 1px 0 1px rgba(199,255,244,.13),
+        inset -1px -1px 1px rgba(192,243,255,.16), 0 16px 36px -15px rgba(0,0,0,.7) !important;
+    }
+    .cc-tile.is-light.is-on { background-color: rgba(251,191,36,.22); }
+    .cc-tile.is-mist.is-on { background-color: rgba(34,211,238,.20); }
+    .cc-tile.is-roof.is-on { background-color: rgba(52,211,153,.21); }
+    .notif-island.has-alerts { outline: 1px solid rgba(251,146,60,.32); }
+    .nav-indicator { background-image: linear-gradient(155deg,rgba(197,255,232,.28),rgba(52,211,153,.1) 50%,rgba(130,224,255,.19)) !important; }
   </style>
 </head>
 <body class="pre-intro">
@@ -2470,16 +2505,6 @@
     <div class="splash-stage" id="splash-stage">
       <svg id="splash-svg" viewBox="0 0 600 370" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <!-- Soft glow filters -->
-          <filter id="spGlowSoft" x="-40%" y="-40%" width="180%" height="180%">
-            <feGaussianBlur stdDeviation="5" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-          <filter id="spGlowStrong" x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur stdDeviation="11" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-
           <!-- Gradients -->
           <radialGradient id="spAuraGrad" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stop-color="#fef08a" stop-opacity=".52"/>
@@ -2578,7 +2603,7 @@
         </g>
 
         <!-- Phase 1: 8 flying leaves -->
-        <g id="sp-leaves-group" filter="url(#spGlowSoft)">
+        <g id="sp-leaves-group" style="filter:drop-shadow(0 0 3px rgba(126,255,183,.48))">
           <use id="sp-leaf-1" class="sp-fly-leaf" href="#spLeafShape"/>
           <use id="sp-leaf-2" class="sp-fly-leaf" href="#spLeafShapeGold"/>
           <use id="sp-leaf-3" class="sp-fly-leaf" href="#spLeafShape"/>
@@ -2590,13 +2615,13 @@
         </g>
 
         <!-- Convergence energy orb -->
-        <g id="sp-orb-group" filter="url(#spGlowStrong)">
-          <circle id="sp-orb-halo" cx="300" cy="295" r="28" fill="url(#spOrbGrad)" opacity="0"/>
+        <g id="sp-orb-group">
+          <circle id="sp-orb-halo" cx="300" cy="295" r="40" fill="url(#spOrbGrad)" opacity="0"/>
           <circle id="sp-orb-core" cx="300" cy="295" r="9" fill="#fef9c3" opacity="0"/>
         </g>
 
         <!-- Phase 2: Glowing seedling -->
-        <g id="sp-sprout-group" filter="url(#spGlowSoft)">
+        <g id="sp-sprout-group" style="filter:drop-shadow(0 0 3px rgba(126,255,183,.48))">
           <path id="sp-sprout-stem" d="M300,308 C298,284 305,262 300,236" stroke="url(#spStemGrad)" stroke-width="4" stroke-linecap="round"/>
           <!-- Left cotyledon -->
           <g id="sp-sprout-leaf-l">
@@ -2643,12 +2668,12 @@
           </g>
 
           <!-- Sunlit crown highlight cluster (yellow-lime glow) -->
-          <g class="sp-canopy" data-origin="300 125" filter="url(#spGlowSoft)">
+          <g class="sp-canopy" data-origin="300 125" style="filter:drop-shadow(0 0 3px rgba(126,255,183,.48))">
             <path d="M266,126 C262,102 284,82 304,88 C324,84 342,104 334,126 C326,142 306,146 288,142 C274,139 268,134 266,126 Z" fill="url(#spCanopyCrown)"/>
           </g>
 
           <!-- Canopy sparkles -->
-          <g id="sp-sparkles" filter="url(#spGlowSoft)">
+          <g id="sp-sparkles" style="filter:drop-shadow(0 0 3px rgba(126,255,183,.48))">
             <circle class="sp-spark" cx="242" cy="145" r="2.6" fill="#fef08a"/>
             <circle class="sp-spark" cx="358" cy="140" r="2.4" fill="#6ee7b7"/>
             <circle class="sp-spark" cx="298" cy="96" r="3" fill="#fffbeb"/>
@@ -3246,6 +3271,7 @@
 
       <!-- ===================== ĐIỀU KHIỂN (APPLE HOME / CONTROL CENTER) ===================== -->
       <section class="view" id="view-control">
+        <template id="tpl-control">
         <!-- Hàng trên: Bento 3 thẻ -->
         <div class="ctrl-grid">
           <article class="device glass reveal" id="dev-roof" style="--i:0">
@@ -3543,7 +3569,10 @@
                   <rect x="98" y="152" width="76" height="10" rx="3" fill="url(#pumpBody)" stroke="#64748b" stroke-width="1"/>
                   <path d="M24 128 H98 M168 88 H260 V124" stroke="rgba(148,163,184,.36)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
                   <path d="M24 128 H98 M168 88 H260 V124" stroke="#082f49" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path class="pipe-flow" d="M24 128 H98 M168 88 H260 V124" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <clipPath id="pipe-horizontal"><rect x="22" y="125" width="78" height="6"/><rect x="166" y="85" width="96" height="6"/></clipPath>
+                  <clipPath id="pipe-vertical"><rect x="257" y="88" width="6" height="38"/></clipPath>
+                  <g clip-path="url(#pipe-horizontal)"><path class="pipe-flow" d="M-16 128 H98 M128 88 H260" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g>
+                  <g clip-path="url(#pipe-vertical)"><path class="pipe-flow down" d="M260 48 V124" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g>
                   <path d="M26 124 H94 M172 84 H256" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".32"/>
                   <rect x="206" y="72" width="6" height="12" fill="url(#stPipe)"/>
                   <circle cx="209" cy="56" r="17" fill="#0b151e" stroke="url(#stPipe)" stroke-width="3"/>
@@ -3623,7 +3652,10 @@
                   </g>
                   <path d="M128 122 H248 V154" stroke="rgba(148,163,184,.34)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
                   <path d="M128 122 H248 V154" stroke="#1e1b4b" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-                  <path class="fert-flow" d="M128 122 H248 V154" stroke="#c4b5fd" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <clipPath id="fert-horizontal"><rect x="126" y="120" width="124" height="4"/></clipPath>
+                  <clipPath id="fert-vertical"><rect x="245" y="122" width="6" height="34"/></clipPath>
+                  <g clip-path="url(#fert-horizontal)"><path class="fert-flow" d="M96 122 H248" stroke="#c4b5fd" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g>
+                  <g clip-path="url(#fert-vertical)"><path class="fert-flow down" d="M248 90 V154" stroke="#c4b5fd" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></g>
                   <circle cx="182" cy="122" r="19" fill="url(#pumpBody)" stroke="#a78bfa" stroke-width="1.6"/>
                   <g class="fert-rotor">
                     <circle cx="182" cy="111" r="3.5" fill="#e2e8f0"/><circle cx="191.5" cy="127.5" r="3.5" fill="#e2e8f0"/><circle cx="172.5" cy="127.5" r="3.5" fill="#e2e8f0"/>
@@ -3679,10 +3711,12 @@
             </div>
           </div>
         </div>
+        </template>
       </section>
 
       <!-- ===================== CAMERA AI ===================== -->
       <section class="view" id="view-camera">
+        <template id="tpl-camera">
         <section class="cam-section glass reveal" style="--i:0">
           <div class="cam-head">
             <h2>
@@ -3815,10 +3849,12 @@
             <div class="video-list" id="saved-videos-list"></div>
           </div>
         </section>
+        </template>
       </section>
 
       <!-- ===================== DỮ LIỆU (APPLE GLASSMORPHISM & TECH TELEMETRY) ===================== -->
       <section class="view" id="view-data">
+        <template id="tpl-data">
         <div class="data-toolbar glass reveal" style="--i:0">
           <div class="filter-block">
             <div class="filter-label"><span class="fl-txt">Thời gian</span></div>
@@ -4017,6 +4053,7 @@
             <div class="chart-box"><canvas id="envChart"></canvas></div>
           </div>
         </div>
+        </template>
       </section>
       </div>
     </main>
@@ -4046,7 +4083,52 @@
     let lastEc = null;
     let lastTopRowTime = "";
     const ctrlState = { roofMode: null, roofCmd: null, mistMode: null, mistOn: null, lightMode: null, lightOn: null, lightDark: null, lightSunLoving: null, lightProfileKnown: null, pumpMode: "AUTO", pumpOn: null, fertMode: "AUTO", fertOn: null, roofState: "" };
-    const $ = (id) => document.getElementById(id);
+    // MQTT and camera status can arrive before the first visit. Move the same
+    // nodes out of their inert template to retain state and event handlers.
+    const pendingViews = new Map();
+    for (const tpl of document.querySelectorAll("template[id^=tpl-]")) {
+      tpl.content.querySelectorAll("[id]").forEach(el => pendingViews.set(el.id, el));
+    }
+    const $ = id => document.getElementById(id) || pendingViews.get(id) || null;
+    function mountView(view) {
+      const tpl = $("tpl-" + view);
+      if (!tpl) return;
+      tpl.content.querySelectorAll("[id]").forEach(el => pendingViews.delete(el.id));
+      tpl.replaceWith(tpl.content);
+      const root = $("view-" + view);
+      root.querySelectorAll(".tilt, .device").forEach(bindTilt);
+      observeMotion(root);
+      if (view === "data") initDataControls();
+      if (view === "camera") {
+        if (renderPlantAI.pending) {
+          _renderPlantAIBase(...renderPlantAI.pending);
+          delete renderPlantAI.pending;
+        }
+        if (renderSavedVideos.pending) {
+          renderSavedVideos(renderSavedVideos.pending);
+          delete renderSavedVideos.pending;
+        }
+        if (cameraStatusKnown) checkCamStatus();
+      }
+    }
+
+    let chartLoad;
+    function ensureCharts() {
+      if (window.Chart) return Promise.resolve(true);
+      if (!chartLoad) chartLoad = new Promise(resolve => {
+        const script = document.createElement("script");
+        script.src = "https://cdn.jsdelivr.net/npm/chart.js";
+        script.onload = () => {
+          Chart.defaults.color = "#94b2a5";
+          Chart.defaults.font.family = "'Be Vietnam Pro', system-ui, sans-serif";
+          Chart.defaults.borderColor = "rgba(196,245,224,.07)";
+          resolve(true);
+        };
+        script.onerror = () => { chartLoad = null; resolve(false); };
+        document.head.append(script);
+      });
+      return chartLoad;
+    }
 
     // ======================= TIỆN ÍCH =======================
     function num(v) {
@@ -4175,35 +4257,62 @@
     }
 
     // ======================= HOẠT HOẠ SỐ =======================
+    function setChip(el, text) {
+      if (el.textContent !== text) el.replaceChildren(document.createElement("i"), text);
+    }
+    function setText(el, text) {
+      if (el && el.textContent !== String(text)) el.textContent = text;
+    }
+    function writeValue(el, text, unit) {
+      if (!el._number || el._number.parentNode !== el || el._unit !== unit) {
+        el._number = document.createTextNode("");
+        el._unit = unit;
+        el.replaceChildren(el._number);
+        if (unit) {
+          const label = document.createElement("span");
+          label.className = "unit";
+          label.textContent = unit;
+          el.append(label);
+        }
+      }
+      if (el._number.data !== text) el._number.data = text;
+    }
     function animateValue(el, value, unit, dec) {
       if (!el) return;
       const to = num(value);
-      if (isNaN(to)) { el.textContent = (value === undefined || value === null || value === "") ? "--" : String(value); el.dataset.v = ""; return; }
+      if (isNaN(to)) { cancelAnimationFrame(el._raf); setText(el, value || "--"); if (el.dataset.v) el.dataset.v = ""; return; }
       if (dec === undefined) dec = Number.isInteger(to) ? 0 : 1;
       const hasPrev = el.dataset.v !== undefined && el.dataset.v !== "";
       const from = hasPrev ? parseFloat(el.dataset.v) : to * 0.5;
-      el.dataset.v = to;
       if (hasPrev && from === to) return;
+      el.dataset.v = to;
       cancelAnimationFrame(el._raf);
       const t0 = performance.now(), dur = hasPrev ? 800 : 1300;
-      const u = unit ? `<span class="unit">${unit}</span>` : "";
       const step = (now) => {
         const p = Math.min(1, (now - t0) / dur);
         const e = 1 - Math.pow(1 - p, 4);
-        el.innerHTML = (from + (to - from) * e).toFixed(dec) + u;
+        writeValue(el, (from + (to - from) * e).toFixed(dec), unit);
         if (p < 1) el._raf = requestAnimationFrame(step);
       };
       el._raf = requestAnimationFrame(step);
-      if (hasPrev) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+      if (hasPrev) {
+        el.classList.add("bump");
+        el.onanimationend = () => el.classList.remove("bump");
+      }
     }
     function setBadge(id, text, tone) {
       const el = $(id); if (!el) return;
-      el.textContent = text; el.className = "m-badge " + (tone || "");
+      setText(el, text);
+      const name = "m-badge " + (tone || "");
+      if (el.className !== name) el.className = name;
     }
     function drawSpark(svgId, values) {
       const svg = $(svgId); if (!svg) return;
+      const sig = values.join(",");
+      if (sig === svg._series) return;
+      svg._series = sig;
       const pts0 = values.map((v, i) => [i, v]).filter(p => !isNaN(p[1]));
-      if (pts0.length < 2) { svg.innerHTML = ""; return; }
+      if (pts0.length < 2) { svg.replaceChildren(); return; }
       const W = 200, H = 42, P = 5;
       const vs = pts0.map(p => p[1]);
       const mn = Math.min(...vs), mx = Math.max(...vs), rng = (mx - mn) || 1;
@@ -4215,6 +4324,15 @@
         d += ` C${cx.toFixed(1)},${y0.toFixed(1)} ${cx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
       }
       const last = pts[pts.length - 1], gid = svgId + "-g";
+      const line = svg.querySelector(".line");
+      if (line) {
+        line.previousElementSibling.setAttribute("d", d + " L" + last[0] + "," + H + " L" + pts[0][0] + "," + H + "Z");
+        line.setAttribute("d", d);
+        line.nextElementSibling.setAttribute("cx", last[0]);
+        line.nextElementSibling.setAttribute("cy", last[1]);
+        line.getAnimations?.().forEach(a => { if (a.playState === "finished") a.play(); });
+        return;
+      }
       svg.innerHTML = `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
         <path d="${d} L${last[0]},${H} L${pts[0][0]},${H}Z" fill="url(#${gid})"/><path class="line" pathLength="1" vector-effect="non-scaling-stroke" d="${d}"/><circle class="dot" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.6"/>`;
     }
@@ -4260,8 +4378,19 @@
     let lastRoofMqttAt = 0;
     let lastEcMqttAt = 0;
     let lastLocalEcSaveAt = 0;
-    let pendingEcMqtt = null;
-    let ecRafScheduled = false;
+    // Keep transport and local logging synchronous. Coalesce only visual work.
+    const paints = new Map();
+    let paintFrame = 0;
+    function enqueuePaint(key, paint) {
+      paints.set(key, paint);
+      if (paintFrame) return;
+      paintFrame = requestAnimationFrame(() => {
+        paintFrame = 0;
+        const batch = [...paints.values()];
+        paints.clear();
+        for (const draw of batch) draw();
+      });
+    }
     let lastEcAdviceKey = "";
     let lastNpkMqttAt = 0;
     let lastLocalNpkSaveAt = 0;
@@ -4389,18 +4518,7 @@
               const ec = JSON.parse(payload.toString());
               lastEcMqttAt = Date.now();
               if (!ec.time) ec.time = lastEcMqttAt;
-              pendingEcMqtt = ec;
-              if (!ecRafScheduled) {
-                ecRafScheduled = true;
-                requestAnimationFrame(() => {
-                  ecRafScheduled = false;
-                  if (pendingEcMqtt) {
-                    const pkt = pendingEcMqtt;
-                    pendingEcMqtt = null;
-                    updateEc(pkt, true);
-                  }
-                });
-              }
+              updateEc(ec, true);
               return;
             }
             if (topic === ROOF_TOPIC_STATE) {
@@ -4421,7 +4539,7 @@
               pill.textContent = (open ? "☀️ " : "🌧️ ") + stTxt + (st.mode ? (st.mode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
               pill.classList.toggle("on", open);
               const chip = $("chip-roof");
-              chip.innerHTML = `<i></i>Mái che: ${stTxt}`;
+              setChip(chip, `Mái che: ${stTxt}`);
               chip.className = "pill " + (open ? "on" : "info");
               updateQuickCtrl();
               return;
@@ -4484,9 +4602,9 @@
       const thumb = container.querySelector(".seg-thumb");
       const act = container.querySelector("button.active");
       if (!thumb) return;
-      if (!act || !act.offsetWidth) { thumb.style.width = "0"; return; }
-      thumb.style.width = act.offsetWidth + "px";
-      thumb.style.transform = `translateX(${act.offsetLeft - 5}px)`;
+      if (!act || !act.offsetWidth) { thumb.style.opacity = "0"; return; }
+      thumb.style.opacity = "1";
+      thumb.style.transform = `translate3d(${act.offsetLeft - thumb.offsetLeft}px,0,0) scaleX(${act.offsetWidth / 80})`;
     }
     function refreshThumbs() {
       document.querySelectorAll(".seg, .chips, .data-tabs").forEach(moveThumb);
@@ -4494,14 +4612,15 @@
     }
     function setSeg(id, val) {
       const seg = $(id); if (!seg || !val) return;
+      if (seg.querySelector("button.active")?.dataset.v === val) return;
       seg.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.v === val));
-      moveThumb(seg);
+      if (seg.isConnected) enqueuePaint(id, () => moveThumb(seg));
     }
     function updateQuickCtrl() {
       const roofTxt = ctrlState.roofCmd ? (ctrlState.roofCmd === "CLOSE" ? "Mái che đang đóng" : "Mái che đang mở") : "Mái che";
       const mistTxt = ctrlState.mistOn === null ? "phun sương" : (ctrlState.mistOn ? "phun sương đang bật" : "phun sương tắt");
       const lightTxt = ctrlState.lightOn === null ? "đèn" : (ctrlState.lightOn ? "đèn đang bật" : "đèn tắt");
-      $("quick-ctrl").textContent = `${roofTxt} • ${mistTxt} • ${lightTxt}`;
+      setText($("quick-ctrl"), `${roofTxt} • ${mistTxt} • ${lightTxt}`);
     }
     function setRoofVisual(mode, cmd) {
       if (mode) ctrlState.roofMode = mode;
@@ -4510,10 +4629,10 @@
       $("dev-roof").classList.toggle("is-open", open);
       setSeg("roof-seg", ctrlState.roofMode);
       const pill = $("roof-pill");
-      pill.textContent = (open ? "☀️ Đang mở" : "🌧️ Đang đóng") + (ctrlState.roofMode ? (ctrlState.roofMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
+      setText(pill, (open ? "☀️ Đang mở" : "🌧️ Đang đóng") + (ctrlState.roofMode ? (ctrlState.roofMode === "AUTO" ? " • Tự động" : " • Thủ công") : ""));
       pill.classList.toggle("on", open);
       const chip = $("chip-roof");
-      chip.innerHTML = `<i></i>Mái che: ${open ? "Mở" : "Đóng"}`;
+      setChip(chip, `Mái che: ${open ? "Mở" : "Đóng"}`);
       chip.className = "pill " + (open ? "on" : "info");
       updateQuickCtrl();
       syncControlCenterUI();
@@ -4525,10 +4644,10 @@
       $("dev-mist").classList.toggle("is-on", isOn);
       setSeg("mist-seg", ctrlState.mistMode);
       const pill = $("mist-pill");
-      pill.textContent = (isOn ? "💧 Đang phun" : "⏸ Đang nghỉ") + (ctrlState.mistMode ? (ctrlState.mistMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
+      setText(pill, (isOn ? "💧 Đang phun" : "⏸ Đang nghỉ") + (ctrlState.mistMode ? (ctrlState.mistMode === "AUTO" ? " • Tự động" : " • Thủ công") : ""));
       pill.classList.toggle("on", isOn);
       const chip = $("chip-mist");
-      chip.innerHTML = `<i></i>Phun sương: ${isOn ? "Bật" : "Tắt"}`;
+      setChip(chip, `Phun sương: ${isOn ? "Bật" : "Tắt"}`);
       chip.className = "pill " + (isOn ? "on" : "");
       updateQuickCtrl();
       syncGardenSceneFromLive();
@@ -4543,12 +4662,12 @@
       setSeg("light-seg", ctrlState.lightMode);
       const pill = $("light-pill");
       if (pill) {
-        pill.textContent = (isOn ? "💡 Đang bật" : "🌙 Đã tắt") + (ctrlState.lightMode ? (ctrlState.lightMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
+        setText(pill, (isOn ? "💡 Đang bật" : "🌙 Đã tắt") + (ctrlState.lightMode ? (ctrlState.lightMode === "AUTO" ? " • Tự động" : " • Thủ công") : ""));
         pill.classList.toggle("on", isOn);
       }
       const chip = $("chip-light");
       if (chip) {
-        chip.innerHTML = `<i></i>Đèn: ${isOn ? "Bật" : "Tắt"}`;
+        setChip(chip, `Đèn: ${isOn ? "Bật" : "Tắt"}`);
         chip.className = "pill " + (isOn ? "on" : "");
       }
       updateQuickCtrl();
@@ -4562,18 +4681,18 @@
       if (lBtn) {
         const on = !!ctrlState.lightOn;
         lBtn.classList.toggle("is-on", on);
-        if ($("cc-light-sub")) $("cc-light-sub").textContent = on ? "Đang bật • Ánh sáng ấm" : "Đang tắt";
+        if ($("cc-light-sub")) setText($("cc-light-sub"), on ? "Đang bật • Ánh sáng ấm" : "Đang tắt");
       }
       if (mBtn) {
         const on = !!ctrlState.mistOn;
         mBtn.classList.toggle("is-on", on);
-        if ($("cc-mist-sub")) $("cc-mist-sub").textContent = on ? "Đang phun sương" : "Đang tắt";
+        if ($("cc-mist-sub")) setText($("cc-mist-sub"), on ? "Đang phun sương" : "Đang tắt");
       }
       if (rBtn) {
         const open = ctrlState.roofCmd !== "CLOSE";
         const known = !!ctrlState.roofCmd;
         rBtn.classList.toggle("is-on", known && open);
-        if ($("cc-roof-sub")) $("cc-roof-sub").textContent = !known ? "Chờ trạng thái..." : (open ? "Đang mở" : "Đang đóng");
+        if ($("cc-roof-sub")) setText($("cc-roof-sub"), !known ? "Chờ trạng thái..." : (open ? "Đang mở" : "Đang đóng"));
       }
       // Đồng bộ công tắc Apple Shortcuts & chấm trạng thái phần cứng ở trang Điều khiển
       if ($("sw-rule-roof")) $("sw-rule-roof").classList.toggle("on", ctrlState.roofMode !== "MANUAL");
@@ -4581,9 +4700,8 @@
       if ($("sw-rule-light")) $("sw-rule-light").classList.toggle("on", ctrlState.lightMode !== "MANUAL");
       const setDot = (id, state) => {
         const d = $(id); if (!d) return;
-        d.classList.remove("ok", "err");
-        if (state === "ok") d.classList.add("ok");
-        else if (state === "err") d.classList.add("err");
+        d.classList.toggle("ok", state === "ok");
+        d.classList.toggle("err", state === "err");
       };
       const mqttReady = !!(mistMqttClient && mistMqttClient.connected);
       const roofTxt = ($("chip-roof")?.textContent || "").toUpperCase();
@@ -4670,15 +4788,18 @@
       }
 
       island.classList.toggle("has-alerts", alerts.length > 0);
-      cnt.textContent = String(alerts.length);
-      if (!alerts.length) {
-        sum.textContent = "Mọi chỉ số khu vườn đang ổn định 🌿";
-        body.innerHTML = `<div class="notif-item"><span>✅</span><div><b>Hệ thống hoạt động bình thường</b>Nhiệt độ, độ ẩm và các cảm biến đều trong vùng an toàn.</div></div>`;
-      } else {
-        sum.textContent = alerts.length === 1 ? alerts[0].title : `${alerts.length} cảnh báo • ${alerts[0].title}`;
-        body.innerHTML = alerts.map(a => `<div class="notif-item ${a.level}"><span>${a.ico}</span><div><b>${a.title}</b>${a.desc}</div></div>`).join("");
+      setText(cnt, String(alerts.length));
+      const alertKey = alerts.map(a => a.title).join("|");
+      if (body._alerts !== alertKey) {
+        body._alerts = alertKey;
+        if (!alerts.length) {
+          sum.textContent = "Mọi chỉ số khu vườn đang ổn định 🌿";
+          body.innerHTML = `<div class="notif-item"><span>✅</span><div><b>Hệ thống hoạt động bình thường</b>Nhiệt độ, độ ẩm và các cảm biến đều trong vùng an toàn.</div></div>`;
+        } else {
+          sum.textContent = alerts.length === 1 ? alerts[0].title : `${alerts.length} cảnh báo • ${alerts[0].title}`;
+          body.innerHTML = alerts.map(a => `<div class="notif-item ${a.level}"><span>${a.ico}</span><div><b>${a.title}</b>${a.desc}</div></div>`).join("");
+        }
       }
-
       // Quầng sáng cảnh báo dịu cho các thẻ cảm biến đang warn/bad
       ["temp", "hum", "soil"].forEach(k => {
         const card = document.querySelector(`.metric[data-metric="${k}"]`);
@@ -4688,9 +4809,9 @@
       });
 
       // Cập nhật thông số tối giản ngay trong cụm Hero
-      if ($("hero-stat-sky")) $("hero-stat-sky").textContent = (raining ? "🌧️ " : window.__night ? "🌙 " : "☀️ ") + (latest.sky || "--");
-      if ($("hero-stat-temp")) $("hero-stat-temp").textContent = isNaN(vals.temp) ? "--°C" : `${vals.temp.toFixed(1)}°C`;
-      if ($("hero-stat-hum")) $("hero-stat-hum").textContent = isNaN(vals.hum) ? "--%" : `${Math.round(vals.hum)}%`;
+      if ($("hero-stat-sky")) setText($("hero-stat-sky"), (raining ? "🌧️ " : window.__night ? "🌙 " : "☀️ ") + (latest.sky || "--"));
+      if ($("hero-stat-temp")) setText($("hero-stat-temp"), isNaN(vals.temp) ? "--°C" : `${vals.temp.toFixed(1)}°C`);
+      if ($("hero-stat-hum")) setText($("hero-stat-hum"), isNaN(vals.hum) ? "--%" : `${Math.round(vals.hum)}%`);
     }
     const ROOF_STATE_TXT = {
       OPEN: "ĐANG MỞ", CLOSING: "ĐANG ĐÓNG...", CLOSED: "ĐÃ ĐÓNG",
@@ -4709,36 +4830,35 @@
           const stTxt = ROOF_STATE_TXT[ctrl.roofState] || ctrl.roofState;
           const seen = Number(ctrl.roofSeen || 0);
           const online = (ctrl.roofOnline !== undefined) ? !!ctrl.roofOnline : (seen > 0 && (Date.now() - seen < 8000));
-          $("roof-status").innerText =
-            `${online ? "🟢 Online" : "🔴 Mất kết nối"} • ${stTxt} • D33: ${ctrl.d33 ? "chạm" : "hở"} • D32: ${ctrl.d32 ? "chạm" : "hở"}`;
+          setText($("roof-status"), `${online ? "🟢 Online" : "🔴 Mất kết nối"} • ${stTxt} • D33: ${ctrl.d33 ? "chạm" : "hở"} • D32: ${ctrl.d32 ? "chạm" : "hở"}`);
           ctrlState.roofMode = ctrl.roofMode;
           ctrlState.roofCmd = ctrl.roofCmd;
           const open = (ctrl.roofState === "OPEN" || ctrl.roofState === "OPENING");
           $("dev-roof").classList.toggle("is-open", open);
           setSeg("roof-seg", ctrl.roofMode);
           const pill = $("roof-pill");
-          pill.textContent = (open ? "☀️ " : "🌧️ ") + stTxt +
-            (ctrl.roofMode ? (ctrl.roofMode === "AUTO" ? " • Tự động" : " • Thủ công") : "");
+          setText(pill, (open ? "☀️ " : "🌧️ ") + stTxt +
+            (ctrl.roofMode ? (ctrl.roofMode === "AUTO" ? " • Tự động" : " • Thủ công") : ""));
           pill.classList.toggle("on", open);
           const chip = $("chip-roof");
-          chip.innerHTML = `<i></i>Mái che: ${stTxt}`;
+          setChip(chip, `Mái che: ${stTxt}`);
           chip.className = "pill " + (open ? "on" : "info");
           updateQuickCtrl();
         } else {
-          $("roof-status").innerText = `Chế độ: ${ctrl.roofMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.roofCmd === "CLOSE" ? "ĐÓNG" : "MỞ"}`;
+          setText($("roof-status"), `Chế độ: ${ctrl.roofMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.roofCmd === "CLOSE" ? "ĐÓNG" : "MỞ"}`);
           setRoofVisual(ctrl.roofMode, ctrl.roofCmd);
         }
       }
       // Tránh ghi đè trạng thái cũ trong 4s ngay sau khi bấm nút MQTT tức thì
       if (Date.now() - lastMistLocalCmdAt > 4000) {
-        $("mist-status").innerText = `Chế độ: ${ctrl.mistMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.mistCmd === "ON" ? "BẬT" : "TẮT"}`;
+        setText($("mist-status"), `Chế độ: ${ctrl.mistMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.mistCmd === "ON" ? "BẬT" : "TẮT"}`);
         setMistVisual(ctrl.mistMode, ctrl.mistCmd === "ON");
       }
       if (Date.now() - lastLightLocalCmdAt > 4000 && (ctrl.lightMode || ctrl.lightCmd || ctrl.lightOn !== undefined)) {
         const lOn = (ctrl.lightOn !== undefined) ? !!ctrl.lightOn : (ctrl.lightCmd === "ON");
         const lMode = ctrl.lightMode || "AUTO";
         if ($("light-status")) {
-          $("light-status").innerText = `Chế độ: ${lMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Đèn: ${lOn ? "BẬT" : "TẮT"}`;
+          setText($("light-status"), `Chế độ: ${lMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Đèn: ${lOn ? "BẬT" : "TẮT"}`);
         }
         setLightVisual(lMode, lOn);
       }
@@ -4800,11 +4920,20 @@
     }
 
     // ======================= CẬP NHẬT TỔNG QUAN =======================
+    function setGauge(el, ratio) {
+      if (el.style.getPropertyValue("--p") === String(ratio)) return;
+      el.style.setProperty("--p", ratio);
+      const bar = el.querySelector("circle.bar");
+      if (bar && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        bar.animate([{opacity: .55, transform: "rotate(-8deg)"}, {opacity: 1, transform: "rotate(0deg)"}],
+          {duration: 440, easing: "ease-out"});
+      }
+    }
     function updateHero(latest) {
       const vals = { temp: num(latest.temp), hum: num(latest.hum), soil: num(latest.soil) };
       const scores = Object.keys(vals).map(k => metricScore(k, vals[k])).filter(x => x !== null);
       const score = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
-      $("score").style.setProperty("--p", score === null ? 0 : score / 100);
+      setGauge($("score"), score === null ? 0 : score / 100);
       animateValue($("score-num"), score === null ? "" : score, "", 0);
 
       const raining = isRainStr(latest.rain) === true;
@@ -4818,13 +4947,13 @@
       if (score !== null) {
         title = score >= 85 ? "Khu vườn đang rất khỏe 🌿" : score >= 65 ? "Khu vườn ổn định 🌱" : score >= 45 ? "Khu vườn cần chú ý 🍂" : "Khu vườn cần chăm sóc ngay! 🥀";
       }
-      $("hero-title").textContent = title;
+      setText($("hero-title"), title);
       let desc = issues.length
         ? "Cần chú ý: " + issues.join(" • ") + "."
         : "Mọi chỉ số đều nằm trong vùng an toàn — cây đang phát triển rất tốt!";
       if (raining) desc += " Trời đang mưa, mái che sẽ tự đóng nếu ở chế độ tự động.";
       else if (night) desc += " Ban đêm, cây đang nghỉ ngơi.";
-      $("hero-desc").textContent = desc;
+      setText($("hero-desc"), desc);
 
       const wxMini = $("wx-mini");
       if (wxMini) { wxMini.classList.toggle("night", night); wxMini.classList.toggle("raining", raining); }
@@ -4835,15 +4964,15 @@
       document.body.classList.toggle("is-night", night);
       document.body.classList.toggle("is-raining", raining);
       const skyChip = $("chip-sky");
-      skyChip.innerHTML = `<i></i>${latest.sky || "Trời: --"}`;
+      setChip(skyChip, latest.sky || "Trời: --");
       skyChip.className = "pill " + (night ? "info" : "on");
       const rainChip = $("chip-rain");
-      rainChip.innerHTML = `<i></i>${latest.rain || "Mưa: --"}`;
+      setChip(rainChip, latest.rain || "Mưa: --");
       rainChip.className = "pill " + (raining ? "info" : "on");
       setBadge("st-sky", raining ? "Đang mưa" : night ? "Ban đêm" : "Khô ráo", raining ? "info" : night ? "" : "ok");
 
-      $("rule-rain").textContent = `Trạng thái mưa hiện tại: ${latest.rain || "--"}${raining ? " → mái che nên đóng" : ""}`;
-      $("rule-hum").textContent = `Độ ẩm không khí hiện tại: ${formatUnit(latest.hum, "%")}${vals.hum < 50 ? " → nên phun sương" : ""}`;
+      setText($("rule-rain"), `Trạng thái mưa hiện tại: ${latest.rain || "--"}${raining ? " → mái che nên đóng" : ""}`);
+      setText($("rule-hum"), `Độ ẩm không khí hiện tại: ${formatUnit(latest.hum, "%")}${vals.hum < 50 ? " → nên phun sương" : ""}`);
       updateNotificationIsland(latest, vals, raining);
     }
 
@@ -4870,6 +4999,9 @@
       const mistOn = !!data.mist;
       const lightOn = !!data.light;
 
+      const sceneKey = [hour, now.getMinutes(), isNight, isRaining, isDry, tempVal, humVal, mistOn, lightOn].join("|");
+      if (svg._sceneKey === sceneKey) return;
+      svg._sceneKey = sceneKey;
       svg.classList.toggle("night", isNight);
       svg.classList.toggle("raining", isRaining);
       svg.classList.toggle("soil-dry", isDry);
@@ -4912,9 +5044,9 @@
 
       // Cập nhật HUD pill góc trên phải
       const hStr = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
-      if ($("lg-hud-time")) $("lg-hud-time").textContent = hStr;
-      if ($("lg-hud-temp")) $("lg-hud-temp").textContent = isNaN(tempVal) ? "--°C" : `${tempVal.toFixed(1)}°C`;
-      if ($("lg-hud-hum")) $("lg-hud-hum").textContent = isNaN(humVal) ? "--%" : `${Math.round(humVal)}%`;
+      if ($("lg-hud-time")) setText($("lg-hud-time"), hStr);
+      if ($("lg-hud-temp")) setText($("lg-hud-temp"), isNaN(tempVal) ? "--°C" : `${tempVal.toFixed(1)}°C`);
+      if ($("lg-hud-hum")) setText($("lg-hud-hum"), isNaN(humVal) ? "--%" : `${Math.round(humVal)}%`);
 
       // Đồng bộ trạng thái nút test mini
       const mark = (id, on) => { const b = $(id); if (b) b.classList.toggle("active", !!on); };
@@ -4981,12 +5113,16 @@
         else animateValue($("val-" + k), latest[k], m.unit);
         const z = zoneOf(k, v);
         if (z) setBadge("st-" + k, z[3], z[4]); else setBadge("st-" + k, "--", "");
-        $("ico-" + k).style.setProperty("--p", isNaN(v) ? 0 : clamp((v - m.min) / (m.max - m.min), 0.02, 1));
+        setGauge($("ico-" + k), isNaN(v) ? 0 : clamp((v - m.min) / (m.max - m.min), 0.02, 1));
         drawSpark("spark-" + k, recent.map(r => num(r[k])));
       });
-      $("val-sky").textContent = latest.sky || "--";
-      $("val-rain").textContent = "Mưa: " + (latest.rain || "--");
-      updateHero(latest);
+      setText($("val-sky"), latest.sky || "--");
+      setText($("val-rain"), "Mưa: " + (latest.rain || "--"));
+      const heroKey = [latest.temp, latest.hum, latest.soil, latest.sky, latest.rain, $("chip-roof")?.textContent].join("|");
+      if (heroKey !== updateHero.lastKey) {
+        updateHero.lastKey = heroKey;
+        updateHero(latest);
+      }
     }
 
     function handleSensorMqtt(s) {
@@ -4999,14 +5135,7 @@
       } else {
         recentRows[recentRows.length - 1] = s;
       }
-      $("last-update").innerText = "⚡ MQTT LIVE • " + fmtTimeTenths(s.time);
-      updateMetrics(s, recentRows, true);
-      renderLiveTable(recentRows);
-      updateChart(recentRows);
-      if (["temp", "hum", "soil"].includes(modalKey)) {
-        const mdVal = $("md-value"), mv = num(s[modalKey]);
-        if (mdVal && !isNaN(mv)) mdVal.innerHTML = `${mv.toFixed(modalKey === "soil" ? 0 : 1)}<span class="unit">${METRICS[modalKey].unit}</span>`;
-      }
+      queueSensorPaint(true);
       if (s.time - lastLocalSensorSaveAt >= 2000) {
         lastLocalSensorSaveAt = s.time;
         appendLocalLog([s]);
@@ -5016,6 +5145,14 @@
 
     function updateNpk(npk, fast = false) {
       lastNpk = npk;
+      const nowMs = Date.now();
+      if (!fast || nowMs - lastLocalNpkSaveAt >= 2000) {
+        lastLocalNpkSaveAt = nowMs;
+        appendLocalNpk(npk);
+      }
+      enqueuePaint("Npk", () => paintNpk(npk, fast));
+    }
+    function paintNpk(npk, fast) {
       const npkWrap = document.querySelector(".npk-wrap");
       if (npkWrap) npkWrap.classList.toggle("is-live", fast);
       ["n", "p", "k"].forEach(k => {
@@ -5038,17 +5175,12 @@
       if (["n", "p", "k", "temp_soil"].includes(modalKey)) {
         const mdVal = $("md-value");
         const mv = modalKey === "temp_soil" ? tSoil : num(npk[modalKey]);
-        if (mdVal && !isNaN(mv)) mdVal.innerHTML = `${mv.toFixed(1)}<span class="unit">${METRICS[modalKey].unit}</span>`;
+        if (mdVal && !isNaN(mv)) writeValue(mdVal, mv.toFixed(1), METRICS[modalKey].unit);
       }
 
-      $("npk-time").textContent = fast
+      setText($("npk-time"), fast
         ? "⚡ MQTT LIVE • " + fmtTimeTenths(npk.time)
-        : "Cập nhật: " + (npk.time ? fmtTime(npk.time) : "--");
-      const nowMs = Date.now();
-      if (!fast || nowMs - lastLocalNpkSaveAt >= 2000) {
-        lastLocalNpkSaveAt = nowMs;
-        appendLocalNpk(npk);
-      }
+        : "Cập nhật: " + (npk.time ? fmtTime(npk.time) : "--"));
     }
 
     function fmtTimeTenths(v) {
@@ -5060,14 +5192,22 @@
 
     function setInstantValue(el, v, unit, dec = 1) {
       if (!el) return;
-      if (isNaN(v)) { el.textContent = "--"; el.dataset.v = ""; return; }
       cancelAnimationFrame(el._raf);
-      el.dataset.v = v;
-      el.innerHTML = v.toFixed(dec) + (unit ? `<span class="unit">${unit}</span>` : "");
+      const target = isNaN(v) ? "" : String(v);
+      if (el.dataset.v !== target) el.dataset.v = target;
+      writeValue(el, target ? v.toFixed(dec) : "--", target ? unit : "");
     }
 
     function updateEc(ec, fast = false) {
       lastEc = ec;
+      const nowMs = Date.now();
+      if (!fast || nowMs - lastLocalEcSaveAt >= 2000) {
+        lastLocalEcSaveAt = nowMs;
+        appendLocalEc(ec);
+      }
+      enqueuePaint("Ec", () => paintEc(ec, fast));
+    }
+    function paintEc(ec, fast) {
       const ecWrap = document.querySelector(".ec-wrap");
       if (ecWrap) ecWrap.classList.toggle("is-live", fast);
       const ecUs = num(ec.ec_us);
@@ -5083,7 +5223,7 @@
         animateValue($("val-tds"), tds, "ppm", 1);
       }
 
-      $("val-ec-ms").textContent = isNaN(ecMs) ? "-- mS/cm" : `${ecMs.toFixed(3)} mS/cm`;
+      setText($("val-ec-ms"), isNaN(ecMs) ? "-- mS/cm" : `${ecMs.toFixed(3)} mS/cm`);
       $("liq-ec").style.setProperty("--p", isNaN(ecUs) ? 0 : clamp(ecUs / METRICS.ec.max, 0.04, 1));
       const zEc = zoneOf("ec", ecUs);
       const ecBadgeTxt = zEc ? zEc[3] : "--", ecBadgeTone = zEc ? zEc[4] : "";
@@ -5096,9 +5236,9 @@
       const tdsBadgeTxt = zTds ? zTds[3] : "--", tdsBadgeTone = zTds ? zTds[4] : "";
       if ($("st-tds").textContent !== tdsBadgeTxt) setBadge("st-tds", tdsBadgeTxt, tdsBadgeTone);
 
-      $("ec-time").textContent = fast
+      setText($("ec-time"), fast
         ? "⚡ MQTT LIVE • " + fmtTimeTenths(ec.time)
-        : "Cập nhật: " + (ec.time ? fmtTime(ec.time) : "--");
+        : "Cập nhật: " + (ec.time ? fmtTime(ec.time) : "--"));
       const advEl = $("ec-advice");
       const advKey = zEc ? zEc[3] : (ec.level || "");
       if (advEl && advKey !== lastEcAdviceKey) {
@@ -5110,36 +5250,70 @@
       if (modalKey === "ec" || modalKey === "tds") {
         const mdVal = $("md-value");
         const mv = modalKey === "ec" ? ecUs : tds;
-        if (mdVal && !isNaN(mv)) mdVal.innerHTML = `${mv.toFixed(1)}<span class="unit">${METRICS[modalKey].unit}</span>`;
+        if (mdVal && !isNaN(mv)) writeValue(mdVal, mv.toFixed(1), METRICS[modalKey].unit);
       }
+    }
 
-      const nowMs = Date.now();
-      if (!fast || nowMs - lastLocalEcSaveAt >= 2000) {
-        lastLocalEcSaveAt = nowMs;
-        appendLocalEc(ec);
-      }
+    function queueSensorPaint(fast) {
+      enqueuePaint("metrics", () => {
+        setText($("last-update"), fast ? "⚡ MQTT LIVE • " + fmtTimeTenths(lastLatest.time) : "Cập nhật: " + fmtTime(lastLatest.time));
+        updateMetrics(lastLatest, recentRows, fast);
+        if (!fast) refreshDetail();
+        else if (["temp", "hum", "soil"].includes(modalKey)) {
+          const value = num(lastLatest[modalKey]);
+          if ($("md-value") && !isNaN(value)) writeValue($("md-value"), value.toFixed(modalKey === "soil" ? 0 : 1), METRICS[modalKey].unit);
+        }
+      });
+      queueLivePanel();
+    }
+
+    function queueLivePanel() {
+      if (activeViewName !== "data" || dataState.days) return;
+      enqueuePaint("live", () => {
+        if (activeViewName !== "data" || dataState.days || !recentRows.length) return;
+        renderLiveTable(recentRows);
+        updateChart(recentRows);
+      });
     }
 
     function renderLiveTable(rows) {
-      const tbody = $("table-body");
-      const list = [...rows].reverse();
-      const topTime = list.length ? String(list[0].time) : "";
+      const body = $("table-body");
+      const topTime = String(rows[rows.length - 1].time);
       const isNew = lastTopRowTime && topTime !== lastTopRowTime;
       lastTopRowTime = topTime;
-      tbody.innerHTML = list.map((r, i) => {
-        const rain = isRainStr(r.rain);
-        return `<tr class="${i === 0 && isNew ? "new-row" : ""}">
-          <td>${fmtTime(r.time)}</td>
-          <td style="color:#fda4af;font-weight:600">${formatUnit(r.temp, "°C")}</td>
-          <td style="color:#7dd3fc;font-weight:600">${formatUnit(r.hum, "%")}</td>
-          <td style="color:#fcd34d;font-weight:600">${formatUnit(r.soil, "%")}</td>
-          <td>${r.rain ? `<span class="tag ${rain ? "rain" : "dry"}">${r.rain}</span>` : ""}</td>
-          <td>${r.sky || ""}</td>
-        </tr>`;
-      }).join("");
+      if (body.rows[0]?.cells.length !== 6) body.replaceChildren();
+      if (isNew) body.insertRow(0);
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[rows.length - i - 1];
+        const row = body.rows[i] || body.insertRow();
+        if (!row.cells.length) {
+          for (let j = 0; j < 6; j++) row.insertCell();
+          ["#fda4af", "#7dd3fc", "#fcd34d"].forEach((color, j) => {
+            row.cells[j + 1].style.cssText = "font-weight:600;color:" + color;
+          });
+          row.cells[4].append(document.createElement("span"));
+          if (!i && isNew) row.classList.add("new-row");
+        }
+        const sig = [r.time,r.temp,r.hum,r.soil,r.rain,r.sky].join("|");
+        if (row._sig === sig) continue;
+        row._sig = sig;
+        const cells = row.cells;
+        setText(cells[0], fmtTime(r.time));
+        setText(cells[1], formatUnit(r.temp, "°C"));
+        setText(cells[2], formatUnit(r.hum, "%"));
+        setText(cells[3], formatUnit(r.soil, "%"));
+        const rain = cells[4].firstChild;
+        if (rain.textContent !== (r.rain || "")) {
+          rain.className = r.rain ? "tag " + (isRainStr(r.rain) ? "rain" : "dry") : "";
+          setText(rain, r.rain || "");
+        }
+        setText(cells[5], r.sky || "");
+      }
+      while (body.rows.length > rows.length) body.deleteRow(-1);
     }
 
     function renderEcSheetReport(ec) {
+      if ($("tpl-data")) { renderEcSheetReport.pending = ec || null; return; }
       const us = ec ? num(ec.ec_us) : NaN;
       const zone = zoneOf("ec", us);
       const ranges = ["< 0,20", "0,20 đến dưới 0,80", "0,80 đến 1,50", "> 1,50 (kể cả 2,00+)"];
@@ -5193,16 +5367,11 @@
           appendLocalLog(dataRows);
           if (!mqttLive) {
             lastLatest = latest;
-            statusEl.innerText = "Cập nhật: " + fmtTime(latest.time);
             recentRows = dataRows.slice(-20);
-            updateMetrics(latest, recentRows);
-            renderLiveTable(recentRows);
-            updateChart(recentRows);
-            if (modalKey) refreshDetail();
+            queueSensorPaint(false);
           } else if (recentRows.length < 2 && dataRows.length > 1) {
             recentRows = dataRows.slice(-19).concat([lastLatest]);
-            renderLiveTable(recentRows);
-            updateChart(recentRows);
+            queueLivePanel();
           }
         }
         hideSplash();
@@ -5229,11 +5398,16 @@
       const hums = recentData.map(r => num(r.hum));
       const soils = recentData.map(r => num(r.soil));
       if (chartInstance) {
-        chartInstance.data.labels = labels;
-        chartInstance.data.datasets[0].data = temps;
-        chartInstance.data.datasets[1].data = hums;
-        chartInstance.data.datasets[2].data = soils;
-        chartInstance.update("none");
+        let changed = false;
+        const patch = (target, values) => {
+          if (target.length !== values.length) { target.length = values.length; changed = true; }
+          values.forEach((v, i) => {
+            if (!Object.is(target[i], v)) { target[i] = v; changed = true; }
+          });
+        };
+        patch(chartInstance.data.labels, labels);
+        [temps, hums, soils].forEach((series, i) => patch(chartInstance.data.datasets[i].data, series));
+        if (changed) chartInstance.update("none");
         return;
       }
       const mk = (label, data, c) => ({ label, data, borderColor: c, backgroundColor: gradientFill(c, .22), fill: true, tension: .4, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5, pointBackgroundColor: c });
@@ -5401,6 +5575,7 @@
     async function loadHistory(days, force) {
       const token = ++dataState.token;
       const panel = $("hist-panel");
+      historyDirty = true;
       panel.classList.add("loading");
       $("data-source").innerHTML = `<span class="dt-src-dot"></span><span>Đang tải <b>${RANGE_LABEL[days]}</b>...</span>`;
       let h = null;
@@ -5429,6 +5604,11 @@
     }
 
     function setRange(days, silent) {
+      if (dataState.days !== days) {
+        dataState.token++;
+        dataState.hist = null;
+        $("hist-panel").classList.remove("loading");
+      }
       dataState.days = days;
       localStorage.setItem("garden_range", days);
       document.querySelectorAll("#range-chips .chip").forEach(b => b.classList.toggle("active", +b.dataset.days === days));
@@ -5438,7 +5618,7 @@
       $("hist-panel").style.display = live ? "none" : "block";
       if (live) {
         $("data-source").innerHTML = `<span class="dt-live-dot"></span><span><b>Live</b> • 20 mẫu gần nhất • tự làm mới mỗi 2s</span>`;
-        setTimeout(() => chartInstance && chartInstance.resize(), 30);
+        queueLivePanel();
       } else if (!silent) loadHistory(days);
     }
     function setMetric(m) {
@@ -5475,8 +5655,14 @@
       return d > 0 ? `<span class="trend up">▲ +${d.toFixed(1)}${unit}</span>` : `<span class="trend down">▼ ${d.toFixed(1)}${unit}</span>`;
     }
 
+    let renderedHistory, renderedMetric, historyDirty = true;
     function renderHistory() {
-      const h = dataState.hist; if (!h) return;
+      const h = dataState.hist;
+      if (!h || activeViewName !== "data" || !dataState.days) return;
+      if (!historyDirty && h === renderedHistory && renderedMetric === dataState.metric) return;
+      renderedHistory = h;
+      renderedMetric = dataState.metric;
+      historyDirty = !window.Chart;
       const sel = dataState.metric === "all" ? ["temp", "hum", "soil"] : [dataState.metric];
       const src = h.source === "server"
         ? "<b>Sheet</b>"
@@ -5539,7 +5725,7 @@
         if (v === "" || v === "null") { el.textContent = "--"; return; }
         animateValue(el, v, el.dataset.unit);
       });
-      requestAnimationFrame(() => grid.querySelectorAll(".bar-mini i").forEach(i => i.style.width = i.dataset.w + "%"));
+      requestAnimationFrame(() => grid.querySelectorAll(".bar-mini i").forEach(i => i.style.transform = "scaleX(" + i.dataset.w / 100 + ")"));
       grid.querySelectorAll(".tilt").forEach(bindTilt);
     }
 
@@ -5794,6 +5980,8 @@
     }
 
     function openDataTable(kind) {
+      // The log button is also available when the historical panel is selected.
+      if (kind === "live" && recentRows.length) renderLiveTable(recentRows);
       const src = document.getElementById(kind === "daily" ? "daily-table-src" : "live-table-src");
       if (!src) return;
       const box = src.querySelector(".table-box");
@@ -5846,7 +6034,7 @@
       }).filter(s => s.w > 0);
       const pos = isNaN(v) ? null : clamp((v - m.min) / span * 100, 0, 100);
       return `<div class="scale-wrap"><div class="scale-bar">${segs.map(s => `<span style="width:${s.w}%;background:${s.c}"></span>`).join("")}</div>
-        ${pos === null ? "" : `<div class="scale-marker" style="left:0%" data-left="${pos}%"></div>`}</div>
+        ${pos === null ? "" : `<div class="scale-marker" style="left:${pos}%;transform:translateX(calc(-50% - ${pos}cqw))"></div>`}</div>
         <div class="scale-labels">${segs.map(s => `<span style="width:${s.w}%">${s.l}</span>`).join("")}</div>`;
     }
     function traceButtons(key) {
@@ -5959,6 +6147,7 @@
     function openDetail(key, srcEl) {
       if (modalAnimating || modalKey) return;
       const modal = $("modal");
+      if (["temp", "hum", "soil"].includes(key)) ensureCharts();
       modalKey = key; modalSrc = srcEl;
       srcEl.classList.remove("hovering", "pressing");
       srcEl.style.removeProperty("--rx"); srcEl.style.removeProperty("--ry");
@@ -5972,14 +6161,16 @@
       srcEl.classList.add("ghosted");
       modalAnimating = true;
       const anim = modal.animate([
-        { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`, borderRadius: "40px", opacity: .6 },
-        { transform: "none", borderRadius: "28px", opacity: 1 }
+        { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`, opacity: .6 },
+        { transform: "none", opacity: 1 }
       ], { duration: 560, easing: "cubic-bezier(.2,.9,.25,1)" });
       anim.onfinish = () => {
         modalAnimating = false;
         modal.classList.add("ready");
-        buildModalChart(key);
-        modal.querySelectorAll(".scale-marker").forEach(mk => requestAnimationFrame(() => mk.style.left = mk.dataset.left));
+        if (["temp", "hum", "soil"].includes(key)) ensureCharts().then(ready => {
+          if (ready && modalKey === key && !modalAnimating && !modalChart) buildModalChart(key);
+        });
+        modal.querySelectorAll(".scale-marker").forEach(mk => requestAnimationFrame(() => mk.style.transform = "translateX(-50%)"));
       };
     }
     function closeDetail() {
@@ -6005,7 +6196,7 @@
     function refreshDetail() {
       if (!modalKey || !["temp", "hum", "soil"].includes(modalKey)) return;
       const m = METRICS[modalKey], v = num(lastLatest && lastLatest[modalKey]);
-      const el = $("md-value"); if (el) el.innerHTML = `${fmtNum(v)}<span class="unit">${m.unit}</span>`;
+      const el = $("md-value"); if (el) writeValue(el, fmtNum(v), m.unit);
       if (modalChart) {
         modalChart.data.labels = recentRows.map(r => fmtTime(r.time, false));
         modalChart.data.datasets[0].data = recentRows.map(r => num(r[modalKey]));
@@ -6099,9 +6290,7 @@
       const act = list.querySelector(".nav-btn.active");
       if (!act || !act.offsetWidth) { ind.style.opacity = "0"; return; }
       ind.style.opacity = "1";
-      ind.style.width = act.offsetWidth + "px";
-      ind.style.height = act.offsetHeight + "px";
-      ind.style.transform = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0)`;
+      ind.style.transform = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0) scale(${act.offsetWidth / 100}, ${act.offsetHeight / 44})`;
     }
 
     function triggerViewSweep(dir) {
@@ -6120,6 +6309,8 @@
       const isSwitch = prevName && prevName !== view;
       const dir = isSwitch ? (VIEW_ORDER.indexOf(view) >= VIEW_ORDER.indexOf(prevName) ? 1 : -1) : 1;
       activeViewName = view;
+      mountView(view);
+      syncFx();
 
       const stage = $("views-stage");
       if (stage) stage.style.setProperty("--vdir", dir);
@@ -6157,11 +6348,14 @@
       if (isSwitch) window.scrollTo({ top: 0, behavior: "smooth" });
       requestAnimationFrame(refreshThumbs);
       if (view === "data") {
-        if (dataState.days !== 0 && !dataState.hist) loadHistory(dataState.days);
-        setTimeout(() => {
-          if (dataState.days !== 0 && dataState.hist) renderHistory();
-          [histChart, dailyChart, rainChart, npkChart, ecChart, chartInstance].forEach(c => c && c.resize());
-        }, 90);
+        if (!dataState.days) queueLivePanel();
+        ensureCharts().then(ready => {
+          if (activeViewName !== "data") return;
+          if (!ready) toast("Không tải được Chart.js", "⚠️");
+          if (!dataState.days) queueLivePanel();
+          else if (!dataState.hist && !$("hist-panel").classList.contains("loading")) loadHistory(dataState.days);
+          else renderHistory();
+        });
       }
     }
 
@@ -6173,6 +6367,77 @@
     }
 
     // ======================= HỆ SINH THÁI KHÍ QUYỂN TƯƠNG TÁC (60FPS) =======================
+    // Static bevel map. Red and green encode the inward normal at the rounded rim.
+    // WebKit may parse url() without painting a filtered backdrop.
+    function initGlass() {
+      if (!window.ResizeObserver || !window.SVGFEDisplacementMapElement ||
+          !/Chrome\//.test(navigator.userAgent) || /iP(hone|ad|od)/.test(navigator.userAgent) ||
+          !CSS.supports("backdrop-filter", "url(#lens) blur(1px)")) return;
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("aria-hidden", "true");
+      svg.style.cssText = "position:absolute;width:0;height:0;pointer-events:none";
+      document.body.append(svg);
+      document.querySelectorAll(".sidebar, .notif-island").forEach((el, i) => {
+        const id = "rim-" + i;
+        const filter = document.createElementNS(ns, "filter");
+        filter.id = id;
+        filter.setAttribute("color-interpolation-filters", "sRGB");
+        filter.innerHTML = '<feImage x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="rim"/><feDisplacementMap in="SourceGraphic" in2="rim" scale="13" xChannelSelector="R" yChannelSelector="G"/>';
+        svg.append(filter);
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        new ResizeObserver(() => {
+          const w = canvas.width = Math.ceil(el.offsetWidth / 2);
+          const h = canvas.height = Math.ceil(el.offsetHeight / 2);
+          if (!w || !h) return;
+          const r = Math.min(w / 2, h / 2, i ? 13 : h / 2);
+          const map = ctx.createImageData(w, h);
+          for (let y = 0, j = 0; y < h; y++) for (let x = 0; x < w; x++, j += 4) {
+            const dx = clamp(x + .5, r, w - r) - x - .5;
+            const dy = clamp(y + .5, r, h - r) - y - .5;
+            const len = Math.hypot(dx, dy);
+            const k = len ? 126 * clamp(1 - (r - len) / 5, 0, 1) ** 2 / len : 0;
+            map.data[j] = 128 + dx * k;
+            map.data[j + 1] = 128 + dy * k;
+            map.data[j + 3] = 255;
+          }
+          ctx.putImageData(map, 0, 0);
+          filter.firstElementChild.setAttribute("href", canvas.toDataURL());
+          el.style.setProperty("--lens", "blur(6px) saturate(155%) url(#" + id + ")");
+        }).observe(el);
+      });
+    }
+
+    let motionObserver, syncFx = () => {};
+    function observeMotion(root) {
+      root.querySelectorAll(".garden-live-wrap,.metric,.npk-wrap,.ec-wrap,.device,.cc-tile,.cam-frame").forEach(el => motionObserver?.observe(el));
+    }
+    function initMotion() {
+      if (window.IntersectionObserver) {
+        motionObserver = new IntersectionObserver(entries => {
+          for (const e of entries) e.target.classList.toggle("motion-paused", !e.isIntersecting);
+          syncFx();
+        });
+        observeMotion(document);
+      }
+      const visibility = () => {
+        document.documentElement.classList.toggle("page-hidden", document.hidden);
+        splashTl?.paused(document.hidden);
+        splashAmbientTweens.forEach(t => t.paused(document.hidden));
+        syncFx();
+      };
+      document.addEventListener("visibilitychange", visibility);
+      visibility();
+      for (const event of ["transitionrun","transitionend","transitioncancel"]) {
+        document.addEventListener(event, e => {
+          if (e.propertyName === "transform" && e.target.matches(".nav-indicator,.seg-thumb,.notif-island"))
+            e.target.style.willChange = event === "transitionrun" ? "transform, opacity" : "";
+        });
+      }
+    }
+
     function initFx() {
       const c = $("fx-canvas"), ctx = c.getContext("2d");
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -6297,8 +6562,15 @@
         ctx.globalAlpha = 1;
         rafId = requestAnimationFrame(tick);
       };
-      document.addEventListener("visibilitychange", () => { if (!document.hidden && !rafId) rafId = requestAnimationFrame(tick); });
-      rafId = requestAnimationFrame(tick);
+      const garden = document.querySelector(".garden-live-wrap");
+      syncFx = () => {
+        if (document.hidden || !splashDone || activeViewName !== "overview" || garden?.classList.contains("motion-paused")) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+          ctx.clearRect(0, 0, W, H);
+        } else if (!rafId) rafId = requestAnimationFrame(tick);
+      };
+      syncFx();
     }
 
     // ======================= INTRO SPLASH SCREEN (GSAP 3 + SVG + MOTIONPATH) =======================
@@ -6308,11 +6580,16 @@
 
     function finishSplash() {
       const sp = $("splash");
+      if (splashDone) return;
       splashDone = true;
+      syncFx();
       if (splashTl) { splashTl.kill(); splashTl = null; }
       splashAmbientTweens.forEach(t => t.kill());
       splashAmbientTweens = [];
       if (sp) {
+        if (window.gsap) gsap.killTweensOf([sp, ...sp.querySelectorAll("*")]);
+        sp.querySelectorAll(".growing-trail").forEach(el => el.remove());
+        $("splash-fireflies").replaceChildren();
         sp.style.pointerEvents = "none";
         sp.style.display = "none";
       }
@@ -6375,7 +6652,10 @@
     function playSplashIntro() {
       const sp = $("splash");
       if (!sp) return;
+      if (window.gsap) gsap.killTweensOf(sp);
+      sp.querySelectorAll(".growing-trail").forEach(el => el.remove());
       splashDone = false;
+      syncFx();
       sp.style.display = "grid";
       sp.style.pointerEvents = "auto";
       sp.style.opacity = "1";
@@ -6392,20 +6672,13 @@
       if (splashTl) splashTl.kill();
       initSplashFireflies();
 
-      const prepStroke = (el) => {
-        if (!el || !el.getTotalLength) return 0;
-        const len = Math.ceil(el.getTotalLength());
-        gsap.set(el, { strokeDasharray: len, strokeDashoffset: len });
-        return len;
-      };
-
       // Reset initial states with exact transform origins
       const trails = Array.from(sp.querySelectorAll(".sp-trail"));
       const leaves = Array.from(sp.querySelectorAll(".sp-fly-leaf"));
       const canopies = Array.from(sp.querySelectorAll(".sp-canopy"));
       const sparkles = Array.from(sp.querySelectorAll(".sp-spark"));
 
-      trails.forEach(p => { prepStroke(p); gsap.set(p, { opacity: 0 }); });
+      trails.forEach(p => { gsap.set(p, { opacity: 0, scale: 1 }); });
       leaves.forEach(el => gsap.set(el, { opacity: 0, scale: 0.85, transformOrigin: "50% 50%" }));
 
       gsap.set("#splash-stage", { scale: 1, opacity: 1, transformOrigin: "50% 56%" });
@@ -6414,7 +6687,7 @@
       gsap.set("#sp-ground", { scaleX: 0.2, opacity: 0, svgOrigin: "300 312" });
       gsap.set("#sp-aura", { scale: 0.4, opacity: 0, svgOrigin: "300 245" });
 
-      prepStroke($("sp-sprout-stem"));
+      gsap.set("#sp-sprout-stem", { scaleY: 0, transformOrigin: "50% 100%" });
       gsap.set("#sp-sprout-group", { opacity: 1, svgOrigin: "300 308" });
       gsap.set("#sp-sprout-leaf-l", { scale: 0, opacity: 0, rotation: 18, svgOrigin: "300 248" });
       gsap.set("#sp-sprout-leaf-r", { scale: 0, opacity: 0, rotation: -18, svgOrigin: "300 244" });
@@ -6422,8 +6695,7 @@
       gsap.set("#sp-trunk-main", { scaleY: 0, scaleX: 0.55, opacity: 0, svgOrigin: "300 312" });
       ["#sp-branch-l", "#sp-branch-r", "#sp-branch-tl", "#sp-branch-tr"].forEach(sel => {
         const el = sp.querySelector(sel);
-        prepStroke(el);
-        gsap.set(el, { opacity: 0 });
+        gsap.set(el, { scale: 0, opacity: 0, transformOrigin: sel.endsWith("l") ? "100% 100%" : "0% 100%" });
       });
 
       canopies.forEach(c => {
@@ -6432,7 +6704,7 @@
       });
       sparkles.forEach(s => gsap.set(s, { scale: 0, opacity: 0, x: 0, y: 0, transformOrigin: "50% 50%" }));
 
-      gsap.set("#splash-brand-title", { y: 20, opacity: 0, letterSpacing: "0.22em" });
+      gsap.set("#splash-brand-title", { y: 20, opacity: 0, scaleX: 1.12, letterSpacing: "0.06em" });
       gsap.set("#splash-title-sheen", { xPercent: 0, opacity: 0 });
 
       const tl = gsap.timeline({ onComplete: finishSplash });
@@ -6445,10 +6717,17 @@
         const dur = 0.92 + (idx % 3) * 0.06;
 
         if (pathEl) {
-          const len = Math.ceil(pathEl.getTotalLength());
-          tl.to(pathEl, { opacity: 0.55, duration: 0.16, ease: "power1.out" }, delay)
-            .to(pathEl, { strokeDashoffset: 0, duration: dur * 0.85, ease: "power2.inOut" }, delay)
-            .to(pathEl, { opacity: 0, duration: 0.28, ease: "power2.out" }, delay + dur * 0.62);
+          // Grow the visible trail from its first point without changing the motion path.
+          const start = pathEl.getPointAtLength(0);
+          const trail = pathEl.cloneNode(false);
+          trail.removeAttribute("id");
+          trail.classList.remove("sp-trail");
+          trail.classList.add("growing-trail");
+          pathEl.after(trail);
+          gsap.set(trail, { scale: .01, opacity: 0, svgOrigin: start.x + " " + start.y });
+          tl.to(trail, { opacity: 0.55, duration: 0.16, ease: "power1.out" }, delay)
+            .to(trail, { scale: 1, duration: dur * 0.85, ease: "power2.inOut" }, delay)
+            .to(trail, { opacity: 0, duration: 0.28, ease: "power2.out" }, delay + dur * 0.62);
 
           if (typeof MotionPathPlugin !== "undefined") {
             tl.to(leaf, { opacity: 0.95, duration: 0.18, ease: "power1.out" }, delay)
@@ -6479,7 +6758,7 @@
         .to("#sp-aura", { scale: 1.12, opacity: 0.65, duration: 0.55, ease: "sine.inOut", yoyo: true, repeat: 2 }, 1.88);
 
       // Thân mầm vẽ mượt & 2 lá mầm bung nảy back.out(1.4)
-      tl.to("#sp-sprout-stem", { strokeDashoffset: 0, duration: 0.52, ease: "power2.out" }, 1.36)
+      tl.to("#sp-sprout-stem", { scaleY: 1, duration: 0.52, ease: "power2.out" }, 1.36)
         .to("#sp-sprout-leaf-l", { scale: 1, opacity: 1, rotation: 0, duration: 0.48, ease: "back.out(1.4)" }, 1.68)
         .to("#sp-sprout-leaf-r", { scale: 1, opacity: 1, rotation: 0, duration: 0.48, ease: "back.out(1.4)" }, 1.78);
 
@@ -6487,7 +6766,7 @@
       tl.to("#sp-sprout-group", { opacity: 0, scale: 1.12, duration: 0.35, ease: "power2.in" }, 2.20)
         .to("#sp-trunk-main", { scaleY: 1, scaleX: 1, opacity: 1, duration: 0.58, ease: "power3.out" }, 2.20)
         .to(["#sp-branch-l", "#sp-branch-r", "#sp-branch-tl", "#sp-branch-tr"], {
-          opacity: 1, strokeDashoffset: 0, duration: 0.45, stagger: 0.06, ease: "power2.out"
+          opacity: 1, scale: 1, duration: 0.45, stagger: 0.06, ease: "power2.out"
         }, 2.42)
         .to(canopies, {
           scale: 1, opacity: 1, duration: 0.58, stagger: 0.09, ease: "back.out(1.45)"
@@ -6510,7 +6789,7 @@
 
       // ---- 3.4s – 4.2s: Hiện tên "Vườn Cây Nhỏ" + ánh sáng quét ngang ----
       tl.to("#splash-brand-title", {
-        y: 0, opacity: 1, letterSpacing: "0.06em", duration: 0.72, ease: "power3.out"
+        y: 0, opacity: 1, scaleX: 1, duration: 0.72, ease: "power3.out"
       }, 3.40)
         .to("#splash-title-sheen", { opacity: 0.9, duration: 0.14, ease: "power1.out" }, 3.68)
         .to("#splash-title-sheen", { xPercent: 340, duration: 0.58, ease: "power2.inOut" }, 3.68)
@@ -6524,12 +6803,12 @@
     function hideSplash(immediate = false) {
       if (splashDone) return;
       // Data fetchers call hideSplash(false): let the 4.8s GSAP intro complete naturally
-      if (!immediate && splashTl && splashTl.isActive()) return;
+      if (!immediate && splashTl) return;
       const sp = $("splash");
       if (!sp) { finishSplash(); return; }
       if (splashTl) { splashTl.kill(); splashTl = null; }
       if (typeof gsap !== "undefined") {
-        gsap.to(sp, { opacity: 0, duration: 0.32, ease: "power2.out", onComplete: finishSplash });
+        gsap.to(sp, { overwrite: true, opacity: 0, duration: 0.32, ease: "power2.out", onComplete: finishSplash });
       } else {
         finishSplash();
       }
@@ -6546,11 +6825,9 @@
     // ======================= KHỞI TẠO GIAO DIỆN =======================
     function initUI() {
       playSplashIntro();
-      if (typeof Chart !== "undefined") {
-        Chart.defaults.color = "#94b2a5";
-        Chart.defaults.font.family = "'Be Vietnam Pro', system-ui, sans-serif";
-        Chart.defaults.borderColor = "rgba(196,245,224,.07)";
-      }
+      initMotion();
+      initGlass();
+      document.fonts?.ready.then(refreshThumbs);
       document.querySelectorAll(".tilt, .device").forEach(bindTilt);
       document.querySelectorAll("[data-metric]").forEach(el => {
         el.setAttribute("tabindex", "0");
@@ -6561,21 +6838,25 @@
         if (!splashDone && (e.key === "Escape" || e.key === " " || e.key === "Enter")) { hideSplash(true); return; }
         if (e.key === "Escape") closeDetail();
       });
-      document.querySelectorAll("#range-chips .chip").forEach(b => b.addEventListener("click", () => setRange(+b.dataset.days)));
-      document.querySelectorAll("#metric-chips .chip").forEach(b => b.addEventListener("click", () => setMetric(b.dataset.m)));
-      document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", () => setDataPanel(b.dataset.panel)));
       addEventListener("resize", refreshThumbs);
-      const savedRange = localStorage.getItem("garden_range");
-      if (savedRange !== null && RANGE_LABEL[+savedRange] !== undefined) dataState.days = +savedRange;
-      setRange(dataState.days, true);
       tickClock(); setInterval(() => { tickClock(); syncGardenSceneFromLive(); }, 1000);
       syncGardenSceneFromLive();
       initFx();
       go((location.hash || "#overview").slice(1));
-      // Tải trước dữ liệu lịch sử để trang "Dữ liệu" mở ra là có ngay
-      setTimeout(() => { if (dataState.days !== 0 && !dataState.hist) loadHistory(dataState.days); }, 4000);
     }
 
+    function initDataControls() {
+      if ("pending" in renderEcSheetReport) {
+        renderEcSheetReport(renderEcSheetReport.pending);
+        delete renderEcSheetReport.pending;
+      }
+      document.querySelectorAll("#range-chips .chip").forEach(b => b.addEventListener("click", () => setRange(+b.dataset.days)));
+      document.querySelectorAll("#metric-chips .chip").forEach(b => b.addEventListener("click", () => setMetric(b.dataset.m)));
+      document.querySelectorAll(".data-tab").forEach(b => b.addEventListener("click", () => setDataPanel(b.dataset.panel)));
+      const savedRange = localStorage.getItem("garden_range");
+      if (savedRange !== null && RANGE_LABEL[+savedRange] !== undefined) dataState.days = +savedRange;
+      setRange(dataState.days, true);
+    }
 
     // ==================== CAMERA REALTIME (WEBSOCKET 10+ FPS), AI NHẬN DIỆN CÂY & QUAY VIDEO ====================
     const DEFAULT_ONLINE_CAM_URL = "https://khu-vuon-cam.huy288326.workers.dev";
@@ -6625,7 +6906,7 @@
     }
 
     function setCamMsg(text) {
-      document.getElementById('cam-msg').textContent = text;
+      $('cam-msg').textContent = text;
     }
 
     function saveCamUrl() {
@@ -6681,7 +6962,7 @@
     }
 
     function setCamBadge(isLive, text) {
-      const badge = document.getElementById('cam-live-badge');
+      const badge = $('cam-live-badge');
       if (!badge) return;
       badge.className = isLive ? "cam-badge live" : "cam-badge";
       const clean = String(text || (isLive ? "LIVE" : "STANDBY")).replace(/^[^\p{L}\p{N}]+/u, "").trim();
@@ -6691,35 +6972,35 @@
     function renderPlantAI(p, timeLabel) {
       if (!p) return;
       const isPlant = (p.la_cay === true || p.la_cay === "true" || p.la_cay === "TRUE" || p.la_cay === 1);
-      document.getElementById('ai-time').textContent = formatAiTime(timeLabel || p.last_detection || "Đã quét");
+      $('ai-time').textContent = formatAiTime(timeLabel || p.last_detection || "Đã quét");
 
-      const badge = document.getElementById('ai-pest-badge');
-      const pestIco = document.getElementById('ai-pest-ico');
+      const badge = $('ai-pest-badge');
+      const pestIco = $('ai-pest-ico');
       if (!isPlant) {
         if (pestIco) { pestIco.innerHTML = CAM_ICO_SHIELD; pestIco.classList.remove('is-bad'); }
         const isRed = (p.tier_status === "RED");
-        document.getElementById('ai-plant-name').textContent = isRed ? (p.ten_cay || "Cần chụp lại [RED]") : "Không phát hiện cây";
-        document.getElementById('ai-plant-sci').textContent = "";
-        document.getElementById('ai-plant-feat').textContent = isRed ? (p.dac_diem_nhan_dang || p.last_error || "Ảnh chưa đạt chuẩn.") : "Không phát hiện cây hoặc lá cây nào trước camera.";
+        $('ai-plant-name').textContent = isRed ? (p.ten_cay || "Cần chụp lại [RED]") : "Không phát hiện cây";
+        $('ai-plant-sci').textContent = "";
+        $('ai-plant-feat').textContent = isRed ? (p.dac_diem_nhan_dang || p.last_error || "Ảnh chưa đạt chuẩn.") : "Không phát hiện cây hoặc lá cây nào trước camera.";
 
         badge.textContent = isRed ? "RED • Chụp lại" : "Không phát hiện cây";
         badge.className = isRed ? "ai-pill pill-bad" : "ai-pill pill-info";
-        document.getElementById('ai-pest-name').textContent = isRed ? "Chưa đạt chuẩn ảnh" : "Không phát hiện cây";
-        document.getElementById('ai-pest-symp').textContent = isRed ? (p.trieu_chung || p.last_error || "--") : "Chưa thấy cây hoặc lá cây trong khung hình.";
-        document.getElementById('ai-pest-treat').textContent = "Đặt lá cách 30-40cm, chiếu đèn nghiêng 30-45° trên nền xám nhám rồi quét lại.";
+        $('ai-pest-name').textContent = isRed ? "Chưa đạt chuẩn ảnh" : "Không phát hiện cây";
+        $('ai-pest-symp').textContent = isRed ? (p.trieu_chung || p.last_error || "--") : "Chưa thấy cây hoặc lá cây trong khung hình.";
+        $('ai-pest-treat').textContent = "Đặt lá cách 30-40cm, chiếu đèn nghiêng 30-45° trên nền xám nhám rồi quét lại.";
 
-        document.getElementById('ai-c-water').textContent = isRed ? "--" : "Không phát hiện cây trước camera.";
-        document.getElementById('ai-c-light').textContent = "--";
-        document.getElementById('ai-c-soil').textContent  = "--";
-        document.getElementById('ai-c-note').textContent  = p.cham_soc?.luu_y || "--";
+        $('ai-c-water').textContent = isRed ? "--" : "Không phát hiện cây trước camera.";
+        $('ai-c-light').textContent = "--";
+        $('ai-c-soil').textContent  = "--";
+        $('ai-c-note').textContent  = p.cham_soc?.luu_y || "--";
         return;
       }
 
-      document.getElementById('ai-plant-name').textContent = p.ten_cay || "--";
-      document.getElementById('ai-plant-sci').textContent = (p.ten_khoa_hoc && p.ten_khoa_hoc !== "N/A") ? ` (${p.ten_khoa_hoc})` : "";
+      $('ai-plant-name').textContent = p.ten_cay || "--";
+      $('ai-plant-sci').textContent = (p.ten_khoa_hoc && p.ten_khoa_hoc !== "N/A") ? ` (${p.ten_khoa_hoc})` : "";
       const conf = p.do_tin_cay ? `Độ tin cậy ${Math.round(p.do_tin_cay * 100)}% — ` : "";
       const tierTag = p.tier_status ? `[${p.tier_status} Tầng ${p.tier_level ?? ""}] ` : "";
-      document.getElementById('ai-plant-feat').textContent = tierTag + conf + (p.dac_diem_nhan_dang || "--");
+      $('ai-plant-feat').textContent = tierTag + conf + (p.dac_diem_nhan_dang || "--");
 
       if (p.co_sau_benh) {
         if (pestIco) { pestIco.innerHTML = CAM_ICO_BUG; pestIco.classList.add('is-bad'); }
@@ -6731,20 +7012,24 @@
         badge.className = "ai-pill pill-ok";
       }
 
-      document.getElementById('ai-pest-name').textContent = p.ten_sau_benh || "--";
-      document.getElementById('ai-pest-symp').textContent = p.trieu_chung || "--";
-      document.getElementById('ai-pest-treat').textContent = p.cach_xu_ly || "--";
+      $('ai-pest-name').textContent = p.ten_sau_benh || "--";
+      $('ai-pest-symp').textContent = p.trieu_chung || "--";
+      $('ai-pest-treat').textContent = p.cach_xu_ly || "--";
 
       const c = p.cham_soc || {};
-      document.getElementById('ai-c-water').textContent = c.tuoi_nuoc || "--";
-      document.getElementById('ai-c-light').textContent = c.anh_sang || "--";
-      document.getElementById('ai-c-soil').textContent  = c.dat_va_phan_bon || "--";
-      document.getElementById('ai-c-note').textContent  = c.luu_y || "--";
+      $('ai-c-water').textContent = c.tuoi_nuoc || "--";
+      $('ai-c-light').textContent = c.anh_sang || "--";
+      $('ai-c-soil').textContent  = c.dat_va_phan_bon || "--";
+      $('ai-c-note').textContent  = c.luu_y || "--";
     }
 
     function renderSavedVideos(list) {
-      const wrap = document.getElementById('saved-videos-wrap');
-      const box = document.getElementById('saved-videos-list');
+      if ($("tpl-camera")) { renderSavedVideos.pending = list; return; }
+      const signature = JSON.stringify(list);
+      if (signature === renderSavedVideos.last) return;
+      renderSavedVideos.last = signature;
+      const wrap = $('saved-videos-wrap');
+      const box = $('saved-videos-list');
       if (!list || !list.length) { wrap.style.display = 'none'; return; }
       wrap.style.display = 'block';
       box.innerHTML = list.map(v => `
@@ -6758,8 +7043,9 @@
       `).join('');
     }
 
+    let cameraStatusKnown = false;
     async function checkCamStatus() {
-      const statusEl = document.getElementById('cam-conn-status');
+      const statusEl = $('cam-conn-status');
       if (!camBaseUrl) {
         statusEl.textContent = "Chưa nhập link Camera";
         return;
@@ -6769,7 +7055,7 @@
         setCamMsg("⚠️ Web đang chạy HTTPS (GitHub Pages), trình duyệt sẽ chặn link http:// nội bộ. Đang chuyển sang link Online mặc định...");
         if (DEFAULT_ONLINE_CAM_URL) {
           camBaseUrl = cleanUrl(DEFAULT_ONLINE_CAM_URL);
-          document.getElementById('cam-url-input').value = camBaseUrl;
+          $('cam-url-input').value = camBaseUrl;
           localStorage.setItem('garden_cam_url', camBaseUrl);
         } else {
           return;
@@ -6779,6 +7065,7 @@
         const r = await fetch(`${camBaseUrl}/status`, { cache: "no-store" });
         if (!r.ok) throw new Error("HTTP " + r.status);
         const j = await r.json();
+        cameraStatusKnown = true;
         const espReady = (j.esp_online === undefined) ? true : Boolean(j.esp_online);
         if (espReady) {
           statusEl.style.color = "#4ade80";
@@ -6786,7 +7073,7 @@
           const glareTag = j.anti_glare_level > 0 ? ` • ☀️ Giảm chói M${j.anti_glare_level}` : "";
           const afTag = j.af_ready ? " • 🎯 AF" : "";
           statusEl.textContent = `Online • ${j.sensor || "OV5640"}` + (j.stream_fps > 0 ? ` • ${j.stream_fps} FPS` : "") + afTag + glareTag;
-          const glareBtn = document.getElementById('btn-cam-glare');
+          const glareBtn = $('btn-cam-glare');
           if (glareBtn && j.anti_glare !== undefined) {
             glareBtn.textContent = j.anti_glare
               ? (j.anti_glare_level > 0 ? `☀️ Chống chói: M${j.anti_glare_level}` : "☀️ Chống chói: BẬT")
@@ -6809,7 +7096,7 @@
           handleCamStageEvent({ stage: j.cam_stage, msg: j.cam_stage_msg, stage_seq: j.stage_seq, too_dark: j.cam_too_dark, brightness: j.cam_brightness, retry: j.cam_retry, busy: j.busy }, true);
         }
         // Tự động bật video trực tiếp ngay khi vào trang và kết nối được server/camera
-        if (!autoStartedStream && !camStreaming) {
+        if (activeViewName === "camera" && !autoStartedStream && !camStreaming) {
           autoStartedStream = true;
           startCamStream();
         }
@@ -6817,7 +7104,7 @@
         // Nếu link cũ trong localStorage đã hết hạn -> tự động chuyển sang link online mới nhất
         if (DEFAULT_ONLINE_CAM_URL && camBaseUrl !== cleanUrl(DEFAULT_ONLINE_CAM_URL)) {
           camBaseUrl = cleanUrl(DEFAULT_ONLINE_CAM_URL);
-          document.getElementById('cam-url-input').value = camBaseUrl;
+          $('cam-url-input').value = camBaseUrl;
           localStorage.setItem('garden_cam_url', camBaseUrl);
           localStorage.removeItem('garden_cam_url_manual');
           setCamMsg("🔄 Link cũ đã hết hạn, tự động chuyển sang link Camera Online mới nhất...");
@@ -7923,7 +8210,7 @@
     }
 
     function updateLeafScanBtn() {
-      const btn = document.getElementById('btn-leaf-scan');
+      const btn = $('btn-leaf-scan');
       if (!btn) return;
       btn.textContent = leafAutoScanEnabled ? "🌿 Tự quét lá: BẬT" : "🌿 Tự quét lá: TẮT";
       btn.style.color = leafAutoScanEnabled ? "#6ee7b7" : "var(--sub)";
@@ -8205,9 +8492,9 @@
     }
 
     function setCamScanOverlay(mode, text) {
-      const ov = document.getElementById('cam-scan-overlay');
-      const tx = document.getElementById('cam-scan-text');
-      const fr = document.getElementById('cam-frame');
+      const ov = $('cam-scan-overlay');
+      const tx = $('cam-scan-text');
+      const fr = $('cam-frame');
       if (!ov || !tx) return;
       if (fr) ov.style.setProperty('--scan-h', Math.max(160, fr.clientHeight) + 'px');
       if (!mode || mode === 'off') {
@@ -8248,8 +8535,8 @@
         if (ev.stage_seq === lastHandledStageSeq && fromPoll) return;
         lastHandledStageSeq = ev.stage_seq;
       }
-      const img = document.getElementById('cam-view');
-      const badge = document.getElementById('cam-live-badge');
+      const img = $('cam-view');
+      const badge = $('cam-live-badge');
       if (ev.stage === "preview") {
         if (fromPoll && camBaseUrl) img.src = `${camBaseUrl}/preview?t=${Date.now()}`;
         setCamBadge(false, ev.retry > 0 ? "Xem trước (2)" : "Xem trước");
@@ -8436,20 +8723,20 @@
     }
 
     // Khởi tạo URL camera mặc định (ưu tiên link Render cố định vĩnh viễn, tự thay thế link trycloudflare cũ)
-    (function initCameraWidget() {
+    function initCameraWidget() {
       const savedRes = localStorage.getItem('garden_photo_res');
-      const resSel = document.getElementById('cam-photo-res');
+      const resSel = $('cam-photo-res');
       if (resSel && savedRes && [...resSel.options].some(o => o.value === savedRes)) {
         resSel.value = savedRes;
       }
       const savedPost = localStorage.getItem('garden_post_mode');
-      const postSel = document.getElementById('cam-post-mode');
+      const postSel = $('cam-post-mode');
       if (postSel && savedPost && [...postSel.options].some(o => o.value === savedPost)) {
         postSel.value = savedPost;
       }
       updateLeafScanBtn();
-      const camImg = document.getElementById('cam-view');
-      const camFrame = document.getElementById('cam-frame');
+      const camImg = $('cam-view');
+      const camFrame = $('cam-frame');
       if (camImg && camFrame) {
         camImg.addEventListener('load', () => {
           if (camImg.naturalWidth > 0) camFrame.classList.add('has-frame');
@@ -8466,23 +8753,28 @@
           : ((!saved || isOldTemp) ? DEFAULT_ONLINE_CAM_URL : saved);
       if (defaultUrl) {
         camBaseUrl = cleanUrl(defaultUrl);
-        document.getElementById('cam-url-input').value = camBaseUrl;
+        $('cam-url-input').value = camBaseUrl;
         localStorage.setItem('garden_cam_url', camBaseUrl);
       }
       checkCamStatus();
       setInterval(checkCamStatus, 6000);
-    })();
+    }
 
     // ======================= KHỞI ĐỘNG =======================
     // Chấm đỏ cảnh báo sâu bệnh trên menu Camera
     const _renderPlantAIBase = renderPlantAI;
     renderPlantAI = function (p, timeLabel) {
-      _renderPlantAIBase(p, timeLabel);
+      const signature = JSON.stringify([p,timeLabel]);
+      if (signature === renderPlantAI.last) return;
+      renderPlantAI.last = signature;
+      if ($("tpl-camera")) renderPlantAI.pending = [p, timeLabel];
+      else _renderPlantAIBase(p, timeLabel);
       const isPlant = p && (p.la_cay === true || p.la_cay === "true" || p.la_cay === "TRUE" || p.la_cay === 1);
       const dot = document.getElementById("nav-dot-cam");
       if (dot) dot.style.display = (isPlant && p.co_sau_benh) ? "block" : "none";
     };
 
+    initCameraWidget();
     initUI();
     initMistMqtt();
     // Tải ngay lập tức và tự động làm mới mỗi 2 giây (bỏ qua khi tab ẩn để tiết kiệm CPU)
