@@ -2043,6 +2043,160 @@
     .ios-switch.on { background: #34d399; }
     .ios-switch.on::after { transform: translateX(18px); }
     .ios-switch:disabled { opacity: .7; cursor: default; }
+
+    /* ============================================================================
+       APPLE GLASSMORPHISM & TECH TELEMETRY — TRANG DỮ LIỆU (#view-data)
+       ============================================================================ */
+    #view-data .data-toolbar {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      padding: 12px 16px !important; margin-bottom: 8px !important;
+      border-radius: 24px !important;
+      background: rgba(255, 255, 255, .05) !important;
+      backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, .08) !important;
+    }
+    #view-data .filter-block {
+      display: flex; flex-direction: row; align-items: center; gap: 9px; min-width: 0;
+    }
+    #view-data .filter-label {
+      padding: 0; font-family: var(--font-mono); font-size: .62rem; font-weight: 700;
+      letter-spacing: .12em; text-transform: uppercase; color: rgba(186, 214, 204, .52);
+    }
+    #view-data .filter-label .fl-dot { display: none; }
+
+    /* Rãnh Segmented Control kính mờ tối mảnh (không gradient chói) */
+    #view-data .chips {
+      position: relative; display: inline-flex; align-items: center; gap: 2px;
+      padding: 3px !important; border-radius: 999px !important;
+      background: rgba(0, 0, 0, .32) !important;
+      border: 1px solid rgba(255, 255, 255, .07) !important;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    #view-data .chips .seg-thumb {
+      border-radius: 999px !important;
+      background: rgba(16, 185, 129, .22) !important;
+      border: 1px solid rgba(52, 211, 153, .42) !important;
+      box-shadow: 0 4px 16px -4px rgba(16, 185, 129, .35) !important;
+      transition: transform .42s cubic-bezier(.34, 1.3, .64, 1), width .38s cubic-bezier(.34, 1.3, .64, 1) !important;
+    }
+    #view-data .chips.metric-filter .seg-thumb {
+      background: rgba(255, 255, 255, .14) !important;
+      border: 1px solid rgba(255, 255, 255, .2) !important;
+      box-shadow: 0 4px 14px -4px rgba(0, 0, 0, .45) !important;
+    }
+    #view-data .chip {
+      position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px !important; border-radius: 999px !important;
+      font-size: .76rem !important; font-weight: 600 !important;
+      color: rgba(214, 235, 227, .64) !important;
+      font-variant-numeric: tabular-nums;
+      transition: color .25s ease !important;
+    }
+    #view-data .chip:hover { color: #f8fafc !important; }
+    #view-data .chip.active { color: #ffffff !important; }
+    #view-data .chip svg { width: 14px; height: 14px; flex: none; opacity: .82; }
+    #view-data .chip.active svg { opacity: 1; color: #6ee7b7; }
+    #view-data .chips.metric-filter .chip.active svg { color: #f8fafc; }
+
+    /* Chấm Live radar/pulse */
+    .dt-live-dot {
+      position: relative; width: 7px; height: 7px; border-radius: 50%; flex: none;
+      background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, .85);
+    }
+    .dt-live-dot::after {
+      content: ""; position: absolute; inset: -3px; border-radius: 50%;
+      border: 1.5px solid rgba(52, 211, 153, .75);
+      animation: dtLivePulse 1.8s cubic-bezier(.22, 1, .36, 1) infinite;
+    }
+    @keyframes dtLivePulse {
+      0% { transform: scale(.7); opacity: .9; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    /* Cụm nút tiện ích góc phải + tooltip gọn khi hover */
+    #view-data .toolbar-right {
+      margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+    }
+    #view-data .dt-tool-btn {
+      position: relative; width: 34px; height: 34px; border-radius: 50%;
+      display: grid; place-items: center; cursor: pointer;
+      background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .09);
+      color: rgba(226, 244, 238, .78);
+      transition: background .25s ease, color .25s ease, transform .35s cubic-bezier(.34, 1.3, .64, 1), border-color .25s ease;
+    }
+    #view-data .dt-tool-btn svg { width: 15px; height: 15px; }
+    #view-data .dt-tool-btn:hover {
+      background: rgba(255, 255, 255, .14); color: #fff;
+      border-color: rgba(255, 255, 255, .2); transform: translateY(-1px);
+    }
+    #view-data .dt-tool-btn:active { transform: scale(.92); }
+    #view-data .dt-tool-btn.spinning svg { animation: dtSpinOnce .65s cubic-bezier(.22, 1, .36, 1); }
+    @keyframes dtSpinOnce { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    #view-data .dt-tool-btn::after {
+      content: attr(data-tip); position: absolute; bottom: calc(100% + 7px); left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      padding: 4px 8px; border-radius: 8px; white-space: nowrap; pointer-events: none;
+      background: rgba(10, 19, 24, .92); border: 1px solid rgba(255, 255, 255, .12);
+      color: #ecfdf5; font-size: .68rem; font-weight: 600;
+      opacity: 0; transition: opacity .2s ease, transform .25s cubic-bezier(.34, 1.3, .64, 1);
+      z-index: 40;
+    }
+    #view-data .dt-tool-btn:hover::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Thu gọn thanh Nguồn Google Sheet thành dòng metadata siêu gọn */
+    #view-data .data-source {
+      display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin: 0 4px 12px !important; padding: 4px 10px !important;
+      background: rgba(255, 255, 255, .035) !important;
+      border: 1px solid rgba(255, 255, 255, .06) !important;
+      border-radius: 999px !important;
+      font-size: 12px !important; color: rgba(203, 224, 216, .62) !important;
+      font-variant-numeric: tabular-nums;
+    }
+    #view-data .data-source b { color: #e2f5ee; font-weight: 600; }
+    .dt-src-dot {
+      width: 6px; height: 6px; border-radius: 50%; flex: none;
+      background: #34d399; box-shadow: 0 0 8px rgba(52, 211, 153, .8);
+    }
+
+    /* Thanh 5 Tab xem tối giản kiểu gạch chân phát sáng (Glowing Underline) */
+    #view-data .data-tabs {
+      position: relative; display: flex; align-items: center; gap: 4px;
+      padding: 0 0 4px !important; margin: 0 0 14px !important;
+      background: transparent !important; border: 0 !important;
+      border-bottom: 1px solid rgba(255, 255, 255, .08) !important;
+      border-radius: 0 !important; overflow-x: auto; scrollbar-width: none;
+    }
+    #view-data .data-tabs::-webkit-scrollbar { display: none; }
+    #view-data .data-tabs .seg-thumb {
+      top: auto !important; bottom: 0 !important; height: 2px !important;
+      border-radius: 999px !important;
+      background: linear-gradient(90deg, #34d399, #6ee7b7) !important;
+      box-shadow: 0 0 12px rgba(52, 211, 153, .85) !important;
+      transition: transform .42s cubic-bezier(.34, 1.3, .64, 1), width .38s cubic-bezier(.34, 1.3, .64, 1) !important;
+    }
+    #view-data .data-tab {
+      position: relative; z-index: 1; flex: 1 0 auto;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 14px !important; border: 0; background: transparent !important;
+      color: rgba(203, 224, 216, .58) !important; font-size: .8rem !important; font-weight: 600;
+      cursor: pointer; white-space: nowrap; transition: color .25s ease;
+    }
+    #view-data .data-tab svg { width: 15px; height: 15px; flex: none; opacity: .72; transition: opacity .25s ease, color .25s ease; }
+    #view-data .data-tab:hover { color: #ecfdf5 !important; }
+    #view-data .data-tab.active { color: #ffffff !important; }
+    #view-data .data-tab.active svg { opacity: 1; color: #34d399; }
+    #view-data .data-tab b { font-weight: 600; }
+
+    @media (max-width: 760px) {
+      #view-data .data-toolbar { gap: 10px; padding: 10px 12px !important; }
+      #view-data .filter-block { width: 100%; justify-content: space-between; }
+      #view-data .filter-label { display: none; }
+      #view-data .chips { width: 100%; justify-content: space-between; }
+      #view-data .chip { flex: 1; justify-content: center; padding: 7px 6px !important; font-size: .72rem !important; }
+      #view-data .chip .lbl { display: inline !important; }
+      #view-data .toolbar-right { margin-left: 0; width: 100%; justify-content: flex-end; }
+    }
   </style>
 </head>
 <body class="pre-intro">
@@ -3379,49 +3533,84 @@
         </section>
       </section>
 
-      <!-- ===================== DỮ LIỆU ===================== -->
+      <!-- ===================== DỮ LIỆU (APPLE GLASSMORPHISM & TECH TELEMETRY) ===================== -->
       <section class="view" id="view-data">
         <div class="data-toolbar glass reveal" style="--i:0">
           <div class="filter-block">
-            <div class="filter-label"><span class="fl-dot"></span><span class="fl-txt">Thời gian</span></div>
+            <div class="filter-label"><span class="fl-txt">Thời gian</span></div>
             <div class="chips" id="range-chips" role="tablist" aria-label="Khoảng thời gian">
               <span class="seg-thumb"></span>
-              <button class="chip" data-days="0" title="Trực tiếp" aria-label="Trực tiếp"><span class="ico">⚡</span><span class="lbl">Live</span></button>
-              <button class="chip" data-days="1" title="24 giờ qua" aria-label="24 giờ qua"><span class="ico">🕐</span><span class="lbl">24h</span></button>
-              <button class="chip active" data-days="3" title="3 ngày qua" aria-label="3 ngày qua"><span class="ico">📅</span><span class="lbl">3n</span></button>
-              <button class="chip" data-days="7" title="7 ngày qua" aria-label="7 ngày qua"><span class="ico">🗓️</span><span class="lbl">7n</span></button>
-              <button class="chip" data-days="30" title="1 tháng qua" aria-label="1 tháng qua"><span class="ico">📆</span><span class="lbl">1t</span></button>
-              <button class="chip" data-days="90" title="3 tháng qua" aria-label="3 tháng qua"><span class="ico">🗃️</span><span class="lbl">3t</span></button>
+              <button class="chip" data-days="0" title="Trực tiếp" aria-label="Trực tiếp"><span class="dt-live-dot" aria-hidden="true"></span><span class="lbl">Live</span></button>
+              <button class="chip" data-days="1" title="24 giờ qua" aria-label="24 giờ qua"><span class="lbl">24h</span></button>
+              <button class="chip active" data-days="3" title="3 ngày qua" aria-label="3 ngày qua"><span class="lbl">3N</span></button>
+              <button class="chip" data-days="7" title="7 ngày qua" aria-label="7 ngày qua"><span class="lbl">7N</span></button>
+              <button class="chip" data-days="30" title="1 tháng qua" aria-label="1 tháng qua"><span class="lbl">1T</span></button>
+              <button class="chip" data-days="90" title="3 tháng qua" aria-label="3 tháng qua"><span class="lbl">3T</span></button>
             </div>
           </div>
           <div class="filter-block">
-            <div class="filter-label"><span class="fl-dot alt"></span><span class="fl-txt">Chỉ số</span></div>
+            <div class="filter-label"><span class="fl-txt">Chỉ số</span></div>
             <div class="chips metric-filter" id="metric-chips" role="tablist" aria-label="Chỉ số">
               <span class="seg-thumb"></span>
-              <button class="chip active" data-m="all" title="Tất cả chỉ số" aria-label="Tất cả"><span class="ico">✨</span><span class="lbl">Tất cả</span></button>
-              <button class="chip" data-m="temp" title="Nhiệt độ" aria-label="Nhiệt độ"><span class="ico">🌡️</span><span class="lbl">Nhiệt</span></button>
-              <button class="chip" data-m="hum" title="Độ ẩm không khí" aria-label="Độ ẩm KK"><span class="ico">💧</span><span class="lbl">Ẩm KK</span></button>
-              <button class="chip" data-m="soil" title="Độ ẩm đất" aria-label="Độ ẩm đất"><span class="ico">🌱</span><span class="lbl">Đất</span></button>
+              <button class="chip active" data-m="all" title="Tất cả chỉ số" aria-label="Tất cả">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+                <span class="lbl">Tất cả</span>
+              </button>
+              <button class="chip" data-m="temp" title="Nhiệt độ" aria-label="Nhiệt độ">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
+                <span class="lbl">Nhiệt</span>
+              </button>
+              <button class="chip" data-m="hum" title="Độ ẩm không khí" aria-label="Độ ẩm KK">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05Z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></svg>
+                <span class="lbl">Ẩm KK</span>
+              </button>
+              <button class="chip" data-m="soil" title="Độ ẩm đất" aria-label="Độ ẩm đất">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8Z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2Z"/></svg>
+                <span class="lbl">Đất</span>
+              </button>
             </div>
           </div>
           <div class="toolbar-right">
-            <button class="icon-btn sm" onclick="reloadData()" title="Tải lại" aria-label="Tải lại"><span class="ico">↻</span></button>
-            <button class="icon-btn sm" onclick="exportCsv()" title="Xuất CSV" aria-label="Xuất CSV"><span class="ico">⬇</span></button>
-            <button class="icon-btn sm" onclick="openDataTable('daily')" title="Bảng theo ngày" aria-label="Bảng theo ngày"><span class="ico">📅</span></button>
-            <button class="icon-btn sm" onclick="openDataTable('live')" title="Nhật ký thời gian thực" aria-label="Nhật ký"><span class="ico">📋</span></button>
+            <button type="button" class="dt-tool-btn" data-tip="Làm mới" onclick="this.classList.remove('spinning');void this.offsetWidth;this.classList.add('spinning');reloadData()" aria-label="Làm mới">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+            </button>
+            <button type="button" class="dt-tool-btn" data-tip="Tải xuống" onclick="exportCsv()" aria-label="Tải xuống CSV">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
+            <button type="button" class="dt-tool-btn" data-tip="Lịch" onclick="openDataTable('daily')" aria-label="Bảng theo ngày">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </button>
+            <button type="button" class="dt-tool-btn" data-tip="Google Sheet" onclick="openDataTable('live')" aria-label="Nhật ký Google Sheet">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg>
+            </button>
           </div>
         </div>
-        <div class="data-source" id="data-source">Đang chuẩn bị dữ liệu...</div>
+        <div class="data-source" id="data-source"><span class="dt-src-dot"></span><span>Đang chuẩn bị dữ liệu...</span></div>
 
         <!-- Lịch sử theo khoảng thời gian -->
         <div class="hist-panel" id="hist-panel">
           <div class="data-tabs" id="data-tabs" role="tablist" aria-label="Chế độ xem dữ liệu">
             <span class="seg-thumb" aria-hidden="true"></span>
-            <button class="data-tab active" data-panel="trend" title="Diễn biến & chỉ số" aria-label="Diễn biến"><span>📈</span><b>Diễn biến</b></button>
-            <button class="data-tab" data-panel="daily" title="Trung bình theo ngày" aria-label="Theo ngày"><span>📅</span><b>Theo ngày</b></button>
-            <button class="data-tab" data-panel="weather" title="Thời tiết" aria-label="Thời tiết"><span>🌦️</span><b>Thời tiết</b></button>
-            <button class="data-tab" data-panel="npk" title="Dinh dưỡng NPK" aria-label="NPK"><span>🧪</span><b>NPK</b></button>
-            <button class="data-tab" data-panel="ec" title="Độ dẫn điện EC & TDS" aria-label="EC / TDS"><span>⚡</span><b>EC / TDS</b></button>
+            <button class="data-tab active" data-panel="trend" title="Diễn biến & chỉ số" aria-label="Diễn biến">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+              <b>Diễn biến</b>
+            </button>
+            <button class="data-tab" data-panel="daily" title="Trung bình theo ngày" aria-label="Theo ngày">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg>
+              <b>Theo ngày</b>
+            </button>
+            <button class="data-tab" data-panel="weather" title="Thời tiết" aria-label="Thời tiết">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/></svg>
+              <b>Thời tiết</b>
+            </button>
+            <button class="data-tab" data-panel="npk" title="Dinh dưỡng NPK" aria-label="NPK">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16.5h10"/></svg>
+              <b>NPK</b>
+            </button>
+            <button class="data-tab" data-panel="ec" title="Độ dẫn điện EC & TDS" aria-label="EC / TDS">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+              <b>EC / TDS</b>
+            </button>
           </div>
 
           <div class="data-panel active" id="dp-trend">
@@ -4835,7 +5024,7 @@
       const token = ++dataState.token;
       const panel = $("hist-panel");
       panel.classList.add("loading");
-      $("data-source").innerHTML = `⏳ Đang truy vết dữ liệu <b>${RANGE_LABEL[days]}</b>...`;
+      $("data-source").innerHTML = `<span class="dt-src-dot"></span><span>Đang tải <b>${RANGE_LABEL[days]}</b>...</span>`;
       let h = null;
       const c = histCache[days];
       if (!force && c && Date.now() - c.at < 120000) h = c.data;
@@ -4870,7 +5059,7 @@
       $("live-panel").style.display = live ? "block" : "none";
       $("hist-panel").style.display = live ? "none" : "block";
       if (live) {
-        $("data-source").innerHTML = `⚡ <b>Trực tiếp</b> • 20 lần đo gần nhất từ Google Sheet • tự làm mới mỗi 2 giây`;
+        $("data-source").innerHTML = `<span class="dt-live-dot"></span><span><b>Live</b> • 20 mẫu gần nhất • tự làm mới mỗi 2s</span>`;
         setTimeout(() => chartInstance && chartInstance.resize(), 30);
       } else if (!silent) loadHistory(days);
     }
@@ -4911,11 +5100,11 @@
       const h = dataState.hist; if (!h) return;
       const sel = dataState.metric === "all" ? ["temp", "hum", "soil"] : [dataState.metric];
       const src = h.source === "server"
-        ? "☁️ Nguồn: <b>Google Sheet</b>"
-        : "💾 Nguồn: <b>bộ nhớ trình duyệt</b>";
+        ? "<b>Sheet</b>"
+        : "<b>Bộ nhớ cục bộ</b>";
       const note = h.source !== "server" && h.serverMissing
-        ? ` • <span style="color:#fcd34d">Hãy cập nhật &amp; Deploy lại Google_Apps_Script.gs để truy vết đầy đủ từ Google Sheet</span>` : "";
-      $("data-source").innerHTML = `${src} • ${RANGE_LABEL[h.days] || h.days + " ngày"} (${fmtDate(h.from)} → ${fmtDate(h.to)}) • <b>${(h.count || 0).toLocaleString("vi-VN")}</b> bản ghi • mỗi điểm ≈ ${fmtBucket(h.bucketMs)}${note}`;
+        ? ` • <span style="color:#fcd34d">Cần Deploy lại Apps Script để tải đầy đủ</span>` : "";
+      $("data-source").innerHTML = `<span class="dt-src-dot"></span><span>${src} • <b>${(h.count || 0).toLocaleString("vi-VN")}</b> bản ghi • ${RANGE_LABEL[h.days] || h.days + " ngày"} (${fmtDate(h.from)} → ${fmtDate(h.to)}) • ≈ ${fmtBucket(h.bucketMs)}${note}</span>`;
       renderKpis(h, sel);
       renderHistChart(h, sel);
       const daily = groupDaily(h);
