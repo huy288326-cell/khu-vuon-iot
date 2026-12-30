@@ -2269,6 +2269,188 @@
     #view-data .chart-head-left svg { width: 17px; height: 17px; flex: none; color: #34d399; }
     #view-data .tag { display: inline-flex; align-items: center; gap: 5px; }
     #view-data .tag svg { width: 12px; height: 12px; flex: none; }
+
+    /* ============ CAMERA PRO / APPLE GLASSMORPHISM ============ */
+    #view-camera { padding-bottom: 100px; }
+    #view-camera .cam-section {
+      padding: 22px; border-radius: 28px !important;
+      background: rgba(255, 255, 255, .045) !important;
+      backdrop-filter: blur(26px) saturate(160%); -webkit-backdrop-filter: blur(26px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, .08) !important;
+    }
+    #view-camera .cam-head {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
+    }
+    #view-camera .cam-head h2 {
+      font-size: 1.08rem; font-weight: 700; display: inline-flex; align-items: center; gap: 9px;
+      color: #f8fafc; margin: 0;
+    }
+    #view-camera .cam-head h2 svg { width: 20px; height: 20px; color: #34d399; flex: none; }
+    #view-camera .cam-head h2 .muted { font-size: .78rem; font-weight: 500; color: rgba(203, 224, 216, .62); }
+    #view-camera .cam-head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    #view-camera .cam-head-right .status {
+      padding: 5px 12px; border-radius: 999px; font-size: .74rem; font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, .09); backdrop-filter: blur(16px);
+    }
+    /* Header LIVE / STANDBY glass chip (no red pill inside video frame) */
+    #view-camera .cam-badge {
+      position: static; display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 12px; border-radius: 999px;
+      font-size: .71rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+      background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1);
+      color: rgba(226, 238, 233, .78); box-shadow: none; backdrop-filter: blur(16px);
+      transition: background .25s ease, border-color .25s ease, color .25s ease;
+    }
+    #view-camera .cam-badge::before {
+      content: ""; width: 7px; height: 7px; border-radius: 50%; flex: none;
+      background: #94a3b8; transition: background .25s ease, box-shadow .25s ease;
+    }
+    #view-camera .cam-badge.live {
+      background: rgba(255, 255, 255, .07); border-color: rgba(239, 68, 68, .32);
+      color: #f8fafc; box-shadow: 0 0 14px -4px rgba(239, 68, 68, .32);
+    }
+    #view-camera .cam-badge.live::before {
+      background: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, .65);
+      animation: camLivePulse 1.8s ease-out infinite;
+    }
+    @keyframes camLivePulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .65); }
+      70% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    #view-camera .cam-badge.rec {
+      position: absolute; top: 12px; right: 12px; left: auto; z-index: 5;
+      background: rgba(20, 12, 14, .72); border-color: rgba(239, 68, 68, .48);
+      color: #fecaca; backdrop-filter: blur(12px);
+    }
+    #view-camera .cam-badge.rec::before { background: #ef4444; animation: camLivePulse 1.2s ease-out infinite; }
+    /* Clean viewfinder */
+    #view-camera .cam-frame {
+      background: radial-gradient(circle at 50% 45%, rgba(15, 32, 28, .72), rgba(4, 10, 12, .96));
+      border: 1px solid rgba(255, 255, 255, .09); border-radius: 24px;
+      min-height: 310px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+    }
+    #view-camera .cam-frame::before, #view-camera .cam-frame::after,
+    #view-camera .cam-reticle::before, #view-camera .cam-reticle::after {
+      border-color: rgba(255, 255, 255, .28) !important; border-width: 1.5px !important;
+    }
+    #view-camera .cam-frame img {
+      opacity: 0; transition: opacity .28s ease; min-height: 0;
+    }
+    #view-camera .cam-frame.has-frame img { opacity: 1; }
+    #view-camera .cam-empty {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      color: rgba(203, 224, 216, .48); font-size: .84rem; font-weight: 500;
+      transition: opacity .28s ease;
+    }
+    #view-camera .cam-empty svg { width: 34px; height: 34px; opacity: .55; }
+    #view-camera .cam-frame.has-frame .cam-empty { opacity: 0; }
+    /* Apple Camera Pro floating glass pill bar */
+    #view-camera .cam-pro-bar {
+      margin: 14px auto 0; width: fit-content; max-width: 100%;
+      display: flex; align-items: center; justify-content: center; gap: 16px;
+      padding: 8px 14px; border-radius: 999px;
+      background: rgba(15, 25, 31, .64);
+      backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, .1);
+      box-shadow: 0 16px 36px -14px rgba(0, 0, 0, .75), inset 0 1px 0 rgba(255, 255, 255, .08);
+    }
+    #view-camera .cam-pill-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 15px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .1);
+      background: rgba(255, 255, 255, .06); color: #e2f5ee;
+      font-size: .8rem; font-weight: 600; cursor: pointer;
+      transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), background .22s ease, border-color .22s ease, color .22s ease;
+    }
+    #view-camera .cam-pill-btn svg { width: 16px; height: 16px; flex: none; }
+    #view-camera .cam-pill-btn:hover { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .18); }
+    #view-camera .cam-pill-btn:active { transform: scale(.94); }
+    #view-camera .cam-pill-btn:disabled { opacity: .48; pointer-events: none; }
+    #view-camera .cam-pill-btn.ai svg { color: #34d399; }
+    #view-camera .cam-pill-btn.ai:hover { border-color: rgba(52, 211, 153, .4); background: rgba(52, 211, 153, .12); }
+    #view-camera .cam-pill-btn.rec svg { color: rgba(226, 245, 238, .82); }
+    #view-camera .cam-pill-btn.rec.is-rec {
+      background: rgba(239, 68, 68, .18); border-color: rgba(239, 68, 68, .5); color: #fecaca;
+    }
+    #view-camera .cam-pill-btn.rec.is-rec svg { color: #ef4444; animation: recBlink 1s infinite; }
+    /* Center Apple Camera shutter button */
+    #view-camera .cam-shutter {
+      position: relative; width: 52px; height: 52px; border-radius: 50%; flex: none;
+      padding: 0; border: 2px solid rgba(255, 255, 255, .72);
+      background: rgba(255, 255, 255, .06); cursor: pointer;
+      display: grid; place-items: center;
+      transition: transform .32s cubic-bezier(.34, 1.56, .64, 1), border-color .25s ease, box-shadow .25s ease;
+    }
+    #view-camera .cam-shutter:hover { border-color: #ffffff; box-shadow: 0 0 18px -4px rgba(255, 255, 255, .32); }
+    #view-camera .cam-shutter:active { transform: scale(.92); }
+    #view-camera .cam-shutter-core {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: rgba(255, 255, 255, .14); color: #f8fafc;
+      display: grid; place-items: center;
+      transition: width .28s cubic-bezier(.34, 1.56, .64, 1), height .28s cubic-bezier(.34, 1.56, .64, 1), border-radius .28s ease, background .25s ease, box-shadow .25s ease;
+    }
+    #view-camera .cam-shutter-core svg { width: 18px; height: 18px; margin-left: 2px; transition: opacity .18s ease, transform .2s ease; }
+    #view-camera .cam-shutter.is-live { border-color: rgba(239, 68, 68, .65); }
+    #view-camera .cam-shutter.is-live .cam-shutter-core {
+      width: 20px; height: 20px; border-radius: 6px;
+      background: #ef4444; box-shadow: 0 0 14px rgba(239, 68, 68, .55);
+    }
+    #view-camera .cam-shutter.is-live .cam-shutter-core svg { opacity: 0; transform: scale(.4); }
+    /* Sleek glass accordions */
+    #view-camera .tools {
+      margin-top: 12px; border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, .07);
+      background: rgba(255, 255, 255, .035);
+      backdrop-filter: blur(18px); overflow: hidden;
+    }
+    #view-camera .tools summary {
+      padding: 11px 15px; font-weight: 600; font-size: .82rem; color: rgba(226, 240, 234, .82);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    #view-camera .tools summary .sum-l { display: inline-flex; align-items: center; gap: 8px; }
+    #view-camera .tools summary .sum-l svg { width: 15px; height: 15px; color: #34d399; flex: none; }
+    #view-camera .tools summary::after { content: ""; width: 14px; height: 14px; opacity: .55; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center/contain no-repeat; transition: transform .3s ease; }
+    #view-camera .tools[open] summary::after { transform: rotate(180deg); }
+    #view-camera .cam-msg {
+      margin-top: 12px; font-size: .79rem; color: rgba(226, 240, 234, .74);
+      padding: 10px 14px; border-radius: 16px;
+      background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .07);
+    }
+    /* Right AI Result Column — layered frosted glass */
+    #view-camera .ai-box {
+      background: rgba(255, 255, 255, .045);
+      backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, .08); border-radius: 24px;
+      padding: 18px; margin-bottom: 12px;
+      box-shadow: 0 14px 32px -20px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .06);
+      transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), border-color .25s ease;
+    }
+    #view-camera .ai-box:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, .14); }
+    #view-camera .ai-box h3 {
+      font-size: .9rem; font-weight: 700; color: #f8fafc; margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    #view-camera .ai-title-l { display: inline-flex; align-items: center; gap: 8px; }
+    #view-camera .ai-title-l svg { width: 17px; height: 17px; flex: none; color: #34d399; }
+    #view-camera .ai-title-l .ico-pest { display: inline-flex; align-items: center; }
+    #view-camera .ai-title-l .ico-pest.is-bad svg { color: #fb7185; }
+    #view-camera .ai-title-l .ico-care svg { color: #38bdf8; }
+    #view-camera .ai-pill { font-variant-numeric: tabular-nums; border: 1px solid rgba(255, 255, 255, .08); }
+    #view-camera .care-chip {
+      background: rgba(255, 255, 255, .035); border: 1px solid rgba(255, 255, 255, .07);
+      border-radius: 16px; padding: 11px 12px;
+    }
+    #view-camera .care-chip b {
+      display: inline-flex; align-items: center; gap: 6px; color: #e2f5ee; margin-bottom: 4px; font-size: .75rem;
+    }
+    #view-camera .care-chip b svg { width: 13px; height: 13px; flex: none; }
+    #view-camera .care-chip.c-water b svg { color: #38bdf8; }
+    #view-camera .care-chip.c-light b svg { color: #fbbf24; }
+    #view-camera .care-chip.c-soil b svg { color: #34d399; }
+    #view-camera .care-chip.c-note b svg { color: #a78bfa; }
   </style>
 </head>
 <body class="pre-intro">
@@ -3503,12 +3685,18 @@
       <section class="view" id="view-camera">
         <section class="cam-section glass reveal" style="--i:0">
           <div class="cam-head">
-            <h2>📷 Camera Khu Vườn <span class="muted" style="font-weight:600;">OV5640 • AI nhận diện cây &amp; sâu bệnh</span></h2>
-            <div class="status" id="cam-conn-status" style="color:#94a3b8;background:rgba(148,163,184,0.12);">Chưa kết nối Camera</div>
+            <h2>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              Camera Khu Vườn <span class="muted">OV5640 • AI nhận diện cây &amp; sâu bệnh</span>
+            </h2>
+            <div class="cam-head-right">
+              <span class="cam-badge" id="cam-live-badge">STANDBY</span>
+              <div class="status" id="cam-conn-status" style="color:#94a3b8;background:rgba(148,163,184,0.12);">Chưa kết nối Camera</div>
+            </div>
           </div>
 
           <details class="tools" style="margin:0 0 14px;">
-            <summary>🔗 Kết nối Camera</summary>
+            <summary><span class="sum-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Kết nối Camera</span></summary>
             <div class="cam-url-bar" style="padding:0 12px 4px;">
               <input id="cam-url-input" type="text" placeholder="Link Camera Online (https://...) hoặc nội bộ (http://192.168.1.50)">
               <button onclick="saveCamUrl()">Lưu &amp; Kết nối</button>
@@ -3521,53 +3709,66 @@
                 <div class="cam-reticle" aria-hidden="true"></div>
                 <div class="cam-crosshair" aria-hidden="true"></div>
                 <div class="scanline"></div>
+                <div class="cam-empty" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.66 6H14a2 2 0 0 1 2 2v2.5l5.248-3.062A.5.5 0 0 1 22 7.87v8.196"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/><path d="m2 2 20 20"/></svg>
+                  <span>Chưa có tín hiệu hình ảnh</span>
+                </div>
                 <canvas id="cam-leaf-canvas"></canvas>
                 <span class="cam-leaf-pill" id="cam-leaf-pill"></span>
                 <div class="cam-scan-overlay" id="cam-scan-overlay">
                   <div class="blue-laser"></div>
                   <div class="cam-scan-pill"><i></i><span id="cam-scan-text">Đang xử lý và phân tích...</span></div>
                 </div>
-                <span class="cam-badge" id="cam-live-badge">Ảnh tĩnh</span>
-                <span class="cam-badge rec" id="cam-rec-badge">● REC 00:00</span>
-                <img id="cam-view" crossorigin="anonymous" alt="Bấm 'Bật Video trực tiếp' để xem camera khu vườn">
+                <span class="cam-badge rec" id="cam-rec-badge">REC 00:00</span>
+                <img id="cam-view" crossorigin="anonymous" alt="">
               </div>
 
-              <div class="cam-actions">
-                <button class="ctrl-btn btn-auto full" id="btn-cam-stream" onclick="toggleCamStream()" title="Bật/tắt video trực tiếp MAX FPS">🎥 <span>Video</span></button>
-                <button class="ctrl-btn btn-on" id="btn-cam-ai" onclick="runCamDetect()" title="Nhận diện cây và sâu bệnh bằng AI">🔍 <span>Nhận diện</span></button>
-                <button class="ctrl-btn btn-manual" id="btn-cam-rec" onclick="toggleRecordVideo()" title="Quay video 30 FPS">🔴 <span>Quay</span></button>
+              <div class="cam-pro-bar" role="toolbar" aria-label="Điều khiển Camera">
+                <button type="button" class="cam-pill-btn ai" id="btn-cam-ai" onclick="runCamDetect()" title="Nhận diện cây và sâu bệnh bằng AI">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg>
+                  <span>Nhận diện</span>
+                </button>
+                <button type="button" class="cam-shutter" id="btn-cam-stream" onclick="toggleCamStream()" title="Bật Video trực tiếp" aria-label="Bật hoặc dừng Video trực tiếp">
+                  <span class="cam-shutter-core">
+                    <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                  </span>
+                </button>
+                <button type="button" class="cam-pill-btn rec" id="btn-cam-rec" onclick="toggleRecordVideo()" title="Quay video 30 FPS">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+                  <span>Quay</span>
+                </button>
               </div>
 
               <details class="tools">
-                <summary>🛠️ Công cụ chụp ảnh &amp; hậu kỳ</summary>
+                <summary><span class="sum-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="4" x2="14" y2="4"/><line x1="10" y1="4" x2="3" y2="4"/><line x1="21" y1="12" x2="12" y2="12"/><line x1="8" y1="12" x2="3" y2="12"/><line x1="21" y1="20" x2="16" y2="20"/><line x1="12" y1="20" x2="3" y2="20"/><line x1="14" y1="2" x2="14" y2="6"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="16" y1="18" x2="16" y2="22"/></svg>Công cụ chụp ảnh &amp; hậu kỳ</span></summary>
                 <div class="cam-mini">
                   <select id="cam-photo-res" onchange="onPhotoResChange()" title="Chọn độ phân giải khi chụp ảnh tĩnh / nhận diện AI">
-                    <option value="hd">📐 Ảnh chụp: HD 1280×720 (Khuyên dùng AI • Sạch sọc)</option>
-                    <option value="xga">📐 Ảnh chụp: XGA 1024×768 (4:3 sạch sọc, nhanh)</option>
-                    <option value="roi">🔍 Ảnh chụp: ROI 800×800 (Zoom 1:1 5MP)</option>
-                    <option value="vga">📐 Ảnh chụp: VGA 640×480 (Nhẹ, AI nhanh)</option>
-                    <option value="uxga">📐 Ảnh chụp: UXGA 1600×1200 (2MP)</option>
-                    <option value="qxga">📐 Ảnh chụp: QXGA 2048×1536 (3.15MP)</option>
-                    <option value="5mp">📐 Ảnh chụp: 5MP 2592×1944 (Tối đa OV5640)</option>
+                    <option value="hd">Ảnh chụp: HD 1280×720 (Khuyên dùng AI • Sạch sọc)</option>
+                    <option value="xga">Ảnh chụp: XGA 1024×768 (4:3 sạch sọc, nhanh)</option>
+                    <option value="roi">Ảnh chụp: ROI 800×800 (Zoom 1:1 5MP)</option>
+                    <option value="vga">Ảnh chụp: VGA 640×480 (Nhẹ, AI nhanh)</option>
+                    <option value="uxga">Ảnh chụp: UXGA 1600×1200 (2MP)</option>
+                    <option value="qxga">Ảnh chụp: QXGA 2048×1536 (3.15MP)</option>
+                    <option value="5mp">Ảnh chụp: 5MP 2592×1944 (Tối đa OV5640)</option>
                   </select>
                   <select id="cam-post-mode" onchange="onPostModeChange()" title="Chế độ xử lý hậu kỳ &amp; khử nhiễu ảnh chụp">
-                    <option value="ultra">👑 Hậu kỳ Ultra (AI Làm nét &amp; Xóa sọc)</option>
-                    <option value="pro">✨ Hậu kỳ Pro: Khử sọc + Khử nhiễu</option>
-                    <option value="deep">🌟 Hậu kỳ Pro: Khử nhiễu sâu (Phòng tối)</option>
-                    <option value="hdr3">🔬 Ghép 3 khung HDR+ (Khử nhiễu vật lý)</option>
-                    <option value="off">🚫 Tắt hậu kỳ (Ảnh gốc cảm biến)</option>
+                    <option value="ultra">Hậu kỳ Ultra (AI Làm nét &amp; Xóa sọc)</option>
+                    <option value="pro">Hậu kỳ Pro: Khử sọc + Khử nhiễu</option>
+                    <option value="deep">Hậu kỳ Pro: Khử nhiễu sâu (Phòng tối)</option>
+                    <option value="hdr3">Ghép 3 khung HDR+ (Khử nhiễu vật lý)</option>
+                    <option value="off">Tắt hậu kỳ (Ảnh gốc cảm biến)</option>
                   </select>
-                  <button onclick="camSnapshot()">📷 Chụp ảnh siêu nét</button>
-                  <button id="btn-cam-zoom" style="display:none;color:#67e8f9;border-color:#0891b2;" onclick="openPhotoLightbox()">🔍 Soi nét 1:1</button>
-                  <button id="btn-cam-compare" style="display:none;color:#fde68a;border-color:#d97706;" onclick="toggleRawCompare()">👁️ Xem ảnh gốc</button>
-                  <button id="btn-cam-dl" style="display:none;color:#93c5fd;border-color:#2563eb;" onclick="downloadCurrentPhoto()">💾 Tải ảnh nét</button>
-                  <button id="btn-cam-focus" onclick="camFocus()">🎯 Lấy nét vật thể</button>
-                  <button id="btn-cam-glare" onclick="camToggleAntiGlare()">☀️ Chống chói: BẬT</button>
-                  <button id="btn-leaf-scan" onclick="toggleLeafAutoScan()" style="color:#6ee7b7;border-color:rgba(52,211,153,.45);">🌿 Tự quét lá: BẬT</button>
-                  <button id="btn-stream-mode" onclick="toggleStreamMode()">⚡ Chế độ: WebSocket</button>
-                  <button onclick="camFlip('v')">↕️ Lật dọc</button>
-                  <button onclick="camFlip('h')">↔️ Lật ngang</button>
-                  <button id="btn-save-drive" style="display:none;color:#86efac;border-color:#16a34a;" onclick="uploadLastVideoToDrive()">☁️ Lưu Video lên Drive</button>
+                  <button onclick="camSnapshot()">Chụp ảnh siêu nét</button>
+                  <button id="btn-cam-zoom" style="display:none;color:#67e8f9;border-color:#0891b2;" onclick="openPhotoLightbox()">Soi nét 1:1</button>
+                  <button id="btn-cam-compare" style="display:none;color:#fde68a;border-color:#d97706;" onclick="toggleRawCompare()">Xem ảnh gốc</button>
+                  <button id="btn-cam-dl" style="display:none;color:#93c5fd;border-color:#2563eb;" onclick="downloadCurrentPhoto()">Tải ảnh nét</button>
+                  <button id="btn-cam-focus" onclick="camFocus()">Lấy nét vật thể</button>
+                  <button id="btn-cam-glare" onclick="camToggleAntiGlare()">Chống chói: BẬT</button>
+                  <button id="btn-leaf-scan" onclick="toggleLeafAutoScan()" style="color:#6ee7b7;border-color:rgba(52,211,153,.45);">Tự quét lá: BẬT</button>
+                  <button id="btn-stream-mode" onclick="toggleStreamMode()">Chế độ: WebSocket</button>
+                  <button onclick="camFlip('v')">Lật dọc</button>
+                  <button onclick="camFlip('h')">Lật ngang</button>
+                  <button id="btn-save-drive" style="display:none;color:#86efac;border-color:#16a34a;" onclick="uploadLastVideoToDrive()">Lưu Video lên Drive</button>
                 </div>
               </details>
 
@@ -3576,30 +3777,41 @@
 
             <div>
               <div class="ai-box">
-                <h3>🌱 Nhận diện Cây / Lá <span class="ai-pill pill-info" id="ai-time">Chưa quét</span></h3>
+                <h3>
+                  <span class="ai-title-l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>Nhận diện Cây / Lá</span>
+                  <span class="ai-pill pill-info" id="ai-time">Chưa quét</span>
+                </h3>
                 <div class="ai-line"><span>Tên cây:</span> <b id="ai-plant-name">--</b> <i id="ai-plant-sci" style="color:#93c5fd;"></i></div>
                 <div class="ai-line"><span>Độ tin cậy &amp; đặc điểm:</span> <span id="ai-plant-feat" style="color:var(--text);">--</span></div>
               </div>
               <div class="ai-box">
-                <h3>🐛 Tình trạng Sâu Bệnh <span class="ai-pill pill-ok" id="ai-pest-badge">--</span></h3>
+                <h3>
+                  <span class="ai-title-l">
+                    <span class="ico-pest" id="ai-pest-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                    Tình trạng Sâu Bệnh
+                  </span>
+                  <span class="ai-pill pill-ok" id="ai-pest-badge">--</span>
+                </h3>
                 <div class="ai-line"><span>Phát hiện:</span> <b id="ai-pest-name">--</b></div>
                 <div class="ai-line"><span>Triệu chứng:</span> <span id="ai-pest-symp" style="color:var(--text);">--</span></div>
                 <div class="ai-line"><span>Cách xử lý:</span> <span id="ai-pest-treat" style="color:#fde68a;">--</span></div>
               </div>
               <div class="ai-box" style="margin-bottom:0;">
-                <h3>💧 Hướng dẫn Chăm Sóc</h3>
+                <h3>
+                  <span class="ai-title-l"><span class="ico-care"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05Z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></svg></span>Hướng dẫn Chăm Sóc</span>
+                </h3>
                 <div class="care-mini">
-                  <div class="care-chip"><b>💧 Tưới nước</b><span id="ai-c-water">--</span></div>
-                  <div class="care-chip"><b>☀️ Ánh sáng</b><span id="ai-c-light">--</span></div>
-                  <div class="care-chip"><b>🪴 Đất &amp; Phân bón</b><span id="ai-c-soil">--</span></div>
-                  <div class="care-chip"><b>📝 Lưu ý</b><span id="ai-c-note">--</span></div>
+                  <div class="care-chip c-water"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05Z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></svg>Tưới nước</b><span id="ai-c-water">--</span></div>
+                  <div class="care-chip c-light"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>Ánh sáng</b><span id="ai-c-light">--</span></div>
+                  <div class="care-chip c-soil"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8Z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2Z"/></svg>Đất &amp; Phân bón</b><span id="ai-c-soil">--</span></div>
+                  <div class="care-chip c-note"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>Lưu ý</b><span id="ai-c-note">--</span></div>
                 </div>
               </div>
             </div>
           </div>
 
           <div id="saved-videos-wrap" style="display:none;margin-top:14px;">
-            <div class="card-title" style="margin-bottom:6px;">🎬 Video đã lưu trên Google Drive</div>
+            <div class="card-title" style="margin-bottom:6px;display:inline-flex;align-items:center;gap:7px;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M3 7.5h4"/><path d="M3 12h18"/><path d="M3 16.5h4"/><path d="M17 3v18"/><path d="M17 7.5h4"/><path d="M17 16.5h4"/></svg>Video đã lưu trên Google Drive</div>
             <div class="video-list" id="saved-videos-list"></div>
           </div>
         </section>
@@ -6435,13 +6647,56 @@
       }
     }
 
+    const CAM_ICO_SHIELD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>';
+    const CAM_ICO_BUG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg>';
+
+    function formatAiTime(raw) {
+      if (!raw) return "Chưa quét";
+      const s = String(raw).trim();
+      if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) {
+          const pad = n => String(n).padStart(2, '0');
+          return `${pad(d.getHours())}:${pad(d.getMinutes())} • ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+        }
+      }
+      return s;
+    }
+
+    function setCamStreamBtnState(isLive) {
+      const btn = document.getElementById('btn-cam-stream');
+      if (!btn) return;
+      btn.classList.toggle('is-live', Boolean(isLive));
+      btn.title = isLive ? "Dừng Video trực tiếp" : "Bật Video trực tiếp (MAX FPS)";
+      btn.setAttribute('aria-label', btn.title);
+    }
+
+    function setCamRecBtnState(isRec) {
+      const btn = document.getElementById('btn-cam-rec');
+      if (!btn) return;
+      btn.classList.toggle('is-rec', Boolean(isRec));
+      const sp = btn.querySelector('span');
+      if (sp) sp.textContent = isRec ? "Dừng" : "Quay";
+      btn.title = isRec ? "Dừng & Lưu Video" : "Quay video 30 FPS";
+    }
+
+    function setCamBadge(isLive, text) {
+      const badge = document.getElementById('cam-live-badge');
+      if (!badge) return;
+      badge.className = isLive ? "cam-badge live" : "cam-badge";
+      const clean = String(text || (isLive ? "LIVE" : "STANDBY")).replace(/^[^\p{L}\p{N}]+/u, "").trim();
+      badge.textContent = clean || (isLive ? "LIVE" : "STANDBY");
+    }
+
     function renderPlantAI(p, timeLabel) {
       if (!p) return;
       const isPlant = (p.la_cay === true || p.la_cay === "true" || p.la_cay === "TRUE" || p.la_cay === 1);
-      document.getElementById('ai-time').textContent = timeLabel || p.last_detection || "Đã quét";
+      document.getElementById('ai-time').textContent = formatAiTime(timeLabel || p.last_detection || "Đã quét");
 
       const badge = document.getElementById('ai-pest-badge');
+      const pestIco = document.getElementById('ai-pest-ico');
       if (!isPlant) {
+        if (pestIco) { pestIco.innerHTML = CAM_ICO_SHIELD; pestIco.classList.remove('is-bad'); }
         const isRed = (p.tier_status === "RED");
         document.getElementById('ai-plant-name').textContent = isRed ? (p.ten_cay || "Cần chụp lại [RED]") : "Không phát hiện cây";
         document.getElementById('ai-plant-sci').textContent = "";
@@ -6467,9 +6722,11 @@
       document.getElementById('ai-plant-feat').textContent = tierTag + conf + (p.dac_diem_nhan_dang || "--");
 
       if (p.co_sau_benh) {
+        if (pestIco) { pestIco.innerHTML = CAM_ICO_BUG; pestIco.classList.add('is-bad'); }
         badge.textContent = "CÓ SÂU BỆNH • " + (p.muc_do || "");
         badge.className = "ai-pill pill-bad";
       } else {
+        if (pestIco) { pestIco.innerHTML = CAM_ICO_SHIELD; pestIco.classList.remove('is-bad'); }
         badge.textContent = "KHỎE MẠNH";
         badge.className = "ai-pill pill-ok";
       }
@@ -6541,7 +6798,7 @@
           statusEl.textContent = "Server Render Online • Đang chờ ESP32-S3 kết nối...";
         }
         if (camStreaming && camStreamMode === "mjpeg" && j.stream_fps > 0) {
-          document.getElementById('cam-live-badge').textContent = `🔴 LIVE ${j.stream_fps} FPS`;
+          setCamBadge(true, `LIVE ${j.stream_fps} FPS`);
         }
         if (j.has_result) {
           camLivePlantLoaded = true;
@@ -6585,6 +6842,8 @@
       img.onload = null;
       img.onerror = null;
       img.src = "";
+      const fr = document.getElementById('cam-frame');
+      if (fr) fr.classList.remove('has-frame');
       if (lastBlobUrl) { URL.revokeObjectURL(lastBlobUrl); lastBlobUrl = null; }
     }
 
@@ -6657,8 +6916,8 @@
         if (token !== frameLoopToken) return;
         try { ws.send("r"); } catch (e) {}
         if (camStreaming && !camDetectActive) {
-          badge.textContent = "🔴 LIVE (WS)";
-          setCamMsg("⚡ Đang phát trực tiếp qua WebSocket (zero-queue, không đệm trễ)...");
+          setCamBadge(true, "LIVE");
+          setCamMsg("Đang phát trực tiếp qua WebSocket (zero-queue, không đệm trễ)...");
         }
       };
 
@@ -6696,11 +6955,9 @@
           };
           img.src = blobUrl;
           if (kind === "preview") {
-            badge.className = "cam-badge";
-            badge.textContent = "📸 Ảnh xem trước";
+            setCamBadge(false, "Xem trước");
           } else if (kind === "capture") {
-            badge.className = "cam-badge";
-            badge.textContent = "✨ Ảnh nét cao";
+            setCamBadge(false, "Ảnh nét cao");
           }
           return;
         }
@@ -6712,7 +6969,7 @@
         const now = performance.now();
         if (now - winStart >= 1500) {
           const fps = ((frames * 1000) / (now - winStart)).toFixed(1);
-          badge.textContent = `🔴 LIVE ${fps} FPS`;
+          setCamBadge(true, `LIVE ${fps} FPS`);
           frames = 0;
           winStart = now;
         }
@@ -6730,7 +6987,7 @@
           setCamMsg("🔄 Chuyển sang chế độ MJPEG...");
           startCamStream();
         } else {
-          badge.textContent = "🟡 Đang nối lại...";
+          setCamBadge(false, "Đang nối lại");
           wsReconnectTimer = setTimeout(() => {
             if (camStreaming && camStreamMode === "ws" && token === frameLoopToken) {
               startWebSocketStream(token);
@@ -6762,7 +7019,7 @@
             const now = performance.now();
             if (now - winStart >= 1500) {
               const fps = ((frames * 1000) / (now - winStart)).toFixed(1);
-              badge.textContent = `🔴 LIVE ${fps} FPS`;
+              setCamBadge(true, `LIVE ${fps} FPS`);
               frames = 0;
               winStart = now;
             }
@@ -6796,21 +7053,20 @@
       if (dlBtn) dlBtn.style.display = "none";
       if (zoomBtn) zoomBtn.style.display = "none";
 
-      btn.textContent = "⏹️ Dừng Video trực tiếp";
-      btn.className = "ctrl-btn btn-off full";
-      badge.className = "cam-badge live";
+      setCamStreamBtnState(true);
+      setCamBadge(true, "LIVE");
       modeBtn.textContent = modeLabel(camStreamMode);
 
       const token = ++frameLoopToken;
       if (camStreamMode === "ws") {
-        badge.textContent = "🔴 LIVE (WS)";
+        setCamBadge(true, "LIVE");
         startWebSocketStream(token);
       } else if (camStreamMode === "frame") {
-        badge.textContent = "🔴 LIVE (Frame)";
+        setCamBadge(true, "LIVE");
         setCamMsg("Đang phát video trực tiếp chế độ Frame dự phòng...");
         runFramePullLoop(token);
       } else {
-        badge.textContent = "🔴 LIVE (MJPEG)";
+        setCamBadge(true, "LIVE");
         setCamMsg("Đang phát video trực tiếp MJPEG MAX FPS từ ESP32-S3 OV5640...");
         let mjpegLoaded = false;
         img.onload = () => {
@@ -6843,13 +7099,9 @@
         camStreaming = false;
         if (mediaRecorder && mediaRecorder.state === "recording") toggleRecordVideo();
         stopCamStreamInternal();
-        const btn = document.getElementById('btn-cam-stream');
-        const badge = document.getElementById('cam-live-badge');
         document.getElementById('cam-view').src = `${camBaseUrl}/capture?t=${Date.now()}`;
-        btn.textContent = "🎥 Bật Video trực tiếp (MAX FPS)";
-        btn.className = "ctrl-btn btn-auto full";
-        badge.textContent = "Ảnh tĩnh";
-        badge.className = "cam-badge";
+        setCamStreamBtnState(false);
+        setCamBadge(false, "STANDBY");
         setCamMsg("Đã dừng luồng video trực tiếp.");
       }
     }
@@ -6865,12 +7117,8 @@
       if (mediaRecorder && mediaRecorder.state === "recording") toggleRecordVideo();
       camStreaming = false;
       stopCamStreamInternal();
-      const btn = document.getElementById('btn-cam-stream');
-      const badge = document.getElementById('cam-live-badge');
-      btn.textContent = "🎥 Bật Video trực tiếp (MAX FPS)";
-      btn.className = "ctrl-btn btn-auto full";
-      badge.textContent = badgeText || "📸 Ảnh độ phân giải cao";
-      badge.className = "cam-badge";
+      setCamStreamBtnState(false);
+      setCamBadge(false, badgeText || "STANDBY");
     }
 
     // ==================== ENGINE HẬU KỲ PRO & KHỬ NHIỄU (WEB WORKER KHÔNG ĐƠ TRANG) ====================
@@ -7400,10 +7648,7 @@
       img.style.cursor = "zoom-in";
       img.title = "Bấm để soi ảnh gốc 1:1 (100% - 300%)";
       img.onclick = () => openPhotoLightbox();
-      if (badgeText) {
-        badge.textContent = badgeText;
-        badge.className = "cam-badge";
-      }
+      if (badgeText) setCamBadge(false, badgeText);
       if (cmpBtn) {
         cmpBtn.style.display = canCompare ? "inline-block" : "none";
         cmpBtn.textContent = showingRawPhoto ? "✨ Xem ảnh hậu kỳ" : "👁️ Xem ảnh gốc";
@@ -8007,19 +8252,19 @@
       const badge = document.getElementById('cam-live-badge');
       if (ev.stage === "preview") {
         if (fromPoll && camBaseUrl) img.src = `${camBaseUrl}/preview?t=${Date.now()}`;
-        if (badge) { badge.className = "cam-badge"; badge.textContent = ev.retry > 0 ? "📸 Ảnh xem trước (lần 2)" : "📸 Ảnh xem trước"; }
+        setCamBadge(false, ev.retry > 0 ? "Xem trước (2)" : "Xem trước");
         setCamScanOverlay("scanning", "Đang xử lý và phân tích...");
-        setCamMsg(ev.retry > 0 ? "💡 Đã bật đèn — đang hiện ảnh mới & quét phân tích..." : "📸 Đã nhận ảnh xem trước — đang xử lý và phân tích...");
+        setCamMsg(ev.retry > 0 ? "Đã bật đèn — đang hiện ảnh mới & quét phân tích..." : "Đã nhận ảnh xem trước — đang xử lý và phân tích...");
       } else if (ev.stage === "analyzing") {
         if (fromPoll && camBaseUrl) img.src = `${camBaseUrl}/capture?t=${Date.now()}`;
-        if (badge) { badge.className = "cam-badge"; badge.textContent = "✨ Ảnh nét cao • Đang phân tích"; }
+        setCamBadge(false, "Đang phân tích");
         setCamScanOverlay("scanning", "Đang xử lý và phân tích...");
-        setCamMsg("✨ Đã chụp ảnh nét căng — đang xử lý và nhận diện AI...");
+        setCamMsg("Đã chụp ảnh nét căng — đang xử lý và nhận diện AI...");
       } else if (ev.stage === "too_dark") {
         if (fromPoll && camBaseUrl) img.src = `${camBaseUrl}/capture?t=${Date.now()}`;
-        if (badge) { badge.className = "cam-badge"; badge.textContent = "⚠️ Ảnh tối"; }
+        setCamBadge(false, "Ảnh tối");
         setCamScanOverlay("dark", "Ảnh tối — đang chụp lại...");
-        setCamMsg("🌑 Ảnh tối quá! Đã gửi lệnh tới ESP32 mạch chính bật đèn để chụp lại...");
+        setCamMsg("Ảnh tối quá! Đã gửi lệnh tới ESP32 mạch chính bật đèn để chụp lại...");
         if (!fromPoll || ev.busy || camDetectActive) notifyHubCameraTooDark(ev.brightness);
       } else if (ev.stage === "done") {
         setCamScanOverlay("off");
@@ -8054,11 +8299,7 @@
       if (mediaRecorder && mediaRecorder.state === "recording") toggleRecordVideo();
       camStreaming = false;
       camDetectActive = true;
-      const streamBtn = document.getElementById('btn-cam-stream');
-      if (streamBtn) {
-        streamBtn.textContent = "🎥 Bật Video trực tiếp (MAX FPS)";
-        streamBtn.className = "ctrl-btn btn-auto full";
-      }
+      setCamStreamBtnState(false);
       if (!camWs || camWs.readyState !== WebSocket.OPEN) {
         if (camBaseUrl.startsWith("https://") || camBaseUrl.includes(":8088")) {
           startWebSocketStream(++frameLoopToken);
@@ -8068,8 +8309,7 @@
       const reqRes = useAutoZoom ? "roi" : resVal;
       const roiQuery = useAutoZoom ? `&roi=${lastLeafRoi.cx.toFixed(3)},${lastLeafRoi.cy.toFixed(3)}` : "";
       setCamScanOverlay("scanning", useAutoZoom ? "Đang zoom cận cảnh 1:1 vào vùng lá & phân tích AI..." : "Đang xử lý và phân tích...");
-      document.getElementById('cam-live-badge').className = "cam-badge";
-      document.getElementById('cam-live-badge').textContent = useAutoZoom ? "🔍 Zoom lá 1:1..." : `📸 Đang chụp & quét...`;
+      setCamBadge(false, useAutoZoom ? "Zoom 1:1" : "Đang quét");
       setCamMsg(useAutoZoom
         ? `🔍 Đã khóa vùng lá -> tự động zoom 1:1 (5MP ROI) chụp cận cảnh & phân tích AI...`
         : `📸 Đang lấy ảnh xem trước tức thì, sau đó chụp ảnh nét (${resVal.toUpperCase()}) & phân tích AI...`);
@@ -8101,8 +8341,7 @@
         mediaRecorder.stop();
         clearInterval(recDrawId);
         clearInterval(recTimerId);
-        btn.textContent = "🔴 Quay Video (30 FPS)";
-        btn.className = "ctrl-btn btn-manual";
+        setCamRecBtnState(false);
         recBadge.style.display = "none";
         return;
       }
@@ -8144,10 +8383,9 @@
 
       mediaRecorder.start(500);
       recStartMs = Date.now();
-      recBadge.style.display = "block";
-      btn.textContent = "⏹️ Dừng & Lưu Video";
-      btn.className = "ctrl-btn btn-off";
-      setCamMsg("🔴 Đang ghi hình 30 FPS... Bấm 'Dừng & Lưu Video' khi xong (khuyên < 30 giây nếu lưu lên Google Drive).");
+      recBadge.style.display = "inline-flex";
+      setCamRecBtnState(true);
+      setCamMsg("Đang ghi hình 30 FPS... Bấm 'Dừng' khi xong (khuyên < 30 giây nếu lưu lên Google Drive).");
 
       recDrawId = setInterval(() => {
         try { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); } catch (e) {}
@@ -8157,7 +8395,7 @@
         const sec = Math.floor((Date.now() - recStartMs) / 1000);
         const mm = String(Math.floor(sec / 60)).padStart(2, '0');
         const ss = String(sec % 60).padStart(2, '0');
-        recBadge.textContent = `● REC ${mm}:${ss}`;
+        recBadge.textContent = `REC ${mm}:${ss}`;
       }, 500);
     }
 
@@ -8210,6 +8448,16 @@
         postSel.value = savedPost;
       }
       updateLeafScanBtn();
+      const camImg = document.getElementById('cam-view');
+      const camFrame = document.getElementById('cam-frame');
+      if (camImg && camFrame) {
+        camImg.addEventListener('load', () => {
+          if (camImg.naturalWidth > 0) camFrame.classList.add('has-frame');
+        });
+        camImg.addEventListener('error', () => {
+          camFrame.classList.remove('has-frame');
+        });
+      }
       const saved = localStorage.getItem('garden_cam_url');
       const isOldTemp = saved && saved.includes("trycloudflare.com");
       const defaultUrl =
