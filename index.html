@@ -2469,17 +2469,23 @@
     #view-camera .cam-section, .modal-bd + .modal, .modal :is(.glass,.icon-btn) {
       -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
     }
-    /* Static specular edges also work in WebKit without SVG backdrop support. */
+    /* ybouane/liquidglass-inspired Liquid Glass (WebGL optical rim + Chromium biconvex RGB refraction + WebKit fallback) */
     .sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar {
-      --frost: blur(9px) saturate(155%);
+      --frost: blur(11px) saturate(165%);
       -webkit-backdrop-filter: var(--frost) !important;
       backdrop-filter: var(--lens, var(--frost)) !important;
       background-image:
-        radial-gradient(85% 100% at 16% -40%, rgba(226,255,251,.26), transparent 75%),
-        radial-gradient(65% 85% at 96% 126%, rgba(117,226,255,.18), transparent 76%),
-        linear-gradient(115deg,rgba(255,255,255,.045),transparent 34%,rgba(255,255,255,.02)) !important;
-      box-shadow: inset 0 1px 1px rgba(255,255,255,.29), inset 1px 0 1px rgba(199,255,244,.13),
-        inset -1px -1px 1px rgba(192,243,255,.16), 0 16px 36px -15px rgba(0,0,0,.7) !important;
+        radial-gradient(85% 100% at 16% -40%, rgba(226,255,251,.22), transparent 75%),
+        radial-gradient(65% 85% at 96% 126%, rgba(117,226,255,.15), transparent 76%),
+        linear-gradient(120deg, rgba(255,255,255,.04), transparent 38%, rgba(255,255,255,.02)) !important;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.26), inset 1px 0 1px rgba(199,255,244,.12),
+        inset -1px -1px 1px rgba(192,243,255,.14), 0 18px 38px -15px rgba(0,0,0,.72) !important;
+    }
+    .cc-tile, #view-camera .cam-pro-bar { position: relative; }
+    .yb-lg-overlay {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      border-radius: inherit; pointer-events: none; z-index: 3;
+      mix-blend-mode: screen; opacity: .92;
     }
     .cc-tile.is-light.is-on { background-color: rgba(251,191,36,.22); }
     .cc-tile.is-mist.is-on { background-color: rgba(34,211,238,.20); }
@@ -4098,6 +4104,7 @@
       const root = $("view-" + view);
       root.querySelectorAll(".tilt, .device").forEach(bindTilt);
       observeMotion(root);
+      attachGlass(root);
       if (view === "data") initDataControls();
       if (view === "camera") {
         if (renderPlantAI.pending) {
@@ -6366,48 +6373,231 @@
       $("greet").textContent = h < 5 ? "Đêm khuya • Trạm canh giữ tự động" : h < 11 ? "Buổi sáng • Giám sát sinh thái" : h < 13 ? "Buổi trưa • Theo dõi nhiệt ẩm" : h < 18 ? "Buổi chiều • Cân bằng vi khí hậu" : "Buổi tối • Chế độ dưỡng đêm";
     }
 
-    // ======================= HỆ SINH THÁI KHÍ QUYỂN TƯƠNG TÁC (60FPS) =======================
-    // Static bevel map. Red and green encode the inward normal at the rounded rim.
-    // WebKit may parse url() without painting a filtered backdrop.
+    // ======================= APPLE LIQUID GLASS (ybouane/liquidglass WebGL + Biconvex RGB Refraction) =======================
+    // Ported from https://github.com/ybouane/liquidglass (rrSDF + half-circle bevelHeight + dual-surface biconvex
+    // refraction + RGB chromatic dispersion + 4-light Blinn-Phong specular + Fresnel + top-biased inner stroke).
+    // Uses 1 shared offscreen WebGL 1 context rendered only on resize (0% per-frame loop cost).
+    let attachGlass = () => {};
     function initGlass() {
-      if (!window.ResizeObserver || !window.SVGFEDisplacementMapElement ||
-          !/Chrome\//.test(navigator.userAgent) || /iP(hone|ad|od)/.test(navigator.userAgent) ||
-          !CSS.supports("backdrop-filter", "url(#lens) blur(1px)")) return;
-      const ns = "http://www.w3.org/2000/svg";
-      const svg = document.createElementNS(ns, "svg");
-      svg.setAttribute("aria-hidden", "true");
-      svg.style.cssText = "position:absolute;width:0;height:0;pointer-events:none";
-      document.body.append(svg);
-      document.querySelectorAll(".sidebar, .notif-island").forEach((el, i) => {
-        const id = "rim-" + i;
-        const filter = document.createElementNS(ns, "filter");
-        filter.id = id;
-        filter.setAttribute("color-interpolation-filters", "sRGB");
-        filter.innerHTML = '<feImage x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="rim"/><feDisplacementMap in="SourceGraphic" in2="rim" scale="13" xChannelSelector="R" yChannelSelector="G"/>';
-        svg.append(filter);
-        const canvas = document.createElement("canvas");
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-        new ResizeObserver(() => {
-          const w = canvas.width = Math.ceil(el.offsetWidth / 2);
-          const h = canvas.height = Math.ceil(el.offsetHeight / 2);
-          if (!w || !h) return;
-          const r = Math.min(w / 2, h / 2, i ? 13 : h / 2);
-          const map = ctx.createImageData(w, h);
-          for (let y = 0, j = 0; y < h; y++) for (let x = 0; x < w; x++, j += 4) {
-            const dx = clamp(x + .5, r, w - r) - x - .5;
-            const dy = clamp(y + .5, r, h - r) - y - .5;
-            const len = Math.hypot(dx, dy);
-            const k = len ? 126 * clamp(1 - (r - len) / 5, 0, 1) ** 2 / len : 0;
-            map.data[j] = 128 + dx * k;
-            map.data[j + 1] = 128 + dy * k;
-            map.data[j + 3] = 255;
+      if (!window.ResizeObserver) return;
+      let glassSeq = 0;
+
+      // 1) Shared WebGL 1 optical lighting shader (works on Chromium, Safari & iOS)
+      const glCanvas = document.createElement("canvas");
+      const gl = glCanvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true });
+      let glProg = null, glLoc = null;
+      if (gl) {
+        const vsSrc = `attribute vec2 a_pos; varying vec2 v_uv; void main(){ v_uv=a_pos*0.5+0.5; gl_Position=vec4(a_pos,0.0,1.0); }`;
+        const fsSrc = `
+          precision highp float;
+          varying vec2 v_uv;
+          uniform vec2 u_size;
+          uniform float u_radius;
+          uniform float u_zRadius;
+          uniform float u_fresnel;
+          uniform float u_spec;
+          uniform float u_edgeHL;
+          uniform float u_chroma;
+          float rrSDF(vec2 p, vec2 b, float r){
+            vec2 q = abs(p) - b + vec2(r);
+            return min(max(q.x, q.y), 0.0) + length(max(q, vec2(0.0))) - r;
           }
-          ctx.putImageData(map, 0, 0);
-          filter.firstElementChild.setAttribute("href", canvas.toDataURL());
-          el.style.setProperty("--lens", "blur(6px) saturate(155%) url(#" + id + ")");
-        }).observe(el);
-      });
+          float bevelHeight(float d, float zR){
+            if (d <= 0.0) return 0.0;
+            if (d >= zR) return zR;
+            return sqrt(d * (2.0 * zR - d));
+          }
+          void main(){
+            vec2 half_ = u_size * 0.5;
+            vec2 localPx = vec2(v_uv.x - 0.5, 0.5 - v_uv.y) * u_size;
+            float r = min(u_radius, min(half_.x, half_.y));
+            float sdf = rrSDF(localPx, half_, r);
+            if (sdf > 0.5) discard;
+            float mask = 1.0 - smoothstep(-1.2, 0.5, sdf);
+            float inside = max(-sdf, 0.0);
+            float maxD = min(half_.x, half_.y);
+            float edge = smoothstep(maxD * 0.42, 0.0, inside);
+            float zR = min(u_zRadius, maxD);
+            float e = 1.8;
+            float hR = bevelHeight(-rrSDF(localPx + vec2(e, 0.0), half_, r), zR);
+            float hL = bevelHeight(-rrSDF(localPx - vec2(e, 0.0), half_, r), zR);
+            float hU = bevelHeight(-rrSDF(localPx + vec2(0.0, e), half_, r), zR);
+            float hD = bevelHeight(-rrSDF(localPx - vec2(0.0, e), half_, r), zR);
+            vec2 hGrad = vec2(hR - hL, hU - hD) / (2.0 * e);
+            vec3 N = normalize(vec3(-hGrad, 1.0));
+            // Fresnel (ybouane/liquidglass)
+            float fres = pow(1.0 - abs(N.z), 4.0) * u_fresnel;
+            // 4-light Blinn-Phong specular (ybouane/liquidglass)
+            vec3 V = vec3(0.0, 0.0, 1.0);
+            float sp1 = pow(max(dot(N, normalize(vec3(0.4, 0.7, 1.0) + V)), 0.0), 90.0);
+            float sp2 = pow(max(dot(N, normalize(vec3(-0.3, -0.5, 1.0) + V)), 0.0), 50.0) * 0.35;
+            float sp3 = pow(max(dot(N, normalize(vec3(0.1, 0.3, 1.0))), 0.0), 6.0) * 0.06;
+            float sp4 = pow(max(dot(N, normalize(vec3(0.0, 0.9, 0.4) + V)), 0.0), 120.0) * 0.65;
+            float totalSpec = (sp1 + sp2 + sp3 + sp4) * u_spec;
+            // Top-biased inner stroke + edge highlight + prismatic RGB rim dispersion
+            float innerStroke = smoothstep(-2.4, -1.3, sdf) * (1.0 - smoothstep(-0.9, 0.0, sdf));
+            float topBias = 0.5 + 0.5 * (-localPx.y / max(half_.y, 1.0));
+            innerStroke *= (0.42 + 0.58 * topBias);
+            float rim = edge * u_edgeHL * 0.24;
+            float innerGlow = smoothstep(6.0, 0.0, inside) * u_edgeHL * 0.18;
+            float envRefl = (N.y * 0.5 + 0.5) * fres * 0.16;
+            vec3 prism = vec3(
+              max(N.x, 0.0) * 0.55 + 0.45,
+              0.85,
+              max(-N.x, 0.0) * 0.65 + 0.5
+            ) * fres * u_chroma;
+            vec3 col = vec3(totalSpec) + vec3(rim + innerGlow) * vec3(0.86, 0.98, 1.0)
+                     + vec3(innerStroke * u_edgeHL * 0.65) + vec3(envRefl) + prism;
+            float alpha = clamp(max(max(col.r, col.g), col.b), 0.0, 0.95) * mask;
+            gl_FragColor = vec4(col * alpha, alpha);
+          }`;
+        const compile = (type, src) => {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src); gl.compileShader(s);
+          return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
+        };
+        const vs = compile(gl.VERTEX_SHADER, vsSrc), fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        if (vs && fs) {
+          glProg = gl.createProgram();
+          gl.attachShader(glProg, vs); gl.attachShader(glProg, fs); gl.linkProgram(glProg);
+          if (gl.getProgramParameter(glProg, gl.LINK_STATUS)) {
+            const buf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+            const loc = gl.getAttribLocation(glProg, "a_pos");
+            gl.enableVertexAttribArray(loc);
+            gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+            glLoc = {
+              size: gl.getUniformLocation(glProg, "u_size"),
+              radius: gl.getUniformLocation(glProg, "u_radius"),
+              zRadius: gl.getUniformLocation(glProg, "u_zRadius"),
+              fresnel: gl.getUniformLocation(glProg, "u_fresnel"),
+              spec: gl.getUniformLocation(glProg, "u_spec"),
+              edgeHL: gl.getUniformLocation(glProg, "u_edgeHL"),
+              chroma: gl.getUniformLocation(glProg, "u_chroma")
+            };
+          } else { glProg = null; }
+        }
+      }
+
+      // 2) Chromium live backdrop biconvex refraction + 3-channel RGB chromatic aberration (SVG filter)
+      const supportsSvgBackdrop = window.SVGFEDisplacementMapElement &&
+        /Chrome\//.test(navigator.userAgent) && !/iP(hone|ad|od)/.test(navigator.userAgent) &&
+        CSS.supports("backdrop-filter", "url(#lens) blur(1px)");
+      const ns = "http://www.w3.org/2000/svg";
+      let svg = null;
+      if (supportsSvgBackdrop) {
+        svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("aria-hidden", "true");
+        svg.style.cssText = "position:absolute;width:0;height:0;pointer-events:none";
+        document.body.append(svg);
+      }
+
+      const rrSDF = (px, py, bx, by, r) => {
+        const qx = Math.abs(px) - bx + r, qy = Math.abs(py) - by + r;
+        return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r;
+      };
+      const bevelH = (d, zR) => d <= 0 ? 0 : d >= zR ? zR : Math.sqrt(d * (2 * zR - d));
+
+      const mapCanvas = document.createElement("canvas");
+      const mapCtx = mapCanvas.getContext("2d");
+
+      attachGlass = (root) => {
+        if (!root) return;
+        root.querySelectorAll(".sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar").forEach((el) => {
+          if (el.dataset.ybGlass) return;
+          el.dataset.ybGlass = "1";
+          const i = glassSeq++;
+          const isPrimary = el.matches(".sidebar, .notif-island, .cam-pro-bar");
+          let overlay = null, filter = null;
+          if (glProg) {
+            overlay = document.createElement("img");
+            overlay.className = "yb-lg-overlay";
+            overlay.alt = "";
+            overlay.setAttribute("aria-hidden", "true");
+            el.append(overlay);
+          }
+          if (supportsSvgBackdrop && isPrimary && mapCtx) {
+            const id = "yb-lg-" + i;
+            filter = document.createElementNS(ns, "filter");
+            filter.id = id;
+            filter.setAttribute("color-interpolation-filters", "sRGB");
+            // 3-channel RGB chromatic dispersion using ybouane/liquidglass biconvex displacement map
+            filter.innerHTML =
+              '<feImage x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="disp"/>' +
+              '<feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="rSrc"/>' +
+              '<feDisplacementMap in="rSrc" in2="disp" scale="16" xChannelSelector="R" yChannelSelector="G" result="rOut"/>' +
+              '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="gSrc"/>' +
+              '<feDisplacementMap in="gSrc" in2="disp" scale="14" xChannelSelector="R" yChannelSelector="G" result="gOut"/>' +
+              '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="bSrc"/>' +
+              '<feDisplacementMap in="bSrc" in2="disp" scale="12" xChannelSelector="R" yChannelSelector="G" result="bOut"/>' +
+              '<feBlend in="rOut" in2="gOut" mode="screen" result="rg"/>' +
+              '<feBlend in="rg" in2="bOut" mode="screen"/>';
+            svg.append(filter);
+          }
+
+          const renderPanel = () => {
+            const w = el.offsetWidth, h = el.offsetHeight;
+            if (!w || !h) return;
+            const cs = getComputedStyle(el);
+            const rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 26, w / 2, h / 2);
+            const zR = Math.min(rad, Math.min(w, h) * 0.42, 24);
+
+            if (glProg && overlay) {
+              const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+              glCanvas.width = Math.max(2, Math.round(w * dpr));
+              glCanvas.height = Math.max(2, Math.round(h * dpr));
+              gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+              gl.clearColor(0, 0, 0, 0);
+              gl.clear(gl.COLOR_BUFFER_BIT);
+              gl.useProgram(glProg);
+              gl.uniform2f(glLoc.size, w, h);
+              gl.uniform1f(glLoc.radius, rad);
+              gl.uniform1f(glLoc.zRadius, zR);
+              gl.uniform1f(glLoc.fresnel, isPrimary ? 0.85 : 0.6);
+              gl.uniform1f(glLoc.spec, isPrimary ? 0.58 : 0.42);
+              gl.uniform1f(glLoc.edgeHL, isPrimary ? 0.62 : 0.45);
+              gl.uniform1f(glLoc.chroma, isPrimary ? 0.34 : 0.22);
+              gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+              overlay.src = glCanvas.toDataURL();
+            }
+
+            if (filter && mapCtx) {
+              const mw = mapCanvas.width = Math.max(2, Math.ceil(w / 2));
+              const mh = mapCanvas.height = Math.max(2, Math.ceil(h / 2));
+              const hx = mw / 2, hy = mh / 2;
+              const mr = Math.min(rad / 2, hx, hy);
+              const mz = Math.max(4, zR / 2);
+              const img = mapCtx.createImageData(mw, mh);
+              const refrPow = 1 - 1 / 1.5; // IOR 1.5 biconvex glass
+              for (let y = 0, p = 0; y < mh; y++) {
+                const py = y + 0.5 - hy;
+                for (let x = 0; x < mw; x++, p += 4) {
+                  const px = x + 0.5 - hx;
+                  const dC = -rrSDF(px, py, hx, hy, mr);
+                  if (dC <= 0) { img.data[p] = 128; img.data[p + 1] = 128; img.data[p + 3] = 255; continue; }
+                  const hC = bevelH(dC, mz);
+                  const hR = bevelH(-rrSDF(px + 1, py, hx, hy, mr), mz);
+                  const hL = bevelH(-rrSDF(px - 1, py, hx, hy, mr), mz);
+                  const hU = bevelH(-rrSDF(px, py + 1, hx, hy, mr), mz);
+                  const hD = bevelH(-rrSDF(px, py - 1, hx, hy, mr), mz);
+                  const gx = (hR - hL) * 0.5, gy = (hU - hD) * 0.5;
+                  const thickNorm = hC / mz;
+                  const factor = refrPow * (2 + 0.5 * thickNorm) * 68;
+                  img.data[p]     = clamp(Math.round(128 + gx * factor), 0, 255);
+                  img.data[p + 1] = clamp(Math.round(128 + gy * factor), 0, 255);
+                  img.data[p + 3] = 255;
+                }
+              }
+              mapCtx.putImageData(img, 0, 0);
+              filter.firstElementChild.setAttribute("href", mapCanvas.toDataURL());
+              el.style.setProperty("--lens", "blur(7px) saturate(165%) url(#" + filter.id + ")");
+            }
+          };
+          new ResizeObserver(renderPanel).observe(el);
+        });
+      };
+      attachGlass(document);
     }
 
     let motionObserver, syncFx = () => {};
