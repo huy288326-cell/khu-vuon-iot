@@ -1797,6 +1797,231 @@
       border-color: rgba(255, 255, 255, .06) !important;
     }
     .quick-card { border-radius: 24px !important; }
+
+    /* ============================================================================
+       APPLE HOME / CONTROL CENTER — TRANG ĐIỀU KHIỂN THIẾT BỊ (#view-control)
+       ============================================================================ */
+    #view-control .ctrl-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px; margin-bottom: 16px;
+    }
+    #view-control .ctrl-mid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px; margin-bottom: 16px;
+    }
+    @media (max-width: 1020px) {
+      #view-control .ctrl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #view-control .ctrl-mid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      #view-control .ctrl-grid { grid-template-columns: 1fr; }
+    }
+
+    /* Thẻ thiết bị kính mờ Apple Home */
+    #view-control .device {
+      position: relative; overflow: visible;
+      padding: 20px 20px 18px; border-radius: 28px !important;
+      background: rgba(255, 255, 255, .05) !important;
+      backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, .08) !important;
+      box-shadow: 0 22px 48px -26px rgba(0, 0, 0, .72) !important;
+      display: flex; flex-direction: column; gap: 12px;
+      transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), background .45s ease, box-shadow .45s ease, border-color .45s ease;
+      will-change: transform;
+    }
+    #view-control .device::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      opacity: 0; transition: opacity .5s ease; z-index: 0;
+    }
+    #view-control .device > * { position: relative; z-index: 1; }
+    #view-control .device.ah-tap { animation: ahCardTap .42s cubic-bezier(.34, 1.56, .64, 1); }
+    @keyframes ahCardTap { 0% { transform: scale(.97); } 55% { transform: scale(1.015); } 100% { transform: scale(1); } }
+
+    /* Ánh sáng đặc trưng dịu khi thiết bị BẬT */
+    #view-control #dev-roof.is-open::before { opacity: 1; background: radial-gradient(85% 75% at 50% 18%, rgba(52, 211, 153, .18), transparent 72%); }
+    #view-control #dev-roof.is-open { border-color: rgba(52, 211, 153, .22) !important; box-shadow: 0 24px 56px -22px rgba(16, 185, 129, .32) !important; }
+
+    #view-control #dev-mist.is-on::before { opacity: 1; background: radial-gradient(85% 75% at 50% 18%, rgba(56, 189, 248, .2), transparent 72%); }
+    #view-control #dev-mist.is-on { border-color: rgba(56, 189, 248, .24) !important; box-shadow: 0 24px 56px -22px rgba(14, 165, 233, .34) !important; }
+
+    #view-control #dev-light.is-on::before { opacity: 1; background: radial-gradient(85% 75% at 50% 18%, rgba(251, 191, 36, .22), transparent 72%); }
+    #view-control #dev-light.is-on { border-color: rgba(251, 191, 36, .25) !important; box-shadow: 0 24px 56px -22px rgba(245, 158, 11, .34) !important; }
+
+    #view-control #dev-pump.is-on::before { opacity: 1; background: radial-gradient(85% 75% at 30% 45%, rgba(56, 189, 248, .2), transparent 72%); }
+    #view-control #dev-pump.is-on { border-color: rgba(56, 189, 248, .24) !important; box-shadow: 0 24px 56px -22px rgba(14, 165, 233, .34) !important; }
+
+    #view-control #dev-fertilizer.is-on::before { opacity: 1; background: radial-gradient(85% 75% at 30% 45%, rgba(167, 139, 250, .22), transparent 72%); }
+    #view-control #dev-fertilizer.is-on { border-color: rgba(167, 139, 250, .26) !important; box-shadow: 0 24px 56px -22px rgba(139, 92, 246, .34) !important; }
+
+    /* Header thiết bị + dấu chấm trạng thái + tooltip kỹ thuật ẩn gọn */
+    #view-control .dev-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    }
+    .ah-title-wrap { position: relative; min-width: 0; }
+    .ah-title-row {
+      display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    }
+    .ah-title-row h3 {
+      font-size: 1.02rem; font-weight: 700; letter-spacing: -.01em; color: #f8fafc;
+      font-family: var(--font-display);
+    }
+    .ah-hw-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex: none;
+      background: #fbbf24; box-shadow: 0 0 8px rgba(251, 191, 36, .75);
+      transition: background .3s ease, box-shadow .3s ease;
+    }
+    .ah-hw-dot.ok { background: #34d399; box-shadow: 0 0 9px rgba(52, 211, 153, .85); }
+    .ah-hw-dot.err { background: #fb7185; box-shadow: 0 0 9px rgba(244, 63, 94, .85); }
+    .ah-sub-state {
+      display: block; margin-top: 3px; font-size: .76rem; font-weight: 500;
+      color: rgba(203, 224, 216, .68);
+    }
+    .ah-sub-state.on { color: #a7f3d0; }
+    #dev-light.is-on .ah-sub-state { color: #fde68a; }
+    #dev-mist.is-on .ah-sub-state, #dev-pump.is-on .ah-sub-state { color: #bae6fd; }
+    #dev-fertilizer.is-on .ah-sub-state { color: #ddd6fe; }
+
+    /* Popover thông số kỹ thuật (ESP32 / GPIO / MQTT) khi hover hoặc bấm */
+    .ah-tech-tip {
+      position: absolute; left: 0; top: calc(100% + 6px); z-index: 30;
+      min-width: 230px; max-width: 290px; padding: 10px 12px; border-radius: 16px;
+      background: rgba(11, 20, 26, .92); border: 1px solid rgba(255, 255, 255, .12);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .82);
+      font-size: .72rem; line-height: 1.5; color: #cbd5e1;
+      opacity: 0; transform: translateY(6px) scale(.97); pointer-events: none;
+      transition: opacity .22s ease, transform .28s cubic-bezier(.34, 1.56, .64, 1);
+    }
+    .ah-title-wrap:hover .ah-tech-tip,
+    .ah-title-wrap.tip-open .ah-tech-tip {
+      opacity: 1; transform: none; pointer-events: auto;
+    }
+    .ah-tech-tip .ah-chip-tag {
+      font-family: var(--font-mono); font-size: .64rem; letter-spacing: .08em;
+      text-transform: uppercase; color: #94a3b8; margin-bottom: 4px;
+    }
+    .ah-tech-tip .card-sub, .ah-tech-tip .hw-line {
+      margin: 2px 0 0 !important; padding: 0 !important; border: 0 !important;
+      background: transparent !important; font-size: .72rem !important; color: #cbd5e1;
+    }
+
+    /* Nút Power tròn chuẩn iOS góc trên phải */
+    .ah-pwr-btn {
+      width: 44px; height: 44px; border-radius: 50%; flex: none;
+      display: grid; place-items: center; cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, .12);
+      background: rgba(255, 255, 255, .08); color: rgba(226, 240, 234, .75);
+      transition: transform .4s cubic-bezier(.34, 1.56, .64, 1), background .3s ease, color .3s ease, box-shadow .35s ease, border-color .3s ease;
+      will-change: transform;
+    }
+    .ah-pwr-btn:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+    .ah-pwr-btn:active { transform: scale(.88); }
+    .ah-pwr-btn svg { width: 19px; height: 19px; }
+
+    #dev-roof.is-open .ah-pwr-btn {
+      background: #34d399; color: #032016; border-color: transparent;
+      box-shadow: 0 0 22px rgba(52, 211, 153, .7);
+    }
+    #dev-mist.is-on .ah-pwr-btn, #dev-pump.is-on .ah-pwr-btn {
+      background: #38bdf8; color: #041d29; border-color: transparent;
+      box-shadow: 0 0 22px rgba(56, 189, 248, .72);
+    }
+    #dev-light.is-on .ah-pwr-btn {
+      background: #fbbf24; color: #1c1202; border-color: transparent;
+      box-shadow: 0 0 24px rgba(251, 191, 36, .78);
+    }
+    #dev-fertilizer.is-on .ah-pwr-btn {
+      background: #a78bfa; color: #160c2e; border-color: transparent;
+      box-shadow: 0 0 22px rgba(167, 139, 250, .72);
+    }
+
+    /* Hòa nền SVG hoàn toàn trong suốt trực tiếp trên mặt thẻ kính */
+    #view-control .dev-visual {
+      background: transparent !important; border: 0 !important;
+      box-shadow: none !important; border-radius: 0 !important;
+      padding: 0 !important; height: 168px;
+      display: grid; place-items: center; overflow: visible;
+    }
+    #view-control .dev-visual svg { width: 100%; height: 100%; max-height: 168px; overflow: visible; }
+
+    /* Hàng giữa (2 thẻ rộng: Máy bơm nước & Động cơ phân bón — hình trái, điều khiển phải) */
+    .dev-wide-body {
+      display: grid; grid-template-columns: 1.15fr .95fr; gap: 16px; align-items: center;
+    }
+    .dev-wide-side { display: flex; flex-direction: column; gap: 12px; }
+    .dev-wide-desc { font-size: .78rem; color: rgba(203, 224, 216, .66); line-height: 1.5; }
+    @media (max-width: 580px) {
+      .dev-wide-body { grid-template-columns: 1fr; }
+    }
+
+    /* Apple Segmented Control (mỏng, kính sáng trắng mờ, không neon chói) */
+    #view-control .seg {
+      background: rgba(0, 0, 0, .28) !important;
+      border: 1px solid rgba(255, 255, 255, .07) !important;
+      border-radius: 999px !important; padding: 3px !important;
+    }
+    #view-control .seg .seg-thumb {
+      border-radius: 999px !important;
+      background: rgba(255, 255, 255, .16) !important;
+      border-top: 1px solid rgba(255, 255, 255, .24);
+      box-shadow: 0 4px 14px -4px rgba(0, 0, 0, .45) !important;
+      transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), width .38s cubic-bezier(.34, 1.56, .64, 1) !important;
+    }
+    #view-control .seg button {
+      padding: 8px 10px !important; border-radius: 999px !important;
+      font-size: .78rem !important; font-weight: 600 !important;
+      color: rgba(226, 240, 234, .62) !important;
+    }
+    #view-control .seg button.active { color: #ffffff !important; }
+    #view-control .seg button small { display: none; }
+
+    /* Hiệu ứng SVG sống động bổ sung (dung dịch tím gợn sóng khi bật phân bón) */
+    #dev-fertilizer .fert-wave { transform-box: fill-box; transform-origin: center; transition: opacity .4s ease; }
+    #dev-fertilizer.is-on .fert-wave { animation: ahFertWave 2.2s ease-in-out infinite; }
+    @keyframes ahFertWave { 0%, 100% { transform: translateY(0) scaleX(1); } 50% { transform: translateY(-2px) scaleX(1.04); } }
+    #dev-light.is-on .plant { filter: drop-shadow(0 0 10px rgba(253, 224, 71, .35)); transition: filter .6s ease; }
+
+    /* Mục Quy tắc tự động kiểu Apple Shortcuts */
+    #view-control .rules {
+      padding: 20px 22px; border-radius: 28px !important;
+      background: rgba(255, 255, 255, .05) !important;
+      border: 1px solid rgba(255, 255, 255, .08) !important;
+    }
+    #view-control .rules-grid {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    #view-control .rule {
+      display: flex; align-items: center; gap: 14px;
+      padding: 12px 14px; border-radius: 18px;
+      background: rgba(255, 255, 255, .04); border: 0;
+      transition: background .25s ease;
+    }
+    #view-control .rule:hover { background: rgba(255, 255, 255, .07); }
+    #view-control .rule .r-ico {
+      width: 36px; height: 36px; border-radius: 12px; flex: none;
+      display: grid; place-items: center; font-size: 1.05rem;
+      background: rgba(255, 255, 255, .07);
+    }
+    #view-control .rule > div:nth-child(2) { flex: 1; min-width: 0; }
+    #view-control .rule b { display: block; font-size: .86rem; font-weight: 600; color: #f8fafc; }
+    #view-control .rule span { display: block; font-size: .74rem; color: rgba(203, 224, 216, .66); margin-top: 2px; }
+
+    /* Công tắc nhỏ kiểu iOS cho Apple Shortcuts */
+    .ios-switch {
+      position: relative; width: 44px; height: 26px; border-radius: 999px; flex: none;
+      border: 0; padding: 0; cursor: pointer;
+      background: rgba(255, 255, 255, .14);
+      transition: background .3s ease;
+    }
+    .ios-switch::after {
+      content: ""; position: absolute; top: 3px; left: 3px;
+      width: 20px; height: 20px; border-radius: 50%; background: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+      transition: transform .38s cubic-bezier(.34, 1.56, .64, 1);
+    }
+    .ios-switch.on { background: #34d399; }
+    .ios-switch.on::after { transform: translateX(18px); }
+    .ios-switch:disabled { opacity: .7; cursor: default; }
   </style>
 </head>
 <body class="pre-intro">
@@ -2590,18 +2815,27 @@
         </div>
       </section>
 
-      <!-- ===================== ĐIỀU KHIỂN ===================== -->
+      <!-- ===================== ĐIỀU KHIỂN (APPLE HOME / CONTROL CENTER) ===================== -->
       <section class="view" id="view-control">
+        <!-- Hàng trên: Bento 3 thẻ -->
         <div class="ctrl-grid">
           <article class="device glass reveal" id="dev-roof" style="--i:0">
             <div class="dev-head">
-              <div><div class="eyebrow">ESP32 • Động cơ mái</div><h3>Mái che thông minh</h3></div>
-              <span class="dev-state" id="roof-pill">--</span>
+              <div class="ah-title-wrap" onclick="this.classList.toggle('tip-open')">
+                <div class="ah-title-row"><h3>Mái che thông minh</h3><span class="ah-hw-dot" id="dot-roof" title="Trạng thái kết nối"></span></div>
+                <span class="ah-sub-state" id="roof-pill">--</span>
+                <div class="ah-tech-tip" onclick="event.stopPropagation()">
+                  <div class="ah-chip-tag">ESP32 • Động cơ mái</div>
+                  <div class="card-sub" id="roof-status">Chế độ: -- | Lệnh: --</div>
+                </div>
+              </div>
+              <button type="button" class="ah-pwr-btn" onclick="toggleControlDevice('roof')" aria-label="Mở hoặc đóng mái che" title="Mở / Đóng mái che">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+              </button>
             </div>
             <div class="dev-visual">
               <svg viewBox="0 0 320 190" fill="none">
                 <defs>
-                  <linearGradient id="rfSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0a2019"/><stop offset="100%" stop-color="#030a07"/></linearGradient>
                   <linearGradient id="rfBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a" stop-opacity=".46"/><stop offset="65%" stop-color="#a7f3d0" stop-opacity=".14"/><stop offset="100%" stop-color="#34d399" stop-opacity="0"/></linearGradient>
                   <linearGradient id="rfGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d1fae5" stop-opacity=".22"/><stop offset="45%" stop-color="#34d399" stop-opacity=".06"/><stop offset="100%" stop-color="#a7f3d0" stop-opacity=".16"/></linearGradient>
                   <linearGradient id="rfSteel" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#1e293b"/><stop offset="50%" stop-color="#475569"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
@@ -2609,17 +2843,14 @@
                   <linearGradient id="rfLeafA" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#86efac"/><stop offset="55%" stop-color="#16a34a"/><stop offset="100%" stop-color="#064e3b"/></linearGradient>
                   <linearGradient id="rfLeafB" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d9f99d"/><stop offset="50%" stop-color="#22c55e"/><stop offset="100%" stop-color="#14532d"/></linearGradient>
                 </defs>
-                <rect width="320" height="190" fill="url(#rfSky)"/>
                 <polygon class="sunbeam" points="118,0 202,0 250,165 70,165" fill="url(#rfBeam)" style="mix-blend-mode:screen"/>
                 <g class="drops">
                   <line x1="56" y1="8" x2="48" y2="24"/><line x1="98" y1="2" x2="90" y2="18"/><line x1="142" y1="12" x2="134" y2="28"/><line x1="184" y1="4" x2="176" y2="20"/>
                   <line x1="224" y1="10" x2="216" y2="26"/><line x1="264" y1="2" x2="256" y2="18"/><line x1="78" y1="30" x2="70" y2="46"/><line x1="242" y1="28" x2="234" y2="44"/>
                 </g>
-                <!-- Architectural floor & raised soil bed -->
-                <ellipse cx="160" cy="175" rx="126" ry="9" fill="#000" opacity=".45"/>
+                <ellipse cx="160" cy="175" rx="126" ry="9" fill="#000" opacity=".35"/>
                 <rect x="44" y="160" width="232" height="15" rx="4" fill="url(#rfSoil)" stroke="#573926" stroke-width="1"/>
                 <path d="M48 161 Q160 155 272 161" stroke="#65a30d" stroke-width="1.6" opacity=".35"/>
-                <!-- Interior realistic botanical beds -->
                 <g transform="translate(160 160)">
                   <path d="M0 0 C-1 -16 -1 -28 0 -42" stroke="#15803d" stroke-width="2.4" stroke-linecap="round"/>
                   <path d="M0 -18 C-18 -18 -28 -30 -28 -40 C-14 -39 -3 -30 0 -18Z" fill="url(#rfLeafA)"/><path d="M-2 -20 L-22 -35" stroke="#bbf7d0" stroke-width=".8" opacity=".55"/>
@@ -2636,13 +2867,11 @@
                   <path d="M0 -14 C-14 -15 -20 -23 -19 -31 C-9 -30 -2 -23 0 -14Z" fill="url(#rfLeafB)"/>
                   <path d="M0 -18 C2 -30 12 -36 22 -35 C20 -25 11 -19 0 -18Z" fill="url(#rfLeafA)"/>
                 </g>
-                <!-- Glasshouse front glazing & dark-steel mullions -->
                 <rect x="64" y="92" width="192" height="72" fill="url(#rfGlass)" stroke="url(#rfSteel)" stroke-width="3"/>
                 <polygon points="74,94 114,94 84,162 66,162" fill="#fff" opacity=".06"/>
                 <polygon points="186,94 212,94 182,162 166,162" fill="#fff" opacity=".05"/>
                 <path d="M96 92V164M128 92V164M160 92V164M192 92V164M224 92V164" stroke="#64748b" stroke-width="1.5" opacity=".55"/>
                 <line x1="64" y1="126" x2="256" y2="126" stroke="#64748b" stroke-width="1.2" opacity=".4"/>
-                <!-- Retractable glass & aluminum roof panels -->
                 <g class="roof-l">
                   <polygon points="56,95 160,38 160,48 68,98" fill="url(#rfSteel)" stroke="#94a3b8" stroke-width="1.2" stroke-linejoin="round"/>
                   <polygon points="62,92 158,41 158,45 68,94" fill="#6ee7b7" opacity=".48"/>
@@ -2655,22 +2884,27 @@
                 <circle cx="160" cy="43" r="2" fill="#fef08a"/>
               </svg>
             </div>
-            <div class="card-sub" id="roof-status">Chế độ: -- | Lệnh: --</div>
             <div class="seg" id="roof-seg">
               <span class="seg-thumb"></span>
-              <button data-v="AUTO" onclick="sendControl('roofMode=AUTO')">🤖 Tự động<small>theo cảm biến mưa</small></button>
-              <button data-v="MANUAL" onclick="sendControl('roofMode=MANUAL')">✋ Thủ công<small>bạn quyết định</small></button>
-            </div>
-            <div class="ctrl-btns">
-              <button class="ctrl-btn btn-on" onclick="sendControl('roofMode=MANUAL&roofCmd=OPEN')">☀️ Mở mái che</button>
-              <button class="ctrl-btn btn-off" onclick="sendControl('roofMode=MANUAL&roofCmd=CLOSE')">🌧️ Đóng mái che</button>
+              <button data-v="AUTO" onclick="sendControl('roofMode=AUTO')">Tự động</button>
+              <button data-v="MANUAL" onclick="sendControl('roofMode=MANUAL')">Thủ công</button>
             </div>
           </article>
 
           <article class="device glass reveal" id="dev-mist" style="--i:1">
             <div class="dev-head">
-              <div><div class="eyebrow">ESP-12E • Béc phun</div><h3>Phun sương làm mát</h3></div>
-              <span class="dev-state" id="mist-pill">--</span>
+              <div class="ah-title-wrap" onclick="this.classList.toggle('tip-open')">
+                <div class="ah-title-row"><h3>Phun sương làm mát</h3><span class="ah-hw-dot" id="dot-mist" title="Trạng thái kết nối"></span></div>
+                <span class="ah-sub-state" id="mist-pill">--</span>
+                <div class="ah-tech-tip" onclick="event.stopPropagation()">
+                  <div class="ah-chip-tag">ESP-12E • Béc phun</div>
+                  <div class="card-sub" id="mist-status">Chế độ: -- | Lệnh: --</div>
+                  <div class="hw-line" id="mist-hw-status">⚡ Kênh tức thì (MQTT): Đang kết nối...</div>
+                </div>
+              </div>
+              <button type="button" class="ah-pwr-btn" onclick="toggleControlDevice('mist')" aria-label="Bật hoặc tắt phun sương" title="Bật / Tắt phun sương">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+              </button>
             </div>
             <div class="dev-visual">
               <svg viewBox="0 0 320 190" fill="none">
@@ -2679,10 +2913,8 @@
                   <linearGradient id="brassG" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#78350f"/><stop offset="38%" stop-color="#f59e0b"/><stop offset="65%" stop-color="#fef3c7"/><stop offset="100%" stop-color="#78350f"/></linearGradient>
                   <linearGradient id="potTerra" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#5c240c"/><stop offset="32%" stop-color="#b45309"/><stop offset="62%" stop-color="#92400e"/><stop offset="100%" stop-color="#431407"/></linearGradient>
                 </defs>
-                <!-- Brushed stainless manifold rail -->
                 <rect x="16" y="25" width="288" height="8" rx="4" fill="url(#stPipe)"/>
                 <rect x="46" y="16" width="8" height="14" rx="2" fill="#334155"/><rect x="266" y="16" width="8" height="14" rx="2" fill="#334155"/>
-                <!-- Machined brass misting nozzles -->
                 <g transform="translate(106 33)">
                   <rect x="-7" y="0" width="14" height="10" rx="2" fill="url(#stPipe)"/>
                   <path d="M-5 10 H5 L3 17 H-3 Z" fill="url(#brassG)"/>
@@ -2701,8 +2933,7 @@
                     <circle r="8" style="--dx:32px"/><circle r="5" style="--dx:-38px"/><circle r="6" style="--dx:36px"/><circle r="7" style="--dx:-4px"/>
                   </g>
                 </g>
-                <!-- Shaded ceramic pot & lush veined botanical plant -->
-                <ellipse cx="160" cy="177" rx="46" ry="7" fill="#000" opacity=".5"/>
+                <ellipse cx="160" cy="177" rx="46" ry="7" fill="#000" opacity=".38"/>
                 <g transform="translate(160 175)"><g class="plant">
                   <path d="M-29 0 L-34 -32 H34 L29 0 C22 4 -22 4 -29 0Z" fill="url(#potTerra)"/>
                   <rect x="-38" y="-39" width="76" height="9" rx="4" fill="url(#potTerra)" stroke="rgba(254,215,170,.22)" stroke-width="1"/>
@@ -2717,23 +2948,27 @@
                 </g></g>
               </svg>
             </div>
-            <div class="card-sub" id="mist-status">Chế độ: -- | Lệnh: --</div>
-            <div class="hw-line" id="mist-hw-status">⚡ Kênh tức thì (MQTT): Đang kết nối...</div>
             <div class="seg" id="mist-seg">
               <span class="seg-thumb"></span>
-              <button data-v="AUTO" onclick="sendControl('mistMode=AUTO')">🤖 Tự động<small>theo độ ẩm</small></button>
-              <button data-v="MANUAL" onclick="sendControl('mistMode=MANUAL')">✋ Thủ công<small>bạn quyết định</small></button>
-            </div>
-            <div class="ctrl-btns">
-              <button class="ctrl-btn btn-on" onclick="sendControl('mistMode=MANUAL&mistCmd=ON')">💧 Bật phun sương</button>
-              <button class="ctrl-btn btn-off" onclick="sendControl('mistMode=MANUAL&mistCmd=OFF')"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>Tắt phun sương</button>
+              <button data-v="AUTO" onclick="sendControl('mistMode=AUTO')">Tự động</button>
+              <button data-v="MANUAL" onclick="sendControl('mistMode=MANUAL')">Thủ công</button>
             </div>
           </article>
 
           <article class="device glass reveal" id="dev-light" style="--i:2">
             <div class="dev-head">
-              <div><div class="eyebrow">ESP32 • GPIO21</div><h3>Đèn chiếu sáng</h3></div>
-              <span class="dev-state" id="light-pill">--</span>
+              <div class="ah-title-wrap" onclick="this.classList.toggle('tip-open')">
+                <div class="ah-title-row"><h3>Đèn chiếu sáng</h3><span class="ah-hw-dot" id="dot-light" title="Trạng thái kết nối"></span></div>
+                <span class="ah-sub-state" id="light-pill">--</span>
+                <div class="ah-tech-tip" onclick="event.stopPropagation()">
+                  <div class="ah-chip-tag">ESP32 • GPIO21</div>
+                  <div class="card-sub" id="light-status">Chế độ: -- | Đèn: --</div>
+                  <div class="hw-line" id="light-hw-status">⚡ Kênh tức thì (MQTT): Đang kết nối...</div>
+                </div>
+              </div>
+              <button type="button" class="ah-pwr-btn" onclick="toggleControlDevice('light')" aria-label="Bật hoặc tắt đèn chiếu sáng" title="Bật / Tắt đèn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+              </button>
             </div>
             <div class="dev-visual">
               <svg viewBox="0 0 320 190" fill="none">
@@ -2752,10 +2987,8 @@
                     <stop offset="0%" stop-color="#0f172a"/><stop offset="35%" stop-color="#334155"/><stop offset="68%" stop-color="#1e293b"/><stop offset="100%" stop-color="#090d16"/>
                   </linearGradient>
                 </defs>
-                <!-- Full-spectrum volumetric grow-light cone -->
                 <polygon class="bulb-cone" points="126,64 194,64 268,184 52,184" fill="url(#lightCone)"/>
                 <circle class="bulb-glow" cx="160" cy="64" r="64" fill="url(#lightGlow)"/>
-                <!-- Architectural matte-steel pendant with copper heatsink fins -->
                 <line x1="160" y1="0" x2="160" y2="24" stroke="#475569" stroke-width="3"/>
                 <rect x="147" y="22" width="26" height="14" rx="3" fill="url(#brassG)"/>
                 <line x1="147" y1="26" x2="173" y2="26" stroke="#451a03" stroke-width="1.2"/>
@@ -2766,8 +2999,7 @@
                   <line x1="112" y1="68" x2="122" y2="66"/><line x1="208" y1="68" x2="198" y2="66"/>
                   <line x1="126" y1="84" x2="134" y2="76"/><line x1="194" y1="84" x2="186" y2="76"/>
                 </g>
-                <!-- Potted shaded botanical specimen -->
-                <ellipse cx="160" cy="177" rx="40" ry="6" fill="#000" opacity=".48"/>
+                <ellipse cx="160" cy="177" rx="40" ry="6" fill="#000" opacity=".38"/>
                 <g transform="translate(160 175)"><g class="plant">
                   <path d="M-24 0 L-28 -28 H28 L24 0 C18 3 -18 3 -24 0Z" fill="url(#potTerra)"/>
                   <rect x="-31" y="-34" width="62" height="8" rx="3.5" fill="url(#potTerra)" stroke="rgba(254,215,170,.2)" stroke-width="1"/>
@@ -2780,146 +3012,174 @@
                 </g></g>
               </svg>
             </div>
-            <div class="card-sub" id="light-status">Chế độ: -- | Đèn: --</div>
-            <div class="hw-line" id="light-hw-status">⚡ Kênh tức thì (MQTT): Đang kết nối...</div>
             <div class="seg" id="light-seg">
               <span class="seg-thumb"></span>
-              <button data-v="AUTO" onclick="sendControl('lightMode=AUTO')">🤖 Tự động<small>trời tối &amp; cây ưa sáng</small></button>
-              <button data-v="MANUAL" onclick="sendControl('lightMode=MANUAL')">✋ Thủ công<small>bạn quyết định</small></button>
-            </div>
-            <div class="ctrl-btns">
-              <button class="ctrl-btn btn-on" onclick="sendControl('lightMode=MANUAL&lightCmd=ON')">💡 Bật đèn</button>
-              <button class="ctrl-btn btn-off" onclick="sendControl('lightMode=MANUAL&lightCmd=OFF')"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>Tắt đèn</button>
+              <button data-v="AUTO" onclick="sendControl('lightMode=AUTO')">Tự động</button>
+              <button data-v="MANUAL" onclick="sendControl('lightMode=MANUAL')">Thủ công</button>
             </div>
           </article>
-
         </div>
 
-        <div class="ctrl-bottom">
+        <!-- Hàng giữa: 2 thẻ rộng (Hình bên trái, cụm điều khiển gọn bên phải) -->
+        <div class="ctrl-mid">
           <article class="device glass reveal" id="dev-pump" style="--i:3">
-            <div class="dev-head"><div><div class="eyebrow">ESP32 • GPIO19</div><h3>Máy bơm nước</h3></div><span class="dev-state" id="pump-pill">Đang chờ lệnh</span></div>
-            <div class="dev-visual">
-              <svg viewBox="0 0 320 190" fill="none">
-                <defs>
-                  <linearGradient id="pumpBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#475569"/><stop offset="45%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
-                  <radialGradient id="pumpGlass" cx="35%" cy="30%" r="72%"><stop offset="0%" stop-color="#bae6fd" stop-opacity=".35"/><stop offset="55%" stop-color="#0284c7" stop-opacity=".18"/><stop offset="100%" stop-color="#082f49" stop-opacity=".75"/></radialGradient>
-                </defs>
-                <!-- Baseplate shadow & rubber mount -->
-                <ellipse cx="136" cy="166" rx="52" ry="7" fill="#000" opacity=".48"/>
-                <rect x="98" y="152" width="76" height="10" rx="3" fill="url(#pumpBody)" stroke="#64748b" stroke-width="1"/>
-                <!-- Translucent borosilicate intake & discharge pipes -->
-                <path d="M24 128 H98 M168 88 H260 V124" stroke="rgba(148,163,184,.36)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M24 128 H98 M168 88 H260 V124" stroke="#082f49" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-                <path class="pipe-flow" d="M24 128 H98 M168 88 H260 V124" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M26 124 H94 M172 84 H256" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".32"/>
-                <!-- Analog pressure gauge on discharge pipe -->
-                <rect x="206" y="72" width="6" height="12" fill="url(#stPipe)"/>
-                <circle cx="209" cy="56" r="17" fill="#0b151e" stroke="url(#stPipe)" stroke-width="3"/>
-                <path d="M198 62 A12 12 0 1 1 220 62" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="2 3"/>
-                <line class="gauge-needle" x1="209" y1="58" x2="209" y2="44" stroke="#fb7185" stroke-width="2" stroke-linecap="round"/>
-                <circle cx="209" cy="57" r="2.5" fill="#e2e8f0"/>
-                <!-- Cutaway centrifugal pump volute & spinning impeller -->
-                <circle cx="136" cy="114" r="42" fill="url(#pumpBody)" stroke="#64748b" stroke-width="2"/>
-                <circle cx="136" cy="114" r="32" fill="url(#pumpGlass)" stroke="#38bdf8" stroke-width="1.8"/>
-                <g class="pump-rotor">
-                  <path d="M136 114 Q146 96 136 86 M136 114 Q154 124 164 114 M136 114 Q126 132 136 142 M136 114 Q118 104 108 114" stroke="#7dd3fc" stroke-width="3.2" stroke-linecap="round"/>
-                  <path d="M136 114 Q154 104 156 94 M136 114 Q146 132 156 134 M136 114 Q118 124 116 134 M136 114 Q126 96 116 94" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>
-                </g>
-                <circle cx="136" cy="114" r="7.5" fill="url(#stPipe)" stroke="#e0f2fe" stroke-width="1.2"/>
-                <path d="M114 96 A26 26 0 0 1 146 86" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".32"/>
-                <!-- Irrigation nozzle droplets & soil planter -->
-                <rect x="253" y="122" width="14" height="7" rx="2" fill="url(#brassG)"/>
-                <g class="water-jet" transform="translate(260 132)" fill="#7dd3fc">
-                  <circle r="3" style="--dx:-11px"/><circle r="3.6" style="--dx:0px"/><circle r="3" style="--dx:11px"/>
-                  <circle r="2.4" style="--dx:-18px"/><circle r="2.4" style="--dx:18px"/>
-                </g>
-                <rect x="218" y="159" width="84" height="14" rx="5" fill="url(#rfSoil)" stroke="#573926" stroke-width="1"/>
-                <g transform="translate(260 160)">
-                  <path d="M0 0 V-22" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round"/>
-                  <path d="M0 -10 C-14 -11 -20 -18 -19 -26 C-9 -25 -2 -18 0 -10Z" fill="url(#rfLeafA)"/>
-                  <path d="M0 -14 C2 -25 11 -31 22 -30 C20 -20 11 -15 0 -14Z" fill="url(#rfLeafB)"/>
-                </g>
-              </svg>
+            <div class="dev-head">
+              <div class="ah-title-wrap" onclick="this.classList.toggle('tip-open')">
+                <div class="ah-title-row"><h3>Máy bơm nước</h3><span class="ah-hw-dot ok" id="dot-pump" title="Trạng thái kết nối"></span></div>
+                <span class="ah-sub-state" id="pump-pill">Đang chờ lệnh</span>
+                <div class="ah-tech-tip" onclick="event.stopPropagation()">
+                  <div class="ah-chip-tag">ESP32 • GPIO19</div>
+                  <div class="card-sub" id="pump-status">Chế độ: Tự động | Trạng thái: chưa xác nhận</div>
+                </div>
+              </div>
+              <button type="button" class="ah-pwr-btn" onclick="toggleControlDevice('pump')" aria-label="Bật hoặc tắt máy bơm nước" title="Bật / Tắt máy bơm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+              </button>
             </div>
-            <div class="card-sub" id="pump-status" style="margin-top:0">Chế độ: Tự động | Trạng thái: chưa xác nhận</div>
-            <div class="seg" id="pump-seg">
-              <span class="seg-thumb"></span>
-              <button data-v="AUTO" class="active" onclick="sendPumpMode('AUTO')">🤖 Tự động<small>theo độ ẩm đất</small></button>
-              <button data-v="MANUAL" onclick="sendPumpMode('MANUAL')">✋ Thủ công<small>bạn quyết định</small></button>
-            </div>
-            <div class="ctrl-btns">
-              <button class="ctrl-btn btn-on" onclick="sendPumpCommand('ON')">💦 Bật máy bơm</button>
-              <button class="ctrl-btn btn-off" onclick="sendPumpCommand('OFF')"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>Tắt máy bơm</button>
+            <div class="dev-wide-body">
+              <div class="dev-visual">
+                <svg viewBox="0 0 320 190" fill="none">
+                  <defs>
+                    <linearGradient id="pumpBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#475569"/><stop offset="45%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
+                    <radialGradient id="pumpGlass" cx="35%" cy="30%" r="72%"><stop offset="0%" stop-color="#bae6fd" stop-opacity=".35"/><stop offset="55%" stop-color="#0284c7" stop-opacity=".18"/><stop offset="100%" stop-color="#082f49" stop-opacity=".75"/></radialGradient>
+                  </defs>
+                  <ellipse cx="136" cy="166" rx="52" ry="7" fill="#000" opacity=".36"/>
+                  <rect x="98" y="152" width="76" height="10" rx="3" fill="url(#pumpBody)" stroke="#64748b" stroke-width="1"/>
+                  <path d="M24 128 H98 M168 88 H260 V124" stroke="rgba(148,163,184,.36)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M24 128 H98 M168 88 H260 V124" stroke="#082f49" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="pipe-flow" d="M24 128 H98 M168 88 H260 V124" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M26 124 H94 M172 84 H256" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".32"/>
+                  <rect x="206" y="72" width="6" height="12" fill="url(#stPipe)"/>
+                  <circle cx="209" cy="56" r="17" fill="#0b151e" stroke="url(#stPipe)" stroke-width="3"/>
+                  <path d="M198 62 A12 12 0 1 1 220 62" stroke="#38bdf8" stroke-width="1.6" stroke-dasharray="2 3"/>
+                  <line class="gauge-needle" x1="209" y1="58" x2="209" y2="44" stroke="#fb7185" stroke-width="2" stroke-linecap="round"/>
+                  <circle cx="209" cy="57" r="2.5" fill="#e2e8f0"/>
+                  <circle cx="136" cy="114" r="42" fill="url(#pumpBody)" stroke="#64748b" stroke-width="2"/>
+                  <circle cx="136" cy="114" r="32" fill="url(#pumpGlass)" stroke="#38bdf8" stroke-width="1.8"/>
+                  <g class="pump-rotor">
+                    <path d="M136 114 Q146 96 136 86 M136 114 Q154 124 164 114 M136 114 Q126 132 136 142 M136 114 Q118 104 108 114" stroke="#7dd3fc" stroke-width="3.2" stroke-linecap="round"/>
+                    <path d="M136 114 Q154 104 156 94 M136 114 Q146 132 156 134 M136 114 Q118 124 116 134 M136 114 Q126 96 116 94" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>
+                  </g>
+                  <circle cx="136" cy="114" r="7.5" fill="url(#stPipe)" stroke="#e0f2fe" stroke-width="1.2"/>
+                  <path d="M114 96 A26 26 0 0 1 146 86" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".32"/>
+                  <rect x="253" y="122" width="14" height="7" rx="2" fill="url(#brassG)"/>
+                  <g class="water-jet" transform="translate(260 132)" fill="#7dd3fc">
+                    <circle r="3" style="--dx:-11px"/><circle r="3.6" style="--dx:0px"/><circle r="3" style="--dx:11px"/>
+                    <circle r="2.4" style="--dx:-18px"/><circle r="2.4" style="--dx:18px"/>
+                  </g>
+                  <rect x="218" y="159" width="84" height="14" rx="5" fill="url(#rfSoil)" stroke="#573926" stroke-width="1"/>
+                  <g transform="translate(260 160)">
+                    <path d="M0 0 V-22" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M0 -10 C-14 -11 -20 -18 -19 -26 C-9 -25 -2 -18 0 -10Z" fill="url(#rfLeafA)"/>
+                    <path d="M0 -14 C2 -25 11 -31 22 -30 C20 -20 11 -15 0 -14Z" fill="url(#rfLeafB)"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="dev-wide-side">
+                <div class="dev-wide-desc">Tự động tưới khi độ ẩm đất xuống thấp hoặc chạm nút nguồn để bơm trực tiếp.</div>
+                <div class="seg" id="pump-seg">
+                  <span class="seg-thumb"></span>
+                  <button data-v="AUTO" class="active" onclick="sendPumpMode('AUTO')">Tự động</button>
+                  <button data-v="MANUAL" onclick="sendPumpMode('MANUAL')">Thủ công</button>
+                </div>
+              </div>
             </div>
           </article>
 
           <article class="device glass reveal" id="dev-fertilizer" style="--i:4">
-            <div class="dev-head"><div><div class="eyebrow">ESP32 • GPIO23</div><h3>Động cơ phân bón</h3></div><span class="dev-state" id="fert-pill">Đang chờ lệnh</span></div>
-            <div class="dev-visual">
-              <svg viewBox="0 0 320 190" fill="none">
-                <defs>
-                  <linearGradient id="fertLiq" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stop-color="#ddd6fe" stop-opacity=".85"/>
-                    <stop offset="35%" stop-color="#a78bfa" stop-opacity=".82"/>
-                    <stop offset="100%" stop-color="#4c1d95" stop-opacity=".92"/>
-                  </linearGradient>
-                  <linearGradient id="vesselGlass" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stop-color="#fff" stop-opacity=".18"/><stop offset="25%" stop-color="#fff" stop-opacity=".03"/>
-                    <stop offset="78%" stop-color="#000" stop-opacity=".2"/><stop offset="100%" stop-color="#fff" stop-opacity=".14"/>
-                  </linearGradient>
-                </defs>
-                <!-- Borosilicate laboratory nutrient bioreactor -->
-                <ellipse cx="90" cy="164" rx="46" ry="7" fill="#000" opacity=".48"/>
-                <rect x="52" y="38" width="76" height="122" rx="16" fill="url(#vesselGlass)" stroke="rgba(221,214,254,.38)" stroke-width="1.6"/>
-                <rect x="57" y="88" width="66" height="67" rx="11" fill="url(#fertLiq)"/>
-                <ellipse cx="90" cy="89" rx="33" ry="4.5" fill="#ede9fe" opacity=".55"/>
-                <!-- Specular glass glare & graduated ml ticks -->
-                <rect x="61" y="48" width="5" height="98" rx="2.5" fill="#fff" opacity=".2"/>
-                <path d="M114 66 H122 M116 80 H122 M114 94 H122 M116 108 H122 M114 122 H122 M116 136 H122" stroke="rgba(245,243,255,.45)" stroke-width="1.2" stroke-linecap="round"/>
-                <!-- Stainless manifold cap & status LED -->
-                <rect x="48" y="30" width="84" height="12" rx="4" fill="url(#stPipe)"/>
-                <circle class="fert-led" cx="90" cy="36" r="3.2"/>
-                <g class="fert-bubbles" fill="#f5f3ff">
-                  <circle cx="76" cy="144" r="3"/><circle cx="90" cy="148" r="2.2"/><circle cx="104" cy="142" r="3.2"/><circle cx="84" cy="136" r="2"/>
-                </g>
-                <!-- Translucent capillary line & rotary peristaltic dosing head -->
-                <path d="M128 122 H248 V154" stroke="rgba(148,163,184,.34)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M128 122 H248 V154" stroke="#1e1b4b" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
-                <path class="fert-flow" d="M128 122 H248 V154" stroke="#c4b5fd" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="182" cy="122" r="19" fill="url(#pumpBody)" stroke="#a78bfa" stroke-width="1.6"/>
-                <g class="fert-rotor">
-                  <circle cx="182" cy="111" r="3.5" fill="#e2e8f0"/><circle cx="191.5" cy="127.5" r="3.5" fill="#e2e8f0"/><circle cx="172.5" cy="127.5" r="3.5" fill="#e2e8f0"/>
-                </g>
-                <circle cx="182" cy="122" r="4" fill="#c4b5fd"/>
-                <!-- Nourished soil & shaded botanical plant -->
-                <rect x="204" y="159" width="88" height="14" rx="5" fill="url(#rfSoil)" stroke="#573926" stroke-width="1"/>
-                <g transform="translate(248 160)">
-                  <path d="M0 0 V-28" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round"/>
-                  <path d="M0 -13 C-16 -14 -23 -23 -22 -32 C-10 -31 -2 -23 0 -13Z" fill="url(#rfLeafA)"/>
-                  <path d="M0 -18 C2 -32 13 -39 26 -38 C24 -25 13 -19 0 -18Z" fill="url(#rfLeafB)"/>
-                  <path d="M0 -24 C-7 -34 -6 -43 1 -48 C7 -41 7 -32 0 -24Z" fill="url(#rfLeafB)"/>
-                </g>
-              </svg>
+            <div class="dev-head">
+              <div class="ah-title-wrap" onclick="this.classList.toggle('tip-open')">
+                <div class="ah-title-row"><h3>Động cơ phân bón</h3><span class="ah-hw-dot ok" id="dot-fert" title="Trạng thái kết nối"></span></div>
+                <span class="ah-sub-state" id="fert-pill">Đang chờ lệnh</span>
+                <div class="ah-tech-tip" onclick="event.stopPropagation()">
+                  <div class="ah-chip-tag">ESP32 • GPIO23</div>
+                  <div class="card-sub" id="fert-status">Chế độ: Tự động | Trạng thái: chưa xác nhận</div>
+                </div>
+              </div>
+              <button type="button" class="ah-pwr-btn" onclick="toggleControlDevice('fert')" aria-label="Bật hoặc tắt động cơ phân bón" title="Bật / Tắt châm phân">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+              </button>
             </div>
-            <div class="card-sub" id="fert-status" style="margin-top:0">Chế độ: Tự động | Trạng thái: chưa xác nhận</div>
-            <div class="seg" id="fert-seg">
-              <span class="seg-thumb"></span>
-              <button data-v="AUTO" class="active" onclick="sendFertilizerMode('AUTO')">🤖 Tự động<small>theo độ EC đất</small></button>
-              <button data-v="MANUAL" onclick="sendFertilizerMode('MANUAL')">✋ Thủ công<small>bạn quyết định</small></button>
-            </div>
-            <div class="ctrl-btns">
-              <button class="ctrl-btn btn-on" onclick="sendFertilizerCommand('ON')">🌱 Bật châm phân</button>
-              <button class="ctrl-btn btn-off" onclick="sendFertilizerCommand('OFF')"><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>Tắt châm phân</button>
+            <div class="dev-wide-body">
+              <div class="dev-visual">
+                <svg viewBox="0 0 320 190" fill="none">
+                  <defs>
+                    <linearGradient id="fertLiq" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#ddd6fe" stop-opacity=".85"/>
+                      <stop offset="35%" stop-color="#a78bfa" stop-opacity=".82"/>
+                      <stop offset="100%" stop-color="#4c1d95" stop-opacity=".92"/>
+                    </linearGradient>
+                    <linearGradient id="vesselGlass" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stop-color="#fff" stop-opacity=".18"/><stop offset="25%" stop-color="#fff" stop-opacity=".03"/>
+                      <stop offset="78%" stop-color="#000" stop-opacity=".2"/><stop offset="100%" stop-color="#fff" stop-opacity=".14"/>
+                    </linearGradient>
+                  </defs>
+                  <ellipse cx="90" cy="164" rx="46" ry="7" fill="#000" opacity=".36"/>
+                  <rect x="52" y="38" width="76" height="122" rx="16" fill="url(#vesselGlass)" stroke="rgba(221,214,254,.38)" stroke-width="1.6"/>
+                  <rect x="57" y="88" width="66" height="67" rx="11" fill="url(#fertLiq)"/>
+                  <ellipse class="fert-wave" cx="90" cy="89" rx="33" ry="4.5" fill="#ede9fe" opacity=".62"/>
+                  <rect x="61" y="48" width="5" height="98" rx="2.5" fill="#fff" opacity=".2"/>
+                  <path d="M114 66 H122 M116 80 H122 M114 94 H122 M116 108 H122 M114 122 H122 M116 136 H122" stroke="rgba(245,243,255,.45)" stroke-width="1.2" stroke-linecap="round"/>
+                  <rect x="48" y="30" width="84" height="12" rx="4" fill="url(#stPipe)"/>
+                  <circle class="fert-led" cx="90" cy="36" r="3.2"/>
+                  <g class="fert-bubbles" fill="#f5f3ff">
+                    <circle cx="76" cy="144" r="3"/><circle cx="90" cy="148" r="2.2"/><circle cx="104" cy="142" r="3.2"/><circle cx="84" cy="136" r="2"/>
+                  </g>
+                  <path d="M128 122 H248 V154" stroke="rgba(148,163,184,.34)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M128 122 H248 V154" stroke="#1e1b4b" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path class="fert-flow" d="M128 122 H248 V154" stroke="#c4b5fd" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <circle cx="182" cy="122" r="19" fill="url(#pumpBody)" stroke="#a78bfa" stroke-width="1.6"/>
+                  <g class="fert-rotor">
+                    <circle cx="182" cy="111" r="3.5" fill="#e2e8f0"/><circle cx="191.5" cy="127.5" r="3.5" fill="#e2e8f0"/><circle cx="172.5" cy="127.5" r="3.5" fill="#e2e8f0"/>
+                  </g>
+                  <circle cx="182" cy="122" r="4" fill="#c4b5fd"/>
+                  <rect x="204" y="159" width="88" height="14" rx="5" fill="url(#rfSoil)" stroke="#573926" stroke-width="1"/>
+                  <g transform="translate(248 160)">
+                    <path d="M0 0 V-28" stroke="#16a34a" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M0 -13 C-16 -14 -23 -23 -22 -32 C-10 -31 -2 -23 0 -13Z" fill="url(#rfLeafA)"/>
+                    <path d="M0 -18 C2 -32 13 -39 26 -38 C24 -25 13 -19 0 -18Z" fill="url(#rfLeafB)"/>
+                    <path d="M0 -24 C-7 -34 -6 -43 1 -48 C7 -41 7 -32 0 -24Z" fill="url(#rfLeafB)"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="dev-wide-side">
+                <div class="dev-wide-desc">Châm dung dịch dinh dưỡng tự động theo độ EC đất hoặc bật thủ công khi cần.</div>
+                <div class="seg" id="fert-seg">
+                  <span class="seg-thumb"></span>
+                  <button data-v="AUTO" class="active" onclick="sendFertilizerMode('AUTO')">Tự động</button>
+                  <button data-v="MANUAL" onclick="sendFertilizerMode('MANUAL')">Thủ công</button>
+                </div>
+              </div>
             </div>
           </article>
+        </div>
 
-          <div class="rules glass reveal" style="--i:4.5">
-            <div class="sec-head"><h3><span class="sec-icon gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Quy tắc tự động đang áp dụng</h3><span class="muted">Thời gian thực</span></div>
-            <div class="rules-grid">
-              <div class="rule"><div class="r-ico">🌧️</div><div><b>Mái che tự đóng khi có mưa</b><span id="rule-rain">Trạng thái mưa hiện tại: --</span></div></div>
-              <div class="rule"><div class="r-ico">💧</div><div><b>Phun sương tự bật khi không khí khô</b><span id="rule-hum">Độ ẩm không khí hiện tại: --</span></div></div>
-              <div class="rule"><div class="r-ico">💡</div><div><b>Đèn tự bật khi trời tối &amp; cây ưa sáng</b><span id="rule-light">Trạng thái ánh sáng: --</span></div></div>
-              <div class="rule"><div class="r-ico">⚡</div><div><b>Lệnh gửi song song 2 kênh</b><span>MQTT tức thì (&lt; 0.15s) + Google Apps Script dự phòng.</span></div></div>
+        <!-- Mục Quy tắc tự động kiểu Apple Shortcuts -->
+        <div class="rules glass reveal" style="--i:4.5">
+          <div class="sec-head">
+            <h3><span class="sec-icon gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Quy tắc tự động đang áp dụng</h3>
+            <span class="muted">Apple Shortcuts • Thời gian thực</span>
+          </div>
+          <div class="rules-grid">
+            <div class="rule">
+              <div class="r-ico">🌧️</div>
+              <div><b>Mái che tự đóng khi có mưa</b><span id="rule-rain">Trạng thái mưa hiện tại: --</span></div>
+              <button type="button" class="ios-switch" id="sw-rule-roof" onclick="toggleRuleAuto('roof')" aria-label="Bật hoặc tắt tự động mái che"></button>
+            </div>
+            <div class="rule">
+              <div class="r-ico">💧</div>
+              <div><b>Phun sương tự bật khi không khí khô</b><span id="rule-hum">Độ ẩm không khí hiện tại: --</span></div>
+              <button type="button" class="ios-switch" id="sw-rule-mist" onclick="toggleRuleAuto('mist')" aria-label="Bật hoặc tắt tự động phun sương"></button>
+            </div>
+            <div class="rule">
+              <div class="r-ico">💡</div>
+              <div><b>Đèn tự bật khi trời tối &amp; cây ưa sáng</b><span id="rule-light">Trạng thái ánh sáng: --</span></div>
+              <button type="button" class="ios-switch" id="sw-rule-light" onclick="toggleRuleAuto('light')" aria-label="Bật hoặc tắt tự động đèn"></button>
+            </div>
+            <div class="rule">
+              <div class="r-ico">⚡</div>
+              <div><b>Lệnh gửi song song 2 kênh</b><span>MQTT tức thì (&lt; 0.15s) + Google Apps Script dự phòng.</span></div>
+              <button type="button" class="ios-switch on" disabled aria-label="Kênh song song luôn bật"></button>
             </div>
           </div>
         </div>
@@ -3699,6 +3959,46 @@
         rBtn.classList.toggle("is-on", known && open);
         if ($("cc-roof-sub")) $("cc-roof-sub").textContent = !known ? "Chờ trạng thái..." : (open ? "Đang mở" : "Đang đóng");
       }
+      // Đồng bộ công tắc Apple Shortcuts & chấm trạng thái phần cứng ở trang Điều khiển
+      if ($("sw-rule-roof")) $("sw-rule-roof").classList.toggle("on", ctrlState.roofMode !== "MANUAL");
+      if ($("sw-rule-mist")) $("sw-rule-mist").classList.toggle("on", ctrlState.mistMode !== "MANUAL");
+      if ($("sw-rule-light")) $("sw-rule-light").classList.toggle("on", ctrlState.lightMode !== "MANUAL");
+      const setDot = (id, state) => {
+        const d = $(id); if (!d) return;
+        d.classList.remove("ok", "err");
+        if (state === "ok") d.classList.add("ok");
+        else if (state === "err") d.classList.add("err");
+      };
+      const mqttReady = !!(mistMqttClient && mistMqttClient.connected);
+      const roofTxt = ($("chip-roof")?.textContent || "").toUpperCase();
+      setDot("dot-roof", roofTxt.includes("MẤT KẾT NỐI") || roofTxt.includes("OFFLINE") ? "err" : (mqttReady || ctrlState.roofCmd ? "ok" : "wait"));
+      setDot("dot-mist", mqttReady || ctrlState.mistOn !== null ? "ok" : "wait");
+      setDot("dot-light", mqttReady || ctrlState.lightOn !== null ? "ok" : "wait");
+      setDot("dot-pump", mqttReady ? "ok" : "wait");
+      setDot("dot-fert", mqttReady ? "ok" : "wait");
+    }
+
+    function toggleControlDevice(dev) {
+      const cardId = dev === "fert" ? "dev-fertilizer" : "dev-" + dev;
+      const card = $(cardId);
+      if (card) {
+        card.classList.remove("ah-tap");
+        void card.offsetWidth;
+        card.classList.add("ah-tap");
+      }
+      if (dev === "roof" || dev === "mist" || dev === "light") {
+        toggleQuickDevice(dev);
+      } else if (dev === "pump") {
+        sendPumpCommand(ctrlState.pumpOn ? "OFF" : "ON");
+      } else if (dev === "fert") {
+        sendFertilizerCommand(ctrlState.fertOn ? "OFF" : "ON");
+      }
+    }
+
+    function toggleRuleAuto(dev) {
+      if (dev === "roof") sendControl(`roofMode=${ctrlState.roofMode === "AUTO" ? "MANUAL" : "AUTO"}`);
+      else if (dev === "mist") sendControl(`mistMode=${ctrlState.mistMode === "AUTO" ? "MANUAL" : "AUTO"}`);
+      else if (dev === "light") sendControl(`lightMode=${ctrlState.lightMode === "AUTO" ? "MANUAL" : "AUTO"}`);
     }
 
     function toggleQuickDevice(dev) {
