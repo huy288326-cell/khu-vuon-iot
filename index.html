@@ -1472,15 +1472,331 @@
     .data-panel.active { animation: opticalReveal .48s var(--ease-out-expo) both; }
     #view-data .kpi .k-val { font-family: var(--font-mono); }
 
-    /* ============ MODAL POLISH ============ */
+    /* ============ MODAL POLISH (APPLE FOCUS MODE) ============ */
+    .modal-bg {
+      background: rgba(3, 8, 11, .58);
+      backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%);
+      transition: opacity .35s ease, visibility .35s ease;
+    }
     .modal {
-      background:
-        radial-gradient(110% 60% at 50% -15%, rgba(52, 211, 153, .12), transparent 55%),
-        linear-gradient(165deg, rgba(11, 30, 22, .96), rgba(4, 12, 9, .98));
-      border-color: rgba(196, 245, 224, .2);
-      box-shadow: 0 50px 140px -20px rgba(0, 0, 0, .9), 0 0 0 1px rgba(255, 255, 255, .04) inset;
+      background: rgba(16, 26, 32, .78);
+      backdrop-filter: blur(32px) saturate(180%); -webkit-backdrop-filter: blur(32px) saturate(180%);
+      border: 0; border-top: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 28px;
+      box-shadow: 0 40px 100px -20px rgba(0, 0, 0, .85);
+      transition: transform .48s cubic-bezier(.34, 1.56, .64, 1), opacity .32s ease;
     }
     .md-value { font-family: var(--font-mono); }
+
+    /* ============================================================================
+       APPLE CONTROL CENTER & NOTIFICATION CENTER (iOS / macOS GLASSMORPHISM)
+       ============================================================================ */
+    body {
+      background: #071014;
+    }
+    .bg-aurora {
+      background:
+        radial-gradient(960px 640px at 14% -10%, rgba(16, 185, 129, .14) 0%, transparent 62%),
+        radial-gradient(880px 600px at 88% 8%, rgba(56, 189, 248, .11) 0%, transparent 58%),
+        linear-gradient(180deg, #09171c 0%, #071014 48%, #050c0f 100%);
+    }
+    .bg-grid { opacity: .16; }
+
+    /* 1. Bỏ Sidebar trái -> Full-width Canvas + Floating Pill Dock ở đáy */
+    .app { display: block; min-height: 100vh; }
+    main {
+      max-width: 1180px; width: 100%; margin: 0 auto;
+      padding: 18px clamp(14px, 3vw, 32px) 118px;
+    }
+    .sidebar {
+      position: fixed !important; top: auto !important;
+      bottom: max(16px, env(safe-area-inset-bottom)) !important;
+      left: 50% !important; right: auto !important;
+      transform: translateX(-50%) !important;
+      width: auto !important; height: auto !important;
+      padding: 7px 8px !important; border-radius: 999px !important;
+      flex-direction: row !important; align-items: center; gap: 4px;
+      background: rgba(15, 25, 31, .68) !important;
+      backdrop-filter: blur(28px) saturate(180%) !important;
+      -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+      border: 0 !important;
+      border-top: 1px solid rgba(255, 255, 255, .14) !important;
+      box-shadow: 0 22px 54px -12px rgba(0, 0, 0, .78), 0 0 0 1px rgba(255, 255, 255, .04) inset !important;
+      z-index: 80;
+    }
+    .sidebar .brand, .sidebar .side-foot { display: none !important; }
+    .nav-list {
+      position: relative; display: flex !important; flex-direction: row !important;
+      align-items: center; gap: 4px;
+    }
+    .nav-indicator {
+      position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none;
+      border-radius: 999px !important;
+      background: rgba(255, 255, 255, .14) !important;
+      border: 0 !important;
+      border-top: 1px solid rgba(255, 255, 255, .22) !important;
+      box-shadow: 0 8px 24px -8px rgba(52, 211, 153, .38) !important;
+      transition: transform .48s cubic-bezier(.34, 1.56, .64, 1), width .42s cubic-bezier(.34, 1.56, .64, 1), opacity .25s ease !important;
+    }
+    .nav-btn {
+      position: relative; z-index: 1;
+      flex-direction: row !important; gap: 8px !important;
+      padding: 10px 18px !important; border-radius: 999px !important;
+      font-size: .84rem !important; font-weight: 600 !important;
+      color: rgba(226, 245, 238, .66) !important;
+      background: transparent !important; box-shadow: none !important;
+      white-space: nowrap;
+      transition: color .25s ease, transform .35s cubic-bezier(.34, 1.56, .64, 1) !important;
+    }
+    .nav-btn:hover { color: #f0fdf4 !important; background: rgba(255, 255, 255, .05) !important; }
+    .nav-btn:active { transform: scale(.94) !important; }
+    .nav-btn.active { color: #ffffff !important; background: transparent !important; box-shadow: none !important; }
+    .nav-btn.active svg { color: #6ee7b7; }
+    .nav-btn svg { width: 18px !important; height: 18px !important; }
+    @media (max-width: 640px) {
+      .sidebar { width: calc(100vw - 24px) !important; max-width: 420px; justify-content: space-between; padding: 6px !important; }
+      .nav-list { width: 100%; justify-content: space-between; }
+      .nav-btn { flex: 1; flex-direction: column !important; gap: 3px !important; padding: 8px 6px !important; font-size: .68rem !important; justify-content: center; }
+    }
+
+    /* 2. Apple Frosted Glass Tiles (Bỏ viền cứng & hộp lồng hộp) */
+    .glass {
+      background: rgba(255, 255, 255, .06) !important;
+      backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border: 0 !important;
+      border-top: 1px solid rgba(255, 255, 255, .08) !important;
+      border-radius: 26px !important;
+      box-shadow: 0 20px 44px -24px rgba(0, 0, 0, .72) !important;
+    }
+    .tilt.hovering {
+      border-color: transparent !important;
+      border-top-color: rgba(255, 255, 255, .16) !important;
+      box-shadow: 0 28px 64px -24px rgba(0, 0, 0, .82) !important;
+    }
+
+    /* Topbar tối giản */
+    .topbar { margin-bottom: 14px; align-items: center; }
+    .page-title { font-size: clamp(1.25rem, 2.2vw, 1.65rem); }
+    .clock, .status, .icon-btn {
+      background: rgba(255, 255, 255, .06); border: 0; border-top: 1px solid rgba(255, 255, 255, .1);
+      backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+    }
+
+    /* 3. Dynamic Island / Stacked Notification Center */
+    .notif-backdrop {
+      position: fixed; inset: 0; z-index: 68;
+      background: rgba(4, 10, 14, .48);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      opacity: 0; pointer-events: none;
+      transition: opacity .35s ease;
+    }
+    .notif-backdrop.show { opacity: 1; pointer-events: auto; }
+    .notif-wrap {
+      position: relative; z-index: 70;
+      display: flex; justify-content: center; margin: 0 auto 14px;
+    }
+    .notif-island {
+      width: min(100%, 440px); border-radius: 26px; overflow: hidden;
+      background: rgba(14, 24, 30, .78);
+      backdrop-filter: blur(28px) saturate(180%); -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border: 0; border-top: 1px solid rgba(255, 255, 255, .14);
+      box-shadow: 0 18px 46px -14px rgba(0, 0, 0, .75);
+      transition: transform .48s cubic-bezier(.34, 1.56, .64, 1), background .3s ease, box-shadow .35s ease;
+      transform-origin: 50% 0%;
+    }
+    .notif-island.has-alerts {
+      box-shadow: 0 18px 46px -14px rgba(251, 146, 60, .26), 0 12px 30px -10px rgba(0, 0, 0, .72);
+    }
+    .notif-island.expanded {
+      transform: scale(1.03);
+      background: rgba(15, 26, 33, .92);
+      box-shadow: 0 32px 80px -16px rgba(0, 0, 0, .88);
+    }
+    .notif-head {
+      width: 100%; display: flex; align-items: center; gap: 10px;
+      padding: 10px 16px; background: transparent; border: 0; color: #f0fdf4;
+      cursor: pointer; text-align: left; font-size: .82rem; font-weight: 600;
+    }
+    .notif-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex: none;
+      background: #34d399; box-shadow: 0 0 10px #34d399;
+    }
+    .notif-island.has-alerts .notif-dot {
+      background: #fb923c; box-shadow: 0 0 12px #fb923c; animation: ping 1.8s infinite;
+    }
+    .notif-summary { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #ecfdf5; }
+    .notif-count {
+      font-family: var(--font-mono); font-size: .68rem; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px;
+      background: rgba(255, 255, 255, .1); color: #a7f3d0;
+    }
+    .notif-island.has-alerts .notif-count { background: rgba(251, 146, 60, .22); color: #fed7aa; }
+    .notif-chev { color: rgba(255, 255, 255, .5); transition: transform .4s cubic-bezier(.34, 1.56, .64, 1); font-size: .78rem; }
+    .notif-island.expanded .notif-chev { transform: rotate(180deg); }
+    .notif-body {
+      max-height: 0; opacity: 0; overflow: hidden; padding: 0 12px;
+      transition: max-height .45s cubic-bezier(.22, 1, .36, 1), opacity .3s ease, padding .35s ease;
+    }
+    .notif-island.expanded .notif-body { max-height: 320px; opacity: 1; padding: 2px 12px 12px; }
+    .notif-item {
+      display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; margin-top: 6px;
+      border-radius: 16px; background: rgba(255, 255, 255, .055);
+      font-size: .8rem; line-height: 1.45; color: #d1fae5;
+    }
+    .notif-item.warn { background: rgba(251, 146, 60, .12); color: #ffedd5; }
+    .notif-item.bad { background: rgba(244, 63, 94, .14); color: #ffe4e6; }
+    .notif-item b { display: block; font-size: .82rem; color: #fff; margin-bottom: 1px; }
+
+    /* 4. Hero Backdrop tràn viền (Live Garden Scene làm nền, chữ & điểm sức khỏe nổi tự nhiên) */
+    .hero.hero-apple {
+      display: block !important; position: relative; overflow: hidden;
+      min-height: 295px; border-radius: 30px !important; margin-bottom: 16px;
+      background: transparent !important; border: 0 !important; box-shadow: none !important;
+      backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+    }
+    .hero.hero-apple::after { display: none !important; }
+    .hero.hero-apple .hero-scene {
+      position: absolute !important; inset: 0 !important; width: 100%; height: 100%;
+      border: 0 !important; z-index: 1;
+    }
+    .hero.hero-apple .hero-scene::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+      background:
+        linear-gradient(90deg, rgba(7, 16, 20, .82) 0%, rgba(7, 16, 20, .42) 42%, rgba(7, 16, 20, .06) 76%, transparent 100%),
+        linear-gradient(180deg, rgba(7, 16, 20, .05) 0%, rgba(7, 16, 20, .18) 62%, #071014 100%);
+      box-shadow: none !important;
+    }
+    .hero.hero-apple .garden-live-wrap {
+      -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%) !important;
+      mask-image: linear-gradient(180deg, #000 0%, #000 72%, transparent 100%) !important;
+    }
+    .hero.hero-apple .hero-info {
+      position: relative; z-index: 3; max-width: 560px;
+      padding: 28px 28px 24px; gap: 12px;
+      text-shadow: 0 2px 18px rgba(4, 10, 14, .75);
+    }
+    .hero.hero-apple .chips-row { display: none; } /* Đã gộp gọn vào Control Center & Notification Island */
+    .hero-mini-stats {
+      display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      font-family: var(--font-mono); font-size: .78rem; color: rgba(236, 253, 245, .86);
+      margin-top: 2px;
+    }
+    .hero-mini-stats span { display: inline-flex; align-items: center; gap: 5px; }
+    @media (max-width: 820px) {
+      .hero.hero-apple { min-height: 270px; border-radius: 26px !important; }
+      .hero.hero-apple .hero-info { padding: 20px 18px 18px; }
+      .hero.hero-apple .hero-scene::after {
+        background: linear-gradient(180deg, rgba(7, 16, 20, .28) 0%, rgba(7, 16, 20, .62) 58%, #071014 100%);
+      }
+    }
+
+    /* 5. Apple Control Center Quick Toggles (Đèn, Phun sương, Mái che) */
+    .cc-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    @media (max-width: 640px) { .cc-grid { gap: 10px; } }
+    .cc-tile {
+      position: relative; overflow: hidden;
+      display: flex; align-items: center; gap: 14px;
+      padding: 15px 18px; border-radius: 24px; border: 0;
+      border-top: 1px solid rgba(255, 255, 255, .1);
+      background: rgba(255, 255, 255, .06);
+      backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+      color: #ecfdf5; cursor: pointer; text-align: left;
+      transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), background .35s ease, box-shadow .35s ease;
+      will-change: transform;
+    }
+    .cc-tile:hover { background: rgba(255, 255, 255, .09); }
+    .cc-tile:active { transform: scale(.94); }
+    .cc-tile.cc-pop { animation: ccSpringPop .46s cubic-bezier(.34, 1.56, .64, 1); }
+    @keyframes ccSpringPop { 0% { transform: scale(.94); } 55% { transform: scale(1.03); } 100% { transform: scale(1); } }
+
+    .cc-ico {
+      width: 44px; height: 44px; border-radius: 50%; flex: none;
+      display: grid; place-items: center;
+      background: rgba(255, 255, 255, .1); color: rgba(236, 253, 245, .82);
+      transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), background .35s ease, color .35s ease, box-shadow .35s ease;
+    }
+    .cc-ico svg { width: 21px; height: 21px; }
+    .cc-meta { min-width: 0; }
+    .cc-meta b { display: block; font-size: .92rem; font-weight: 700; letter-spacing: -.01em; color: #f8fafc; }
+    .cc-meta span { display: block; font-size: .74rem; color: rgba(203, 230, 220, .72); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Trạng thái BẬT nổi bật kiểu Apple Control Center */
+    .cc-tile.is-light.is-on {
+      background: linear-gradient(135deg, rgba(251, 191, 36, .28), rgba(245, 158, 11, .16));
+      box-shadow: 0 18px 40px -16px rgba(251, 191, 36, .48);
+    }
+    .cc-tile.is-light.is-on .cc-ico {
+      background: #fbbf24; color: #1c1102;
+      box-shadow: 0 0 22px rgba(251, 191, 36, .85);
+      transform: scale(1.06);
+    }
+    .cc-tile.is-light.is-on .cc-ico svg { animation: ccBulbGlow 2.4s ease-in-out infinite; }
+    @keyframes ccBulbGlow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+
+    .cc-tile.is-mist.is-on {
+      background: linear-gradient(135deg, rgba(34, 211, 238, .26), rgba(14, 165, 233, .15));
+      box-shadow: 0 18px 40px -16px rgba(34, 211, 238, .48);
+    }
+    .cc-tile.is-mist.is-on .cc-ico {
+      background: #22d3ee; color: #041d26;
+      box-shadow: 0 0 22px rgba(34, 211, 238, .8);
+      transform: scale(1.06);
+    }
+    .cc-tile.is-mist.is-on .cc-ico svg { animation: ccMistPulse 1.5s ease-in-out infinite; }
+    @keyframes ccMistPulse { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-2px) scale(1.08); } }
+
+    .cc-tile.is-roof.is-on {
+      background: linear-gradient(135deg, rgba(52, 211, 153, .26), rgba(16, 185, 129, .14));
+      box-shadow: 0 18px 40px -16px rgba(52, 211, 153, .45);
+    }
+    .cc-tile.is-roof.is-on .cc-ico {
+      background: #34d399; color: #032016;
+      box-shadow: 0 0 22px rgba(52, 211, 153, .75);
+      transform: scale(1.06);
+    }
+    .cc-tile.is-roof .cc-roof-wing { transition: transform .5s cubic-bezier(.34, 1.56, .64, 1); transform-origin: center; }
+    .cc-tile.is-roof.is-on .cc-roof-wing { transform: translateY(-2.5px) scaleX(1.08); }
+
+    @media (max-width: 640px) {
+      .cc-tile { flex-direction: column; align-items: flex-start; gap: 8px; padding: 13px 12px; border-radius: 22px; }
+      .cc-ico { width: 38px; height: 38px; }
+      .cc-meta b { font-size: .82rem; }
+      .cc-meta span { font-size: .68rem; }
+    }
+
+    /* 6. Bento Grid Chỉ số môi trường + Quầng sáng cảnh báo dịu (không viền đỏ gắt) */
+    .metrics { gap: 14px; }
+    .metric { padding: 20px 20px 16px; border-radius: 26px !important; }
+    .metric.is-alert::before {
+      width: 260px; height: 260px; right: -60px; top: -60px; opacity: 1 !important;
+      background: radial-gradient(circle, rgba(251, 146, 60, .34) 0%, rgba(244, 63, 94, .18) 46%, transparent 72%) !important;
+    }
+    .metric.is-alert {
+      background: linear-gradient(155deg, rgba(251, 146, 60, .1), rgba(255, 255, 255, .05)) !important;
+    }
+    .m-badge { border: 0 !important; background: rgba(255, 255, 255, .08); }
+
+    /* 7. Mở thoáng NPK & EC/TDS — Xóa hoàn toàn khung con lồng bên trong */
+    .npk-wrap, .ec-wrap { padding: 22px; border-radius: 28px !important; }
+    .npk {
+      background: transparent !important; border: 0 !important;
+      padding: 8px 6px !important; border-radius: 16px;
+    }
+    .tube {
+      border: 0 !important; background: rgba(255, 255, 255, .08) !important;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, .35);
+    }
+    .ec-advice, .ec-report {
+      border: 0 !important; background: rgba(255, 255, 255, .04) !important;
+      border-radius: 18px !important;
+    }
+    .ec-report-body, .ec-report-table-wrap, .ec-report th, .ec-report td {
+      border-color: rgba(255, 255, 255, .06) !important;
+    }
+    .quick-card { border-radius: 24px !important; }
   </style>
 </head>
 <body class="pre-intro">
@@ -1771,10 +2087,24 @@
         </div>
       </header>
 
+      <!-- Dynamic Island / Trung tâm thông báo xếp chồng -->
+      <div class="notif-backdrop" id="notif-backdrop" onclick="toggleNotifIsland(false)"></div>
+      <div class="notif-wrap">
+        <div class="notif-island" id="notif-island">
+          <button type="button" class="notif-head" onclick="toggleNotifIsland()" aria-expanded="false" id="notif-head-btn">
+            <span class="notif-dot"></span>
+            <span class="notif-summary" id="notif-summary">Mọi chỉ số khu vườn đang ổn định</span>
+            <span class="notif-count" id="notif-count">0</span>
+            <span class="notif-chev">▾</span>
+          </button>
+          <div class="notif-body" id="notif-body"></div>
+        </div>
+      </div>
+
       <div class="views-stage" id="views-stage">
       <!-- ===================== TỔNG QUAN ===================== -->
       <section class="view active" id="view-overview">
-        <div class="hero glass tilt reveal" style="--i:0">
+        <div class="hero hero-apple reveal" style="--i:0">
           <div class="hero-info">
             <div class="hero-top">
               <div class="score" id="score" style="--p:0">
@@ -1782,8 +2112,15 @@
                 <div class="score-num"><div><span id="score-num">--</span><small>SỨC KHỎE</small></div></div>
               </div>
               <div>
-                <div class="eyebrow">Chỉ số khu vườn</div>
+                <div class="eyebrow">Khu vườn thông minh</div>
                 <h2 id="hero-title">Đang lắng nghe khu vườn...</h2>
+                <div class="hero-mini-stats" id="hero-mini-stats">
+                  <span id="hero-stat-sky">☀️ --</span>
+                  <span>•</span>
+                  <span id="hero-stat-temp">--°C</span>
+                  <span>•</span>
+                  <span id="hero-stat-hum">--%</span>
+                </div>
               </div>
             </div>
             <p id="hero-desc">Hệ thống đang thu thập dữ liệu nhiệt độ, độ ẩm và đất để đánh giá tình trạng khu vườn của bạn.</p>
@@ -2046,6 +2383,30 @@
               <button type="button" class="lg-tbtn toggle" onclick="$('lg-test-dock').classList.toggle('open')" title="Mở bảng test mô hình">⚙ Test</button>
             </div>
           </div>
+        </div>
+
+        <!-- Cụm Điều khiển nhanh kiểu Apple Control Center -->
+        <div class="cc-grid reveal" style="--i:1" aria-label="Điều khiển nhanh thiết bị">
+          <button type="button" class="cc-tile is-light" id="cc-light" onclick="toggleQuickDevice('light')">
+            <span class="cc-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2Z"/></svg>
+            </span>
+            <span class="cc-meta"><b>Đèn quang hợp</b><span id="cc-light-sub">Đang tắt</span></span>
+          </button>
+
+          <button type="button" class="cc-tile is-mist" id="cc-mist" onclick="toggleQuickDevice('mist')">
+            <span class="cc-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7 6.3 10.6a7 7 0 1 0 11.4 0L12 2.7Z"/></svg>
+            </span>
+            <span class="cc-meta"><b>Phun sương</b><span id="cc-mist-sub">Đang tắt</span></span>
+          </button>
+
+          <button type="button" class="cc-tile is-roof" id="cc-roof" onclick="toggleQuickDevice('roof')">
+            <span class="cc-ico">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path class="cc-roof-wing" d="M3 11 12 4l9 7"/><path d="M5 11v9h14v-9"/></svg>
+            </span>
+            <span class="cc-meta"><b>Mái che</b><span id="cc-roof-sub">Đang kết nối...</span></span>
+          </button>
         </div>
 
         <div class="metrics">
@@ -3279,6 +3640,7 @@
       chip.innerHTML = `<i></i>Mái che: ${open ? "Mở" : "Đóng"}`;
       chip.className = "pill " + (open ? "on" : "info");
       updateQuickCtrl();
+      syncControlCenterUI();
     }
     function setMistVisual(mode, on) {
       if (mode) ctrlState.mistMode = mode;
@@ -3294,6 +3656,7 @@
       chip.className = "pill " + (isOn ? "on" : "");
       updateQuickCtrl();
       syncGardenSceneFromLive();
+      syncControlCenterUI();
     }
     function setLightVisual(mode, on) {
       if (mode) ctrlState.lightMode = mode;
@@ -3314,6 +3677,104 @@
       }
       updateQuickCtrl();
       syncGardenSceneFromLive();
+      syncControlCenterUI();
+    }
+
+    // ============ APPLE CONTROL CENTER & NOTIFICATION ISLAND ============
+    function syncControlCenterUI() {
+      const lBtn = $("cc-light"), mBtn = $("cc-mist"), rBtn = $("cc-roof");
+      if (lBtn) {
+        const on = !!ctrlState.lightOn;
+        lBtn.classList.toggle("is-on", on);
+        if ($("cc-light-sub")) $("cc-light-sub").textContent = on ? "Đang bật • Ánh sáng ấm" : "Đang tắt";
+      }
+      if (mBtn) {
+        const on = !!ctrlState.mistOn;
+        mBtn.classList.toggle("is-on", on);
+        if ($("cc-mist-sub")) $("cc-mist-sub").textContent = on ? "Đang phun sương" : "Đang tắt";
+      }
+      if (rBtn) {
+        const open = ctrlState.roofCmd !== "CLOSE";
+        const known = !!ctrlState.roofCmd;
+        rBtn.classList.toggle("is-on", known && open);
+        if ($("cc-roof-sub")) $("cc-roof-sub").textContent = !known ? "Chờ trạng thái..." : (open ? "Đang mở" : "Đang đóng");
+      }
+    }
+
+    function toggleQuickDevice(dev) {
+      const el = $("cc-" + dev);
+      if (el) {
+        el.classList.remove("cc-pop");
+        void el.offsetWidth;
+        el.classList.add("cc-pop");
+      }
+      if (dev === "light") {
+        const next = !ctrlState.lightOn;
+        setLightVisual("MANUAL", next);
+        sendControl(`lightMode=MANUAL&lightCmd=${next ? "ON" : "OFF"}`);
+      } else if (dev === "mist") {
+        const next = !ctrlState.mistOn;
+        setMistVisual("MANUAL", next);
+        sendControl(`mistMode=MANUAL&mistCmd=${next ? "ON" : "OFF"}`);
+      } else if (dev === "roof") {
+        const nextOpen = ctrlState.roofCmd === "CLOSE";
+        setRoofVisual("MANUAL", nextOpen ? "OPEN" : "CLOSE");
+        sendControl(`roofMode=MANUAL&roofCmd=${nextOpen ? "OPEN" : "CLOSE"}`);
+      }
+    }
+
+    function toggleNotifIsland(force) {
+      const island = $("notif-island"), bg = $("notif-backdrop"), btn = $("notif-head-btn");
+      if (!island) return;
+      const open = typeof force === "boolean" ? force : !island.classList.contains("expanded");
+      island.classList.toggle("expanded", open);
+      if (bg) bg.classList.toggle("show", open);
+      if (btn) btn.setAttribute("aria-expanded", String(open));
+    }
+
+    function updateNotificationIsland(latest, vals, raining) {
+      const island = $("notif-island"), sum = $("notif-summary"), cnt = $("notif-count"), body = $("notif-body");
+      if (!island || !body) return;
+      const alerts = [];
+      if (!isNaN(vals.soil) && vals.soil < 35) {
+        alerts.push({ level: vals.soil < 20 ? "bad" : "warn", ico: "🏜️", title: `Độ ẩm đất khô (${Math.round(vals.soil)}%)`, desc: "Cần tưới nước hoặc bật phun sương để giữ ẩm cho rễ." });
+      }
+      if (!isNaN(vals.temp) && vals.temp > 32) {
+        alerts.push({ level: "warn", ico: "🌡️", title: `Nhiệt độ cao (${vals.temp.toFixed(1)}°C)`, desc: "Nên phun sương làm mát vi khí hậu khu vườn." });
+      }
+      if (!isNaN(vals.hum) && vals.hum < 45) {
+        alerts.push({ level: "warn", ico: "💧", title: `Không khí khô (${Math.round(vals.hum)}%)`, desc: "Độ ẩm không khí thấp hơn ngưỡng tối ưu." });
+      }
+      if (raining) {
+        alerts.push({ level: "info", ico: "🌧️", title: "Trời đang mưa", desc: "Hệ thống sẽ tự đóng mái che nếu đang ở chế độ Tự động." });
+      }
+      const roofChipTxt = ($("chip-roof")?.textContent || "").toUpperCase();
+      if (roofChipTxt.includes("MẤT KẾT NỐI") || roofChipTxt.includes("OFFLINE")) {
+        alerts.push({ level: "bad", ico: "📡", title: "Mái che: Mất kết nối", desc: "Kiểm tra nguồn hoặc Wi-Fi của bộ điều khiển mái che." });
+      }
+
+      island.classList.toggle("has-alerts", alerts.length > 0);
+      cnt.textContent = String(alerts.length);
+      if (!alerts.length) {
+        sum.textContent = "Mọi chỉ số khu vườn đang ổn định 🌿";
+        body.innerHTML = `<div class="notif-item"><span>✅</span><div><b>Hệ thống hoạt động bình thường</b>Nhiệt độ, độ ẩm và các cảm biến đều trong vùng an toàn.</div></div>`;
+      } else {
+        sum.textContent = alerts.length === 1 ? alerts[0].title : `${alerts.length} cảnh báo • ${alerts[0].title}`;
+        body.innerHTML = alerts.map(a => `<div class="notif-item ${a.level}"><span>${a.ico}</span><div><b>${a.title}</b>${a.desc}</div></div>`).join("");
+      }
+
+      // Quầng sáng cảnh báo dịu cho các thẻ cảm biến đang warn/bad
+      ["temp", "hum", "soil"].forEach(k => {
+        const card = document.querySelector(`.metric[data-metric="${k}"]`);
+        if (!card) return;
+        const z = zoneOf(k, vals[k]);
+        card.classList.toggle("is-alert", !!(z && (z[4] === "warn" || z[4] === "bad")));
+      });
+
+      // Cập nhật thông số tối giản ngay trong cụm Hero
+      if ($("hero-stat-sky")) $("hero-stat-sky").textContent = (raining ? "🌧️ " : window.__night ? "🌙 " : "☀️ ") + (latest.sky || "--");
+      if ($("hero-stat-temp")) $("hero-stat-temp").textContent = isNaN(vals.temp) ? "--°C" : `${vals.temp.toFixed(1)}°C`;
+      if ($("hero-stat-hum")) $("hero-stat-hum").textContent = isNaN(vals.hum) ? "--%" : `${Math.round(vals.hum)}%`;
     }
     const ROOF_STATE_TXT = {
       OPEN: "ĐANG MỞ", CLOSING: "ĐANG ĐÓNG...", CLOSED: "ĐÃ ĐÓNG",
@@ -3467,6 +3928,7 @@
 
       $("rule-rain").textContent = `Trạng thái mưa hiện tại: ${latest.rain || "--"}${raining ? " → mái che nên đóng" : ""}`;
       $("rule-hum").textContent = `Độ ẩm không khí hiện tại: ${formatUnit(latest.hum, "%")}${vals.hum < 50 ? " → nên phun sương" : ""}`;
+      updateNotificationIsland(latest, vals, raining);
     }
 
     // ============ LIVE GARDEN SCENE CONTROLLER ============
@@ -4585,17 +5047,10 @@
       if (!ind || !list) return;
       const act = list.querySelector(".nav-btn.active");
       if (!act || !act.offsetWidth) { ind.style.opacity = "0"; return; }
-      const isRow = innerWidth <= 920;
       ind.style.opacity = "1";
-      if (isRow) {
-        ind.style.width = act.offsetWidth + "px";
-        ind.style.height = act.offsetHeight + "px";
-        ind.style.transform = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0)`;
-      } else {
-        ind.style.width = "";
-        ind.style.height = act.offsetHeight + "px";
-        ind.style.transform = `translate3d(0, ${act.offsetTop}px, 0)`;
-      }
+      ind.style.width = act.offsetWidth + "px";
+      ind.style.height = act.offsetHeight + "px";
+      ind.style.transform = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0)`;
     }
 
     function triggerViewSweep(dir) {
