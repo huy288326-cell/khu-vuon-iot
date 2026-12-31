@@ -2469,23 +2469,29 @@
     #view-camera .cam-section, .modal-bd + .modal, .modal :is(.glass,.icon-btn) {
       -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
     }
-    /* ybouane/liquidglass Liquid Glass: crystal-clear refractive glass + razor-thin WebGL specular rim */
+    /* ybouane/liquidglass Liquid Glass: crystal-clear droplet refraction + crisp WebGL Fresnel rim */
     .sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar {
-      --frost: blur(14px) saturate(185%);
+      --frost: blur(12px) saturate(190%) brightness(1.06);
       -webkit-backdrop-filter: var(--frost) !important;
       backdrop-filter: var(--lens, var(--frost)) !important;
-      background-image: linear-gradient(180deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,.01) 45%, rgba(0,0,0,.04) 100%) !important;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.06),
-        0 18px 40px -16px rgba(0,0,0,.78) !important;
+      background-image: linear-gradient(180deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,.01) 42%, rgba(255,255,255,.03) 100%) !important;
+      box-shadow: inset 0 1px 0.5px rgba(255,255,255,.32), inset 0 -1px 0.5px rgba(255,255,255,.10),
+        0 18px 42px -14px rgba(0,0,0,.72) !important;
     }
-    .sidebar { background-color: rgba(10, 20, 24, .34) !important; }
-    .notif-island { background-color: rgba(10, 20, 24, .38) !important; }
-    #view-camera .cam-pro-bar { background-color: rgba(10, 20, 24, .36) !important; }
+    .sidebar { background-color: rgba(12, 24, 28, .18) !important; }
+    .notif-island { background-color: rgba(12, 24, 28, .26) !important; }
+    #view-camera .cam-pro-bar { background-color: rgba(12, 24, 28, .20) !important; }
     .cc-tile, #view-camera .cam-pro-bar { position: relative; }
     .yb-lg-overlay {
       position: absolute; inset: 0; width: 100%; height: 100%;
       border-radius: inherit; pointer-events: none; z-index: 3;
-      mix-blend-mode: screen; opacity: .88;
+      mix-blend-mode: screen; opacity: .92;
+    }
+    /* Active tab pill styled as a crystal-clear liquid glass droplet lens (like ybouane/liquidglass demo) */
+    .nav-indicator {
+      background: linear-gradient(160deg, rgba(255,255,255,.18) 0%, rgba(52,211,153,.10) 55%, rgba(125,211,252,.14) 100%) !important;
+      border: 1px solid rgba(255,255,255,.34) !important;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.45), inset 0 -1px 1px rgba(52,211,153,.28), 0 4px 16px -4px rgba(0,0,0,.45) !important;
     }
     .cc-tile.is-light.is-on { background-color: rgba(251,191,36,.22); }
     .cc-tile.is-mist.is-on { background-color: rgba(34,211,238,.20); }
@@ -6518,15 +6524,15 @@
             filter = document.createElementNS(ns, "filter");
             filter.id = id;
             filter.setAttribute("color-interpolation-filters", "sRGB");
-            // Subtle 3-channel RGB chromatic dispersion using smooth ybouane/liquidglass biconvex displacement
+            // True ybouane/liquidglass biconvex refraction + visible RGB chromatic dispersion at rounded rim
             filter.innerHTML =
               '<feImage x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="disp"/>' +
               '<feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="rSrc"/>' +
-              '<feDisplacementMap in="rSrc" in2="disp" scale="11" xChannelSelector="R" yChannelSelector="G" result="rOut"/>' +
+              '<feDisplacementMap in="rSrc" in2="disp" scale="24" xChannelSelector="R" yChannelSelector="G" result="rOut"/>' +
               '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="gSrc"/>' +
-              '<feDisplacementMap in="gSrc" in2="disp" scale="10" xChannelSelector="R" yChannelSelector="G" result="gOut"/>' +
+              '<feDisplacementMap in="gSrc" in2="disp" scale="21" xChannelSelector="R" yChannelSelector="G" result="gOut"/>' +
               '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="bSrc"/>' +
-              '<feDisplacementMap in="bSrc" in2="disp" scale="9" xChannelSelector="R" yChannelSelector="G" result="bOut"/>' +
+              '<feDisplacementMap in="bSrc" in2="disp" scale="18" xChannelSelector="R" yChannelSelector="G" result="bOut"/>' +
               '<feBlend in="rOut" in2="gOut" mode="screen" result="rg"/>' +
               '<feBlend in="rg" in2="bOut" mode="screen"/>';
             svg.append(filter);
@@ -6590,7 +6596,7 @@
               }
               mapCtx.putImageData(img, 0, 0);
               filter.firstElementChild.setAttribute("href", mapCanvas.toDataURL());
-              el.style.setProperty("--lens", "blur(3.5px) saturate(180%) url(#" + filter.id + ")");
+              el.style.setProperty("--lens", "blur(1.5px) saturate(190%) brightness(1.06) url(#" + filter.id + ")");
             }
           };
           new ResizeObserver(renderPanel).observe(el);
