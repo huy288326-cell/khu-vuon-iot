@@ -2474,50 +2474,46 @@
     #view-camera .cam-section, .modal-bd + .modal, .modal :is(.glass,.icon-btn) {
       -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
     }
-    /* ============ KUBE.IO GLOSSY LIQUID GLASS (CRYSTAL-CLEAR WATER DROPLET, ZERO FOG) ============ */
+    /* ============ YBOUANE REGULAR GLASS (100% TRANSPARENT FULL-PILL BICONVEX REFRACTION + PRISMATIC RIM) ============ */
     main { padding-bottom: 110px !important; }
     .sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar {
-      --lg-mx: 18%; --lg-my: 0%;
-      --lg-fallback: blur(6px) saturate(200%) brightness(1.05);
-      background: rgba(255, 255, 255, .04) !important;
-      background-image: linear-gradient(180deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,.01) 36%, rgba(255,255,255,.06) 100%) !important;
+      --lg-fallback: blur(3px) saturate(185%);
+      background: transparent !important;
+      background-image: none !important;
       -webkit-backdrop-filter: var(--lg-fallback) !important;
       backdrop-filter: var(--kube-lens, var(--lg-fallback)) !important;
-      border: 1px solid rgba(255, 255, 255, .24) !important;
+      border: 1px solid rgba(255, 255, 255, .28) !important;
       box-shadow:
-        inset 0 1.5px 1px rgba(255, 255, 255, .62),
-        inset 0 -1px 1px rgba(255, 255, 255, .22),
-        0 14px 36px rgba(0, 0, 0, .48) !important;
+        inset 0 1px 0.8px rgba(255, 255, 255, .65),
+        inset 0 -1px 0.8px rgba(255, 255, 255, .24),
+        0 10px 28px rgba(0, 0, 0, .38) !important;
     }
     .sidebar, .notif-island, #view-camera .cam-pro-bar { overflow: hidden; }
-    .sidebar::before, .notif-island::before, #view-camera .cam-pro-bar::before {
-      content: ""; position: absolute; inset: 0; border-radius: inherit;
-      pointer-events: none; z-index: 0;
-      background: radial-gradient(50% 85% at var(--lg-mx, 18%) var(--lg-my, 0%), rgba(255,255,255,.22) 0%, rgba(255,255,255,.04) 40%, transparent 70%);
-      opacity: .9;
-    }
+    .sidebar::before, .notif-island::before, #view-camera .cam-pro-bar::before { display: none !important; }
     .cc-tile, #view-camera .cam-pro-bar { position: relative; }
     .yb-lg-overlay { display: none !important; }
 
-    /* Active tab pill: crystal-clear glossy water droplet */
+    /* Active tab pill: pure clear Regular Glass droplet */
     .nav-indicator {
       width: auto; height: auto; box-sizing: border-box;
-      background: linear-gradient(180deg, rgba(255,255,255,.24) 0%, rgba(255,255,255,.04) 55%, rgba(255,255,255,.10) 100%) !important;
-      background-image: linear-gradient(180deg, rgba(255,255,255,.24) 0%, rgba(255,255,255,.04) 55%, rgba(255,255,255,.10) 100%) !important;
-      border: 1px solid rgba(255, 255, 255, .34) !important;
-      box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, .72), inset 0 -1px 1px rgba(255, 255, 255, .20), 0 4px 14px rgba(0, 0, 0, .28) !important;
+      background: rgba(255, 255, 255, .08) !important;
+      background-image: linear-gradient(180deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.02) 50%, rgba(255,255,255,.08) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, .36) !important;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, .72), inset 0 -1px 1px rgba(255, 255, 255, .22), 0 4px 12px rgba(0, 0, 0, .25) !important;
       transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), width .35s cubic-bezier(.34, 1.56, .64, 1), opacity .25s ease !important;
     }
-    .nav-btn.active { color: #ffffff !important; text-shadow: 0 1px 6px rgba(0,0,0,.55); }
+    .nav-btn.active { color: #ffffff !important; text-shadow: 0 1px 8px rgba(0,0,0,.75); }
+    .nav-btn { text-shadow: 0 1px 6px rgba(0,0,0,.65); }
     .nav-btn.active svg { color: #34d399 !important; filter: drop-shadow(0 0 8px rgba(52, 211, 153, .65)); }
 
-    /* ALL buttons, switches, toggles & segmented controls -> Glossy Liquid Glass */
+    /* ALL buttons, switches, toggles & segmented controls -> Clear Glossy Regular Glass */
     .icon-btn, .ghost-btn, .dt-tool-btn, .lg-tbtn, .ll-pill,
     #view-camera .cam-pill-btn, #view-camera .cam-mini button, #view-camera .cam-mini select,
     #view-control .ah-pwr {
-      background: linear-gradient(180deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.02) 48%, rgba(255,255,255,.07) 100%) !important;
-      border: 1px solid rgba(255,255,255,.22) !important;
-      box-shadow: inset 0 1.5px 0.8px rgba(255,255,255,.55), inset 0 -1px 0.5px rgba(255,255,255,.14), 0 6px 18px -8px rgba(0,0,0,.5) !important;
+      background: rgba(255, 255, 255, .04) !important;
+      background-image: linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.0) 45%, rgba(255,255,255,.05) 100%) !important;
+      border: 1px solid rgba(255,255,255,.24) !important;
+      box-shadow: inset 0 1px 0.8px rgba(255,255,255,.58), inset 0 -1px 0.5px rgba(255,255,255,.18), 0 6px 16px -6px rgba(0,0,0,.45) !important;
       transition: transform .32s cubic-bezier(.34, 1.56, .64, 1), background .22s ease, border-color .22s ease, box-shadow .22s ease !important;
     }
     .icon-btn:hover, .ghost-btn:hover, .dt-tool-btn:hover, .lg-tbtn:hover, .ll-pill:hover,
@@ -6548,21 +6544,27 @@
           const filter = document.createElementNS(ns, "filter");
           filter.id = id;
           filter.setAttribute("color-interpolation-filters", "sRGB");
+          // Exact ybouane "Regular Glass" pipeline: 0 blur + full-pill biconvex refraction + subtle RGB chromatic rim + crisp 1px Fresnel edge
           filter.innerHTML =
-            '<feGaussianBlur in="SourceGraphic" stdDeviation="0.25" result="blurred_source"/>' +
             '<feImage x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="displacement_map"/>' +
-            '<feDisplacementMap in="blurred_source" in2="displacement_map" xChannelSelector="R" yChannelSelector="G" scale="34" result="displaced"/>' +
-            '<feColorMatrix in="displaced" type="saturate" values="6" result="displaced_saturated"/>' +
+            '<feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="rSrc"/>' +
+            '<feDisplacementMap in="rSrc" in2="displacement_map" xChannelSelector="R" yChannelSelector="G" scale="48" result="rOut"/>' +
+            '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="gSrc"/>' +
+            '<feDisplacementMap in="gSrc" in2="displacement_map" xChannelSelector="R" yChannelSelector="G" scale="46" result="gOut"/>' +
+            '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="bSrc"/>' +
+            '<feDisplacementMap in="bSrc" in2="displacement_map" xChannelSelector="R" yChannelSelector="G" scale="44" result="bOut"/>' +
+            '<feBlend in="rOut" in2="gOut" mode="screen" result="rg"/>' +
+            '<feBlend in="rg" in2="bOut" mode="screen" result="displaced"/>' +
             '<feImage x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="specular_layer"/>' +
-            '<feComposite in="displaced_saturated" in2="specular_layer" operator="in" result="specular_saturated"/>' +
-            '<feComponentTransfer in="specular_layer" result="specular_faded"><feFuncA type="linear" slope="0.42"/></feComponentTransfer>' +
-            '<feBlend in="specular_saturated" in2="displaced" mode="normal" result="withSaturation"/>' +
-            '<feBlend in="specular_faded" in2="withSaturation" mode="normal"/>';
+            '<feComponentTransfer in="specular_layer" result="specular_faded"><feFuncA type="linear" slope="0.55"/></feComponentTransfer>' +
+            '<feBlend in="specular_faded" in2="displaced" mode="screen"/>';
           svg.append(filter);
 
-          const feDispImg = filter.children[1];
-          const feDispMap = filter.children[2];
-          const feSpecImg = filter.children[4];
+          const feDispImg = filter.children[0];
+          const feDispR = filter.children[2];
+          const feDispG = filter.children[4];
+          const feDispB = filter.children[6];
+          const feSpecImg = filter.children[9];
 
           const renderKubeGlass = () => {
             const w = el.offsetWidth, h = el.offsetHeight;
@@ -6570,41 +6572,48 @@
             const mw = mapCanvas.width = specCanvas.width = Math.max(2, Math.ceil(w / 2));
             const mh = mapCanvas.height = specCanvas.height = Math.max(2, Math.ceil(h / 2));
             const hx = mw / 2, hy = mh / 2;
-            const rad = Math.min((parseFloat(getComputedStyle(el).borderTopLeftRadius) || 26) / 2, hx, hy);
-            const bezel = Math.max(4, Math.min(rad * 0.65, Math.min(hx, hy) * 0.48, 11));
+            const rad = Math.min((parseFloat(getComputedStyle(el).borderTopLeftRadius) || 40) / 2, hx, hy);
+            // Full-pill zRadius (matches ybouane Regular Glass cornerRadius=40, zRadius=40)
+            const zR = Math.max(6, Math.min(rad, hx, hy));
             const dImg = mapCtx.createImageData(mw, mh);
             const sImg = specCtx.createImageData(mw, mh);
-            const lx = -0.58, ly = -0.81; // Top-left key light direction
+            const lx = -0.5, ly = -0.86;
+            const bevelH = (d) => d <= 0 ? 0 : d >= zR ? zR : Math.sqrt(d * (2 * zR - d));
             for (let y = 0, p = 0; y < mh; y++) {
               const py = y + 0.5 - hy;
               for (let x = 0; x < mw; x++, p += 4) {
                 const px = x + 0.5 - hx;
                 const d = -rrSDF(px, py, hx, hy, rad);
-                if (d <= 0 || d >= bezel) {
+                if (d <= 0) {
                   dImg.data[p] = 128; dImg.data[p + 1] = 128; dImg.data[p + 2] = 128; dImg.data[p + 3] = 255;
                   sImg.data[p + 3] = 0;
                   continue;
                 }
-                // Inward border normal via SDF gradient
-                const gx = rrSDF(px + 0.75, py, hx, hy, rad) - rrSDF(px - 0.75, py, hx, hy, rad);
-                const gy = rrSDF(px, py + 0.75, hx, hy, rad) - rrSDF(px, py - 0.75, hx, hy, rad);
-                const len = Math.hypot(gx, gy) || 1;
-                const nx = -gx / len, ny = -gy / len; // points inward
-                const idx = clamp(Math.floor((d / bezel) * SAMPLES), 0, SAMPLES - 1);
-                const m = normMag[idx];
-                dImg.data[p]     = clamp(Math.round(128 + nx * m * 127), 0, 255);
-                dImg.data[p + 1] = clamp(Math.round(128 + ny * m * 127), 0, 255);
+                const hC = bevelH(d);
+                const hR = bevelH(-rrSDF(px + 1, py, hx, hy, rad));
+                const hL = bevelH(-rrSDF(px - 1, py, hx, hy, rad));
+                const hU = bevelH(-rrSDF(px, py + 1, hx, hy, rad));
+                const hD = bevelH(-rrSDF(px, py - 1, hx, hy, rad));
+                const gx = Math.tanh((hR - hL) * 0.45);
+                const gy = Math.tanh((hU - hD) * 0.45);
+                const depth = clamp(d / zR, 0, 1);
+                const thickNorm = hC / zR;
+                // Dual-surface biconvex refraction + gentle center magnification (exact ybouane Regular Glass formula)
+                const refrX = gx * (0.68 + 0.17 * thickNorm) + (-px / Math.max(hx, 1)) * 0.12 * depth;
+                const refrY = gy * (0.68 + 0.17 * thickNorm) + (-py / Math.max(hy, 1)) * 0.12 * depth;
+                dImg.data[p]     = clamp(Math.round(128 + refrX * 126), 0, 255);
+                dImg.data[p + 1] = clamp(Math.round(128 + refrY * 126), 0, 255);
                 dImg.data[p + 2] = 128;
                 dImg.data[p + 3] = 255;
 
-                // Rim specular highlight (kube.io): brightest on outer 2px bevel facing top-left + faint opposite rim
-                const rimBand = Math.max(0, 1 - d / 2.6);
-                if (rimBand > 0.01) {
-                  const dot1 = Math.max(0, (-nx * lx) + (-ny * ly));
-                  const dot2 = Math.max(0, (nx * lx) + (ny * ly)) * 0.42;
-                  const a = clamp(rimBand * (0.28 + 0.72 * Math.pow(dot1 + dot2, 1.35)), 0, 1);
+                // Razor-thin 1.6px outer Fresnel rim (exact Regular Glass silhouette)
+                if (d < 2.2) {
+                  const rim = Math.max(0, 1 - d / 2.2);
+                  const nLen = Math.hypot(gx, gy) || 1;
+                  const nx = -gx / nLen, ny = -gy / nLen;
+                  const lit = Math.max(0, nx * lx + ny * ly) * 0.75 + Math.max(0, -nx * lx - ny * ly) * 0.35 + 0.25;
                   sImg.data[p] = 255; sImg.data[p + 1] = 255; sImg.data[p + 2] = 255;
-                  sImg.data[p + 3] = Math.round(a * 255);
+                  sImg.data[p + 3] = clamp(Math.round(rim * lit * 255), 0, 255);
                 }
               }
             }
@@ -6612,7 +6621,10 @@
             specCtx.putImageData(sImg, 0, 0);
             feDispImg.setAttribute("href", mapCanvas.toDataURL());
             feSpecImg.setAttribute("href", specCanvas.toDataURL());
-            feDispMap.setAttribute("scale", isPrimary ? "34" : "24");
+            const sc = isPrimary ? 46 : 30;
+            feDispR.setAttribute("scale", String(sc + 2));
+            feDispG.setAttribute("scale", String(sc));
+            feDispB.setAttribute("scale", String(sc - 2));
             el.style.setProperty("--kube-lens", "url(#" + id + ")");
           };
           new ResizeObserver(renderKubeGlass).observe(el);
