@@ -6598,12 +6598,13 @@
                 const hL = bevelH(-rrSDF(px - 1.5, py, hx, hy, rad));
                 const hU = bevelH(-rrSDF(px, py + 1.5, hx, hy, rad));
                 const hD = bevelH(-rrSDF(px, py - 1.5, hx, hy, rad));
-                const gx = Math.tanh((hR - hL) * 0.48);
-                const gy = Math.tanh((hU - hD) * 0.48);
+                const gx = Math.tanh((hR - hL) * 0.55);
+                const gy = Math.tanh((hU - hD) * 0.55);
                 const depth = clamp(d / zR, 0, 1);
                 const thickNorm = hC / zR;
-                const refrX = gx * (0.72 + 0.18 * thickNorm) + (-px / Math.max(hx, 1)) * 0.14 * depth;
-                const refrY = gy * (0.72 + 0.18 * thickNorm) + (-py / Math.max(hy, 1)) * 0.14 * depth;
+                // Strong rounded convex-lens bulge + biconvex bevel refraction (bends background outward in a 3D curve)
+                const refrX = gx * (0.76 + 0.16 * thickNorm) + (-px / Math.max(hx, 1)) * 0.28 * depth;
+                const refrY = gy * (0.76 + 0.16 * thickNorm) + (-py / Math.max(hy, 1)) * 0.34 * depth;
                 dImg.data[p]     = clamp(Math.round(128 + refrX * 126), 0, 255);
                 dImg.data[p + 1] = clamp(Math.round(128 + refrY * 126), 0, 255);
                 dImg.data[p + 2] = 128;
@@ -6624,7 +6625,7 @@
             specCtx.putImageData(sImg, 0, 0);
             feDispImg.setAttribute("href", mapCanvas.toDataURL());
             feSpecImg.setAttribute("href", specCanvas.toDataURL());
-            feDispMap.setAttribute("scale", isPrimary ? "52" : "34");
+            feDispMap.setAttribute("scale", isPrimary ? "96" : "60");
             el.style.setProperty("--kube-lens", "url(#" + id + ")");
           };
           new ResizeObserver(renderKubeGlass).observe(el);
