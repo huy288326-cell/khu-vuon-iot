@@ -1005,6 +1005,27 @@
       animation: opticalReveal .68s var(--ease-out-expo) backwards;
       animation-delay: calc(var(--i, 0) * 58ms + 40ms);
     }
+    /* Kéo Dock điều khiển độ mờ trực tiếp, tránh chạy lại hiệu ứng vào trang khi thả. */
+    /* Giữ bố cục các trang đã lướt qua đến khi thả, chỉ đổi độ mờ. */
+    .views-stage.scrubbing > .dock-layer {
+      display: block; opacity: 0; pointer-events: none; will-change: opacity;
+    }
+    .views-stage.scrubbing > .dock-layer:not(.active) {
+      position: absolute; inset: 0 0 auto; max-height: 100vh; overflow: clip;
+    }
+    .views-stage.scrubbing > .dock-preview { opacity: 1; }
+    /* Trong lúc kéo, giữ lớp kính ở Dock và giảm tải các bộ lọc phía sau. */
+    .dock-moving main { will-change: opacity; }
+    #views-stage.scrubbing *, .dock-moving main :is(.icon-btn, .notif-island, .clock, .status) {
+      -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    }
+    body.dock-moving .bg-grain { mix-blend-mode: normal; opacity: .01; }
+    body.dock-moving .bg-aurora *, .scrubbing .view *, .scrubbing .view *::before, .scrubbing .view *::after {
+      animation-play-state: paused !important;
+    }
+    .views-stage.from-dock > .view.active,
+    .views-stage.from-dock > .view.active .reveal,
+    .views-stage.scrubbing .data-panel.active { animation: none; }
     @keyframes opticalReveal {
       from { opacity: 0; transform: translate3d(0, 20px, 0) scale(.982); }
       to { opacity: 1; transform: none; }
@@ -1527,56 +1548,88 @@
       max-width: 1180px; width: 100%; margin: 0 auto;
       padding: 18px clamp(14px, 3vw, 32px) 118px;
     }
+    /* Thanh điều hướng trong suốt, chỉ ô đang chọn có mép khúc xạ. */
     .sidebar {
+      --dock-radius: clamp(13px, 3.85vw, 16px);
+      --tile-height: clamp(58px, 17.5vw, 76px);
       position: fixed !important; top: auto !important;
       bottom: max(16px, env(safe-area-inset-bottom)) !important;
       left: 50% !important; right: auto !important;
       transform: translateX(-50%) !important;
-      width: auto !important; height: auto !important;
-      padding: 7px 8px !important; border-radius: 999px !important;
-      flex-direction: row !important; align-items: center; gap: 4px;
-      background: rgba(15, 25, 31, .68) !important;
-      backdrop-filter: blur(12px) saturate(180%) !important;
-      -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
-      border: 0 !important;
-      border-top: 1px solid rgba(255, 255, 255, .14) !important;
-      box-shadow: 0 22px 54px -12px rgba(0, 0, 0, .78), 0 0 0 1px rgba(255, 255, 255, .04) inset !important;
+      width: min(400px, 100vw - 24px); height: auto;
+      flex-direction: row; padding: 2px;
+      border: 0; border-radius: calc(var(--dock-radius) + 2px);
+      background: transparent; box-shadow: 0 4px 14px -6px #0004;
+      -webkit-backdrop-filter: none; backdrop-filter: none;
       z-index: 80;
     }
     .sidebar .brand, .sidebar .side-foot { display: none !important; }
-    .nav-list {
-      position: relative; display: flex !important; flex-direction: row !important;
-      align-items: center; gap: 4px;
+    .dock-glass {
+      position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+      --track-frost: blur(.95px) brightness(.94);
+      background: rgb(36 41 42 / 22%);
+      -webkit-backdrop-filter: var(--track-frost);
+      backdrop-filter: var(--track-frost);
     }
-    .nav-indicator {
-      position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none;
-      box-sizing: border-box;
-      border-radius: 999px !important;
-      background: linear-gradient(135deg, rgba(52, 211, 153, .14), rgba(255, 255, 255, .08)) !important;
-      border: 1px solid rgba(52, 211, 153, .55) !important;
-      box-shadow: 0 0 14px rgba(52, 211, 153, .28), inset 0 1px 0 rgba(255, 255, 255, .16) !important;
-      transition: transform .48s cubic-bezier(.34, 1.56, .64, 1), opacity .25s ease !important;
+    .sidebar .nav-list {
+      touch-action: pan-y pinch-zoom;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+      position: relative; display: flex; flex-direction: row; width: 100%; gap: 2px;
     }
-    .nav-indicator::before, .nav-indicator::after { display: none !important; content: none !important; }
-    .nav-btn {
-      position: relative; z-index: 1;
-      flex-direction: row !important; gap: 8px !important;
-      padding: 10px 18px !important; border-radius: 999px !important;
-      font-size: .84rem !important; font-weight: 600 !important;
-      color: rgba(226, 245, 238, .66) !important;
-      background: transparent !important; box-shadow: none !important;
-      white-space: nowrap;
-      transition: transform .35s cubic-bezier(.34, 1.56, .64, 1) !important;
+    .sidebar .nav-indicator {
+      position: absolute; inset: 0 auto auto 0; z-index: 0;
+      width: calc(25% - 1.5px); height: 100%; pointer-events: none;
+      transform-origin: 0 50%; opacity: 0;
+      border: 0; border-radius: var(--dock-radius);
+      background: var(--rim-light, none) center / 100% 100% no-repeat, rgb(198 214 230 / 5%);
+      box-shadow: 0 2px 6px -2px #0004;
+      -webkit-backdrop-filter: blur(1.8px) contrast(.91) saturate(110%);
+      backdrop-filter: var(--dock-lens, blur(1.8px) contrast(.91) saturate(110%));
+      transition: scale .3s cubic-bezier(.2,1.5,.4,1), opacity .22s;
     }
-    .nav-btn:hover { color: #f0fdf4 !important; background: rgba(255, 255, 255, .05) !important; }
-    .nav-btn:active { transform: scale(.94) !important; }
-    .nav-btn.active { color: #f8fafc !important; background: transparent !important; box-shadow: none !important; }
-    .nav-btn.active svg { color: #34d399 !important; filter: drop-shadow(0 0 8px rgba(52, 211, 153, .5)); }
-    .nav-btn svg { width: 18px !important; height: 18px !important; }
-    @media (max-width: 640px) {
-      .sidebar { width: calc(100vw - 24px) !important; max-width: 420px; justify-content: space-between; padding: 6px !important; }
-      .nav-list { width: 100%; justify-content: space-between; }
-      .nav-btn { flex: 1; flex-direction: column !important; gap: 3px !important; padding: 8px 6px !important; font-size: .68rem !important; justify-content: center; }
+    .sidebar .nav-btn {
+      position: relative; z-index: 1; flex: 1 1 0; min-width: 0;
+      flex-direction: column; align-items: center; justify-content: center;
+      height: var(--tile-height); padding: 0 2px; gap: 5px;
+      border-radius: var(--dock-radius); white-space: nowrap;
+      font-size: clamp(.625rem, 2.85vw, .75rem); line-height: 1.2; font-weight: 600;
+      color: white; background: transparent; box-shadow: none;
+      text-shadow: 0 1px 3px #0009;
+      transition: transform .3s var(--spring);
+    }
+    .sidebar .nav-btn > span:not(.ripple) { display: block; }
+    .sidebar .nav-btn svg {
+      width: clamp(25px, 7.7vw, 33px); height: clamp(25px, 7.7vw, 33px);
+      color: inherit; filter: drop-shadow(0 1px 2px #0004);
+    }
+    .sidebar .nav-btn .nav-dot {
+      position: absolute; left: calc(50% + 19px); right: auto;
+      top: 18%; width: 6px; height: 6px; box-shadow: 0 0 4px #ff555577;
+    }
+    .sidebar .nav-btn:active { transform: scale(.94); }
+    .sidebar:has(.nav-btn:active) .nav-indicator { scale: 1 .94; }
+    .sidebar .nav-btn.active { cursor: grab; }
+    .sidebar .nav-list.dragging, .sidebar .nav-list.dragging .nav-btn { cursor: grabbing; }
+    .sidebar .nav-list.dragging .nav-indicator {
+      scale: 1 1.045; opacity: 1 !important; will-change: transform;
+    }
+    .sidebar .nav-list.dragging .nav-btn:active,
+    .sidebar .nav-list.dragging .nav-btn:hover svg { transform: none; }
+    .sidebar .nav-list.dragging .nav-btn::before { opacity: 0; }
+    @media (prefers-reduced-motion: reduce) {
+      .sidebar .nav-list.dragging .nav-indicator { scale: none; }
+    }
+    .sidebar .nav-btn::before {
+      background: radial-gradient(ellipse at var(--gx,50%) var(--gy,50%), #ffffff18, transparent 75%);
+    }
+    @media (max-width: 920px) {
+      .dock-glass { --track-frost: blur(2.6px) brightness(.78); }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .sidebar .dock-glass, .sidebar .nav-indicator {
+        -webkit-backdrop-filter: none; backdrop-filter: none; background: #162322;
+      }
+      .sidebar .nav-indicator { background: #354b47; }
     }
 
     /* 2. Apple Frosted Glass Tiles (Bỏ viền cứng & hộp lồng hộp) */
@@ -2465,7 +2518,6 @@
     .device::before { transition: transform .5s, opacity .5s; }
     .cam-frame .scanline { top: 0; }
 
-    .nav-indicator { width: 100px; height: 44px; transform-origin: 0 0; }
     .seg-thumb { transform-origin: 0 50%; }
     .motion-paused *, .motion-paused *::before, .motion-paused *::after,
     .page-hidden :is(.bg-aurora *, .garden-live-wrap *, .m-ico *, .npk *, .device svg *, .live-dot),
@@ -2474,124 +2526,209 @@
     #view-camera .cam-section, .modal-bd + .modal, .modal :is(.glass,.icon-btn) {
       -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
     }
-    /* ============ YBOUANE REGULAR GLASS (EXACT FS_GLASS BICONVEX HALF-CIRCLE REFRACTION + CHROMATIC & FRESNEL RIM) ============ */
-    main { padding-bottom: 110px !important; }
-    .sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar {
-      --lg-fallback: blur(16px) saturate(185%);
-      contain: none !important;
-      overflow: visible !important;
-      background: rgba(10, 18, 22, .38) !important;
-      background-image: none !important;
-      -webkit-backdrop-filter: var(--kube-lens, var(--lg-fallback)) !important;
-      backdrop-filter: var(--kube-lens, var(--lg-fallback)) !important;
-      border: 1px solid rgba(255, 255, 255, .12) !important;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, .38), 0 2px 6px rgba(0, 0, 0, .24) !important;
+    /* Kính lỏng. Ảnh viền theo biên dạng nút, chữ và icon nằm trên mặt kính. */
+    main { padding-bottom: max(110px, 92px + env(safe-area-inset-bottom)) !important; }
+    .notif-island, .cc-tile, #view-camera .cam-pro-bar {
+      --frost: blur(9px) saturate(155%);
+      -webkit-backdrop-filter: var(--frost) !important;
+      backdrop-filter: var(--optical-filter, var(--frost)) !important;
+      border: 1px solid transparent !important;
+      background-color: rgba(9,27,32,.36) !important;
+      box-shadow: 0 12px 26px -8px #0009, 0 3px 6px #0003, inset 0 0 0 1px #ddfff923 !important;
     }
-    html.has-svg-glass :is(.sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar) {
-      background: rgba(4, 10, 14, .09) !important;
+    .top-right .icon-btn {
+      -webkit-backdrop-filter: blur(5px) saturate(155%);
+      backdrop-filter: var(--optical-filter,blur(5px) saturate(155%));
     }
-    .sidebar::before, .notif-island::before, #view-camera .cam-pro-bar::before { display: none !important; }
-    .cc-tile, #view-camera .cam-pro-bar { position: relative; }
-    .yb-lg-overlay { display: none !important; }
-
-    /* Active tab pill: pure clear Regular Glass droplet */
-    .nav-indicator {
-      width: auto; height: auto; box-sizing: border-box;
-      background: rgba(255, 255, 255, .05) !important;
-      background-image: linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.03) 52%, rgba(255,255,255,.10) 100%) !important;
-      border: 1px solid rgba(255, 255, 255, .30) !important;
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, .62), inset 0 -1px 1px rgba(255, 255, 255, .18), 0 4px 12px rgba(0, 0, 0, .22) !important;
-      transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), width .35s cubic-bezier(.34, 1.56, .64, 1), opacity .25s ease !important;
+    .notif-island, #view-camera .cam-pro-bar { position: relative; }
+    .notif-island.expanded { background-color: rgba(10,27,34,.85) !important; }
+    .notif-island.has-alerts { --hue: 255 172 93; }
+    /* Mảng lá dưới hàng nút tạo chi tiết để mặt kính bẻ cong trên nền tối. */
+    .cc-grid {
+      position: relative; isolation: isolate;
+      --foliage: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='86' viewBox='0 0 178 86' preserveAspectRatio='xMaxYMid meet'%3E%3Cdefs%3E%3ClinearGradient id='l' x2='1' y2='1'%3E%3Cstop stop-color='%23ddffc1'/%3E%3Cstop offset='.62' stop-color='%2366eeb6' stop-opacity='.68'/%3E%3Cstop offset='1' stop-color='%23087973' stop-opacity='.17'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='url(%23l)'%3E%3Cpath d='M53 91Q59 42 106 28Q100 69 53 91M89 84Q109 54 159 57Q135 88 89 84M118 58Q119 13 157 -5Q153 37 118 58M43 65Q12 39 19 9Q48 24 43 65M57 25Q56 -5 99 -23Q93 11 57 25'/%3E%3C/g%3E%3Cpath fill='none' stroke='%23bdffda' stroke-width='1.3' d='M57 100Q74 73 122 54L139 24M118 57Q128 48 151 43M48 105Q45 53 31 33M54 91L86 48'/%3E%3C/svg%3E");
     }
-    .nav-btn.active { color: #ffffff !important; text-shadow: 0 1px 8px rgba(0,0,0,.75); }
-    .nav-btn { text-shadow: 0 1px 6px rgba(0,0,0,.65); }
-    .nav-btn.active svg { color: #34d399 !important; filter: drop-shadow(0 0 8px rgba(52, 211, 153, .65)); }
-
-    /* ALL buttons, switches, toggles & segmented controls -> Clear Glossy Regular Glass */
-    .icon-btn, .ghost-btn, .dt-tool-btn, .lg-tbtn, .ll-pill,
-    #view-camera .cam-pill-btn, #view-camera .cam-mini button, #view-camera .cam-mini select,
-    #view-control .ah-pwr {
-      background: rgba(255, 255, 255, .04) !important;
-      background-image: linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.0) 45%, rgba(255,255,255,.05) 100%) !important;
-      border: 1px solid rgba(255,255,255,.24) !important;
-      box-shadow: inset 0 1px 0.8px rgba(255,255,255,.58), inset 0 -1px 0.5px rgba(255,255,255,.18), 0 6px 16px -6px rgba(0,0,0,.45) !important;
-      transition: transform .32s cubic-bezier(.34, 1.56, .64, 1), background .22s ease, border-color .22s ease, box-shadow .22s ease !important;
+    .cc-grid::before {
+      content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background: var(--foliage) left center, var(--foliage) center, var(--foliage) right center;
+      background-size: calc((100% - 24px) / 3) 100%; background-repeat: no-repeat;
+      -webkit-mask-image: linear-gradient(transparent 6%,#000 17% 83%,transparent 94%);
+      mask-image: linear-gradient(transparent 6%,#000 17% 83%,transparent 94%);
+      opacity: .32;
     }
-    .icon-btn:hover, .ghost-btn:hover, .dt-tool-btn:hover, .lg-tbtn:hover, .ll-pill:hover,
-    #view-camera .cam-pill-btn:hover, #view-camera .cam-mini button:hover,
-    #view-control .ah-pwr:hover {
-      border-color: rgba(255,255,255,.28) !important;
-      box-shadow: inset 0 1px 1px rgba(255,255,255,.52), inset 0 -1px 1px rgba(0,0,0,.2), 0 10px 24px -8px rgba(0,0,0,.62) !important;
+    @media(max-width:640px) {
+      .cc-grid::before { background-size: calc((100% - 20px) / 3) 52%; background-position-y: top; opacity: .25; }
+      .cc-meta { max-width: 100%; }
+      .cc-meta span { white-space: normal; }
     }
-    .icon-btn:active, .ghost-btn:active, .dt-tool-btn:active, .lg-tbtn:active, .ll-pill:active,
-    #view-camera .cam-pill-btn:active, #view-control .ah-pwr:active, .cc-tile:active {
-      transform: scale(.93) !important;
+    .cc-tile.is-light, #dev-light { --hue: 255 195 80; }
+    .cc-tile.is-mist, #dev-pump, #dev-mist { --hue: 74 205 255; }
+    #dev-fertilizer { --hue: 178 149 255; }
+    .cc-tile.is-roof, #dev-roof { --hue: 71 245 178; }
+    .cc-tile {
+      --pool: .22;
+      text-shadow: 0 1px 4px #00101599;
     }
-    /* Power button active glow on Control page */
-    #view-control .device.is-on .ah-pwr, #view-control .device.is-open .ah-pwr {
-      background: linear-gradient(180deg, rgba(52,211,153,.34) 0%, rgba(16,185,129,.18) 100%) !important;
-      border-color: rgba(110,231,183,.58) !important;
-      box-shadow: inset 0 1px 1px rgba(255,255,255,.55), 0 0 18px -2px rgba(52,211,153,.45) !important;
+    .cc-tile.is-on { --pool: .42; background-color: rgb(var(--hue) / .14) !important; }
+    .cc-tile .cc-ico {
+      background-image: radial-gradient(ellipse at 30% 0%, #ffffff3d, transparent 60%);
+      box-shadow: inset 0 1px 1px #fff7, inset 0 -1px 2px #e1fff941, 0 3px 8px #00182047;
     }
-    #view-control #dev-light.is-on .ah-pwr {
-      background: linear-gradient(180deg, rgba(251,191,36,.36) 0%, rgba(245,158,11,.18) 100%) !important;
-      border-color: rgba(253,224,71,.62) !important;
-      box-shadow: inset 0 1px 1px rgba(255,255,255,.55), 0 0 18px -2px rgba(251,191,36,.48) !important;
+    .cc-tile:not(.is-on) .cc-ico { color: rgb(var(--hue)); background-color: rgb(var(--hue) / .085); }
+    .cc-meta span { color: #e6f8f0ce; }
+    #view-control .seg .seg-thumb, #view-data .chips .seg-thumb, #view-data .chips.metric-filter .seg-thumb {
+      --pool: .39;
+      background-color: rgba(144,247,224,.1) !important;
+      border: 0 !important;
+      box-shadow: 0 3px 9px #0006, inset 0 0 0 1px #dffefb30 !important;
+      transform-origin: 0 50%;
+      transition: opacity .22s ease !important;
     }
-    #view-control #dev-mist.is-on .ah-pwr, #view-control #dev-pump.is-on .ah-pwr {
-      background: linear-gradient(180deg, rgba(56,189,248,.34) 0%, rgba(14,165,233,.18) 100%) !important;
-      border-color: rgba(125,211,252,.58) !important;
-      box-shadow: inset 0 1px 1px rgba(255,255,255,.55), 0 0 18px -2px rgba(56,189,248,.46) !important;
+    #view-control .seg, #view-data .chips {
+      background: radial-gradient(ellipse at 30% 95%, rgb(var(--hue, 80 225 196) / .11), transparent 70%), rgba(1,13,18,.44) !important;
+      border: 1px solid rgba(204,255,249,.13) !important;
+      box-shadow: inset 0 2px 5px #0005, 0 1px 1px #c6fff014;
     }
-    #view-control #dev-fertilizer.is-on .ah-pwr {
-      background: linear-gradient(180deg, rgba(167,139,250,.36) 0%, rgba(139,92,246,.18) 100%) !important;
-      border-color: rgba(196,181,253,.58) !important;
-      box-shadow: inset 0 1px 1px rgba(255,255,255,.55), 0 0 18px -2px rgba(167,139,250,.48) !important;
+    #view-control .seg .seg-thumb, #view-data .chips .seg-thumb { top: 3px; bottom: 3px; }
+    #view-control .seg button { color: #d3eae5cf !important; }
+    #view-control .seg button.active, #view-data .chip.active { color: #fff !important; text-shadow: 0 1px 3px #00161bcc; }
+    /* Chế độ độc lập với trạng thái bật/tắt của thiết bị. */
+    #view-control .seg {
+      --manual: 0; touch-action: pan-y pinch-zoom;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     }
-    /* Liquid Glass Segmented Controls & Sliding Thumbs */
-    #view-control .seg, #view-control .ah-seg, #view-data .chips {
-      background: rgba(6, 14, 18, .42) !important;
-      border: 1px solid rgba(255,255,255,.12) !important;
-      box-shadow: inset 0 2px 6px rgba(0,0,0,.38), inset 0 -1px 0 rgba(255,255,255,.12) !important;
+    #view-control .seg[data-mode="MANUAL"] { --manual: 1; }
+    #view-control .seg .seg-thumb {
+      pointer-events: none; --pool: .12;
+      background-color: #08191c66 !important;
+      box-shadow: 0 2px 5px #0005 !important;
     }
-    #view-control .seg .seg-thumb, #view-control .ah-seg .seg-thumb, #view-data .chips .seg-thumb {
-      background: linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.07) 100%) !important;
-      border: 1px solid rgba(255,255,255,.28) !important;
-      box-shadow: inset 0 1px 1px rgba(255,255,255,.55), inset 0 -1px 1px rgba(0,0,0,.22), 0 4px 12px rgba(0,0,0,.32) !important;
+    #view-control .seg .seg-thumb::before, #view-control .seg .seg-thumb::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit;
+      background: linear-gradient(165deg, rgb(var(--tint) / .32), rgb(var(--tint) / .15) 55%, rgb(var(--tint) / .35));
+      box-shadow: inset 0 0 0 1px rgb(var(--tint) / .55);
+      transition: opacity .18s ease;
     }
-    /* Liquid Glass iOS Switches (Apple Shortcuts rules) */
-    #view-control .ah-sw {
-      background: rgba(8, 16, 20, .55) !important;
-      border: 1px solid rgba(255,255,255,.14) !important;
-      box-shadow: inset 0 2px 5px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.12) !important;
+    #view-control .seg .seg-thumb::before { --tint: 38 236 181; opacity: calc(1 - var(--manual)); }
+    #view-control .seg .seg-thumb::after { --tint: 255 171 63; opacity: var(--manual); }
+    #view-control .device[data-mode="AUTO"] .ah-sub-state { color: #83f3ce; }
+    #view-control .device[data-mode="MANUAL"] .ah-sub-state { color: #ffcf87; }
+    #view-control .seg[data-mode="AUTO"] button[data-v="AUTO"],
+    #view-control .seg[data-mode="MANUAL"] button[data-v="MANUAL"] {
+      color: white !important; cursor: grab; text-shadow: 0 1px 3px #00181bd9;
     }
-    #view-control .ah-sw::after {
-      background: linear-gradient(180deg, #ffffff 0%, rgba(226,245,238,.88) 100%) !important;
-      box-shadow: inset 0 1px 1px #ffffff, 0 2px 8px rgba(0,0,0,.42) !important;
+    #view-control .seg.dragging button[data-v] { cursor: grabbing; }
+    #view-control .seg.dragging .seg-thumb { opacity: 1 !important; will-change: transform; scale: 1 1.05; }
+    #view-control .seg.dragging .seg-thumb::before,
+    #view-control .seg.dragging .seg-thumb::after { transition: none; }
+    #view-control .seg.dragging button::before { opacity: 0; }
+    #view-control .seg[aria-busy="true"]::after {
+      content: ""; position: absolute; pointer-events: none; right: 10px; top: calc(50% - 2px);
+      width: 4px; height: 4px; border-radius: 50%; background: #fff;
+      animation: modeWait .85s ease-in-out infinite alternate;
     }
-    #view-control .ah-sw.on {
-      background: linear-gradient(180deg, rgba(52,211,153,.78) 0%, rgba(16,185,129,.68) 100%) !important;
-      border-color: rgba(110,231,183,.55) !important;
-      box-shadow: inset 0 1px 1px rgba(255,255,255,.45), 0 0 14px -2px rgba(52,211,153,.45) !important;
+    @keyframes modeWait { from { opacity: .25; } to { opacity: 1; } }
+    #view-control .device { background-image: radial-gradient(ellipse 115px 100px at calc(100% - 42px) 42px, rgb(var(--hue) / .105), transparent) !important; }
+    #view-control .ah-pwr-btn {
+      color: #eafffb;
+      background-color: rgba(7,25,32,.24) !important;
+      --pool: .33;
     }
-    /* Liquid Glass Camera Shutter & Header Status Chips */
-    #view-camera .cam-shutter {
-      background: linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.04) 100%) !important;
-      box-shadow: inset 0 1px 1px rgba(255,255,255,.45), 0 8px 22px rgba(0,0,0,.45) !important;
+    #view-control .device:is(.is-on,.is-open) .ah-pwr-btn {
+      color: #fff !important;
+      --pool: .84;
+      background-color: rgb(var(--hue) / .34) !important;
+      box-shadow: inset 0 -3px 6px rgb(var(--hue) / .44), 0 0 20px rgb(var(--hue) / .48), 0 4px 7px #0006 !important;
     }
+    .ah-pwr-btn svg { filter: drop-shadow(0 1px 2px rgba(0,14,20,.75)); }
+    .ios-switch {
+      width: 48px; height: 28px;
+      background: rgba(0,12,18,.34);
+      box-shadow: inset 0 2px 5px #0007, inset 0 0 0 1px #edfffe42, 0 1px 1px #ffffff19;
+    }
+    .ios-switch.on { background: linear-gradient(110deg, #09aa75, #37edb0 74%, #0d9f80); }
+    .ios-switch::after {
+      top: 2px; left: 2px; width: 24px; height: 24px;
+      background: var(--knob,none) center/100% 100%, radial-gradient(ellipse at 38% 32%, #fff, #eefffdbe 44%, #8ef3df59 66%, #ceeefa 93%);
+      box-shadow: inset 0 0 0 1px #fff8, 0 2px 5px #01201f70;
+      transition: transform .42s cubic-bezier(.24,1.54,.42,1);
+    }
+    .ios-switch.on::after { transform: translateX(20px); }
+    .ios-switch:active:not(:disabled)::after { transform: translateX(3px) scale(1.24,.94); }
+    .ios-switch.on:active:not(:disabled)::after { transform: translateX(17px) scale(1.24,.94); }
+    .icon-btn:not(.modal-close), .ghost-btn, .lg-tbtn, .ll-pill, .cam-mini button, .cam-pill-btn, .cam-shutter, .ah-pwr-btn { position: relative; }
+    :is(.icon-btn,.ghost-btn,.lg-tbtn,.ll-pill,.dt-tool-btn,.cam-mini button,.cam-pill-btn,.ah-pwr-btn) {
+      border-color: transparent !important;
+      box-shadow: inset 0 0 0 1px #dbfff62b, 0 4px 9px -3px #0008;
+    }
+    #view-camera .cam-badge.rec { display: none; }
+    #view-camera .cam-shutter { border-color: #efffff91; }
+    #view-camera .cam-shutter.is-live, #view-camera .cam-pill-btn.is-rec { --hue: 255 88 97; --pool: .6; border-color: #ff687497 !important; }
     .clock, .status, #view-camera .cam-badge, .lg-hud {
-      border: 1px solid rgba(255,255,255,.14) !important;
-      box-shadow: inset 0 1px 0.5px rgba(255,255,255,.3), 0 8px 20px -10px rgba(0,0,0,.55) !important;
+      border: 1px solid #ffffff1c;
+      box-shadow: inset 0 1px .5px #ffffff24;
     }
-    /* Sync top 5 Control cards with subtle specular top rim & luminous top glass gradient */
-    #view-control .device {
-      background-image: linear-gradient(180deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.02) 100%) !important;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 18px 40px -22px rgba(0,0,0,.72) !important;
+
+    /* Lớp phản xạ riêng, dùng được cả khi WebKit không vẽ SVG backdrop. */
+    [data-lens], #view-control .seg .seg-thumb[data-lens],
+    #view-data .chips .seg-thumb[data-lens], #view-data .chips.metric-filter .seg-thumb[data-lens] {
+      --edge: linear-gradient(155deg, #faffff33, transparent 31%, #cefaff0c 75%, #deffff32);
+      background-image: var(--edge),
+        radial-gradient(ellipse 72% 78% at 69% 116%, rgb(var(--hue, 97 245 216) / var(--pool,.15)), transparent),
+        linear-gradient(121deg, #e6fff916, #d0fcff04 37%, transparent 60%, #efffff0c) !important;
+      background-position: center !important;
+      background-size: 100% 100% !important;
+      background-origin: border-box !important;
+      background-clip: border-box !important;
     }
-    html.has-svg-glass .cc-tile.is-light.is-on, .cc-tile.is-light.is-on { background-color: rgba(251,191,36,.18) !important; border-color: rgba(253,224,71,.42) !important; }
-    html.has-svg-glass .cc-tile.is-mist.is-on, .cc-tile.is-mist.is-on { background-color: rgba(34,211,238,.17) !important; border-color: rgba(103,232,249,.42) !important; }
-    html.has-svg-glass .cc-tile.is-roof.is-on, .cc-tile.is-roof.is-on { background-color: rgba(52,211,153,.18) !important; border-color: rgba(110,231,183,.42) !important; }
-    .notif-island.has-alerts { outline: 1px solid rgba(251,146,60,.32); }
+    :is(button[data-lens], .nav-btn, .seg button, .chip, .notif-head) { isolation: isolate; -webkit-tap-highlight-color: transparent; }
+    .notif-head { position: relative; border-radius: 999px; }
+    :is(button[data-lens], .nav-btn, .seg button, .chip, .notif-head)::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+      background:
+        radial-gradient(ellipse 46% 94% at var(--gx,32%) var(--gy,5%), #ecfffc47, #cffbff12 53%, transparent),
+        radial-gradient(ellipse 35% 15% at var(--gx,32%) 0%, #fff9, transparent),
+        radial-gradient(ellipse 40% 17% at calc(100% - var(--gx,32%)) 100%, rgb(var(--hue, 113 255 212) / .58), transparent);
+      opacity: 0; transition: opacity .32s ease;
+    }
+    :is(button[data-lens], .nav-btn, .seg button, .chip, .notif-head):focus-visible { outline: 2px solid #9dffdf; outline-offset: 2px; }
+    :is(button[data-lens], .nav-btn, .seg button, .chip, .notif-head):is(.lit,:focus-visible)::before { opacity: 1; transition-duration: .1s; }
+    button[data-lens]:not(:disabled), .notif-head { transition: transform .42s cubic-bezier(.2,1.58,.4,1), opacity .24s; }
+    @media (hover:hover) and (pointer:fine) {
+      button[data-lens].lit:not(:disabled) { transform: translateY(-1px) scale(1.035); }
+      button.cc-tile.lit { transform: translateY(-2px) scale(1.012); }
+    }
+    body button[data-lens]:not(:disabled):active, body .notif-head:active {
+      transform: scale(.96,.90) !important;
+      transition-duration: .085s;
+      box-shadow: inset 0 3px 7px #001c2470, inset 0 -1px 2px #d9fffd88, 0 2px 4px #0008 !important;
+    }
+    body button[data-lens]:active::before {
+      background: radial-gradient(ellipse at var(--gx,50%) var(--gy,50%), #d8fffb38, #01182073 86%);
+      opacity: 1;
+    }
+    .seg:has(button:active) .seg-thumb, .chips:has(button:active) .seg-thumb, .nav-list:has(button:active) .nav-indicator { opacity: .72 !important; }
+    #view-camera .cam-layout > div, #view-camera .cam-mini > * { min-width: 0; }
+    #view-camera .cam-frame { width: 100%; min-height: 0; }
+    #view-camera .cam-msg { overflow-wrap: anywhere; }
+    #view-camera .cam-url-bar button { position: relative; }
+    @media(max-width:480px) {
+      #view-camera .cam-section { padding: 13px; }
+      #view-camera .cam-head-right { max-width: 100%; }
+      #view-camera .cam-head-right .status { max-width: 100%; white-space: normal; }
+      #view-camera .cam-url-bar input { min-width: 0; }
+      #view-camera .cam-mini { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      #view-camera .cam-pro-bar { gap: 6px; padding-inline: 7px; }
+      #view-camera .cam-pill-btn { padding: 9px 10px; gap: 4px; white-space: nowrap; }
+    }
+    @media(max-width:360px) {
+      #view-camera .cam-pill-btn { padding-inline: 7px; font-size: .72rem; }
+      #view-camera .cam-pro-bar { gap: 4px; padding-inline: 4px; }
+      .nav-btn { min-width: 0; padding-inline: 2px !important; font-size: .63rem !important; }
+    }
+    @media(prefers-reduced-motion:reduce) {
+      button[data-lens].lit:not(:disabled), body button[data-lens]:not(:disabled):active { transform: none !important; }
+    }
   </style>
 </head>
 <body class="pre-intro">
@@ -2820,6 +2957,7 @@
   <div class="app">
     <!-- ============ THANH ĐIỀU HƯỚNG ============ -->
     <nav class="sidebar">
+      <span class="dock-glass" aria-hidden="true"></span>
       <div class="brand">
         <div class="brand-logo">
           <svg viewBox="0 0 24 24" fill="none"><g class="sway"><path d="M12 22V11" stroke="#03140c" stroke-width="2.2" stroke-linecap="round"/><path d="M12 13C7 13 5 9.5 5 6c4 0 7 2.5 7 7Z" fill="#03140c"/><path d="M12 11c0-4 2.5-7 7-7 0 4-3 7-7 7Z" fill="#03140c" opacity=".75"/></g></svg>
@@ -2829,19 +2967,19 @@
       <div class="nav-list" id="nav-list">
         <span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
         <button class="nav-btn active" data-view="overview" onclick="go('overview')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="2" width="9" height="11" rx="2.4"/><rect x="13" y="2" width="9" height="7" rx="2.4"/><rect x="13" y="11" width="9" height="11" rx="2.4"/><rect x="2" y="15" width="9" height="7" rx="2.4"/></svg>
           <span>Tổng quan</span>
         </button>
         <button class="nav-btn" data-view="control" onclick="go('control')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3v18M12 3v18M20 3v18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><rect x=".7" y="6.2" width="6.6" height="5.6" rx="2.2"/><rect x="8.7" y="13.2" width="6.6" height="5.6" rx="2.2"/><rect x="16.7" y="7.2" width="6.6" height="5.6" rx="2.2"/></svg>
           <span>Điều khiển</span>
         </button>
         <button class="nav-btn" data-view="camera" onclick="go('camera')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="3"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="1" y="5" width="15" height="14" rx="3.5"/><path d="M17.6 9.3 21.3 6.7Q23 5.6 23 7.7v8.6q0 2.1-1.7 1L17.6 14.7Z"/></svg>
           <span>Camera AI</span><i class="nav-dot" id="nav-dot-cam"></i>
         </button>
         <button class="nav-btn" data-view="data" onclick="go('data')">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 4 3 5-7"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="12" width="5.3" height="10" rx="1.8"/><rect x="9.35" y="7" width="5.3" height="15" rx="1.8"/><rect x="16.7" y="2" width="5.3" height="20" rx="1.8"/></svg>
           <span>Dữ liệu</span>
         </button>
       </div>
@@ -4204,7 +4342,7 @@
       const root = $("view-" + view);
       root.querySelectorAll(".tilt, .device").forEach(bindTilt);
       observeMotion(root);
-      attachGlass(root);
+      if (view === "control") initModeDrag(root);
       if (view === "data") initDataControls();
       if (view === "camera") {
         if (renderPlantAI.pending) {
@@ -4215,7 +4353,6 @@
           renderSavedVideos(renderSavedVideos.pending);
           delete renderSavedVideos.pending;
         }
-        if (cameraStatusKnown) checkCamStatus();
       }
     }
 
@@ -4478,10 +4615,101 @@
     }
     let mistMqttClient = null;
     const LIGHT_ALLOWED_IP = "192.168.1.84"; // shortcut: hard-pinned DHCP IP, change if router reassigns .84
-    let lastMistLocalCmdAt = 0;
-    let lastLightLocalCmdAt = 0;
+    // Mỗi thiết bị có lệnh và mốc đọc riêng. Một phản hồi của đèn
+    // không thể xác nhận hay ghi đè chế độ phun sương.
+    const MODE_CONFIRM_MS = 15000;
+    let controlSeq = 0;
+    const modeSync = {};
+    for (const dev of ["roof","mist","light"]) {
+      modeSync[dev] = { id: 0, readBarrier: 0, liveUntil: 0, guardUntil: 0,
+        wanted: null, confirmed: null, timer: 0, sheetUntil: 0, candidate: null };
+    }
+    function startModeChange(dev, mode) {
+      const s = modeSync[dev];
+      clearTimeout(s.timer);
+      const request = { dev, id: ++controlSeq };
+      s.id = s.readBarrier = request.id;
+      s.wanted = mode;
+      s.candidate = null;
+      s.sheetUntil = s.guardUntil = Date.now() + MODE_CONFIRM_MS;
+      $(dev+"-seg").setAttribute("aria-busy","true");
+      s.timer = setTimeout(() => failModeChange(request), MODE_CONFIRM_MS);
+      return request;
+    }
+    function failModeChange({dev,id}) {
+      const s = modeSync[dev];
+      if (s.id !== id || !s.timer) return;
+      clearTimeout(s.timer);
+      s.timer = s.guardUntil = s.sheetUntil = s.id = 0;
+      s.readBarrier = controlSeq;
+      const seg = $(dev+"-seg");
+      seg.removeAttribute("aria-busy");
+      ctrlState[dev+"Mode"] = s.confirmed;
+      const name = {roof:"Mái che",mist:"Phun sương",light:"Đèn"}[dev];
+      if (s.confirmed) {
+        ({roof:setRoofVisual,mist:setMistVisual,light:setLightVisual})[dev](s.confirmed, null);
+      } else {
+        seg.querySelectorAll("button").forEach(b => {
+          b.classList.remove("active");
+          b.setAttribute("aria-pressed","false");
+        });
+        if (!seg.classList.contains("dragging")) modeVisual(seg,"");
+        moveThumb(seg);
+        setText($(dev+"-pill"), "Chưa rõ chế độ");
+      }
+      setText($(dev+"-status"), "Chưa xác nhận được chế độ mới");
+      toast(name + " chưa xác nhận chế độ mới. Vui lòng kiểm tra kết nối.", "⚠️");
+    }
+    function receiveMode(dev, mode, live = false) {
+      const s = modeSync[dev], now = Date.now();
+      if (live) {
+        s.liveUntil = now + 8000;
+        s.candidate = null;
+        s.readBarrier = controlSeq;
+      }
+      if (mode !== "AUTO" && mode !== "MANUAL") return ctrlState[dev+"Mode"];
+      if (mode !== s.wanted && (s.timer || now < s.guardUntil)) return s.wanted;
+      if (s.timer) {
+        clearTimeout(s.timer);
+        s.timer = 0;
+        s.readBarrier = controlSeq;
+        s.guardUntil = now + 4000;
+        $(dev+"-seg").removeAttribute("aria-busy");
+      }
+      if (live && mode !== s.wanted) s.sheetUntil = 0;
+      s.confirmed = mode;
+      return mode;
+    }
+    function acceptSheet(dev, ctrl, seq, write) {
+      const s = modeSync[dev];
+      if (write ? (write.dev !== dev || write.id !== s.id) : seq <= s.readBarrier) return false;
+      const mode = ctrl[dev+"Mode"];
+      if (write && mode !== s.wanted) return false;
+      if (write) s.readBarrier = controlSeq;
+      // Khi có dữ liệu trực tiếp, Sheets chỉ xác nhận lệnh, không thay trạng thái vật lý.
+      if (mistMqttClient?.connected && Date.now() < s.liveUntil) {
+        if (mode === s.wanted && s.timer) receiveMode(dev, mode);
+        return false;
+      }
+      // Không có phiên bản phía Sheets. Nếu MQTT mất tín hiệu, đòi hỏi
+      // hai lần đọc mới liên tiếp cùng báo thay đổi trước khi đổi chế độ.
+      if (mode && !s.timer && s.confirmed && mode !== s.confirmed) {
+        if (write) return false;
+        if (Date.now() < s.sheetUntil || s.candidate !== mode) {
+          // Vẫn cập nhật trạng thái vật lý, chỉ giữ chế độ đã xác nhận.
+          if (Date.now() >= s.sheetUntil) s.candidate = mode;
+          ctrl[dev+"Mode"] = s.confirmed;
+          return true;
+        }
+      }
+      if (mode) {
+        s.candidate = null;
+        if (!write && mode === s.wanted && !s.timer) s.sheetUntil = s.guardUntil;
+        ctrl[dev+"Mode"] = receiveMode(dev,mode);
+      }
+      return true;
+    }
     let lastLightAllowedAt = 0;
-    let lastRoofLocalCmdAt = 0;
     let lastRoofMqttAt = 0;
     let lastEcMqttAt = 0;
     let lastLocalEcSaveAt = 0;
@@ -4519,15 +4747,12 @@
       setSeg("pump-seg", ctrlState.pumpMode);
     }
     function sendPumpMode(mode) {
+      if (!mistMqttClient?.connected) { toast("MQTT chưa kết nối, không đổi được chế độ máy bơm", "⚠️"); return; }
       setPumpVisual(mode, null);
       const status = $("pump-status");
       if (status) status.textContent = `Chế độ: ${mode === "AUTO" ? "Tự động" : "Thủ công"} | ${ctrlState.pumpOn === null ? "Chờ lệnh" : (ctrlState.pumpOn ? "Đang bật" : "Đã tắt")}`;
-      if (mistMqttClient && mistMqttClient.connected) {
-        mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ pumpMode: mode, ts: Date.now() }));
-        toast(`Máy bơm nước: chế độ ${mode === "AUTO" ? "tự động" : "thủ công"}`, mode === "AUTO" ? "🤖" : "✋");
-      } else {
-        toast("MQTT chưa kết nối, không đổi được chế độ máy bơm", "⚠️");
-      }
+      mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ pumpMode: mode, ts: Date.now() }));
+      toast(`Máy bơm nước: chế độ ${mode === "AUTO" ? "tự động" : "thủ công"}`, mode === "AUTO" ? "🤖" : "✋");
     }
     function sendPumpCommand(cmd) {
       const status = $("pump-status");
@@ -4558,15 +4783,12 @@
       setSeg("fert-seg", ctrlState.fertMode);
     }
     function sendFertilizerMode(mode) {
+      if (!mistMqttClient?.connected) { toast("MQTT chưa kết nối, không đổi được chế độ châm phân", "⚠️"); return; }
       setFertVisual(mode, null);
       const status = $("fert-status");
       if (status) status.textContent = `Chế độ: ${mode === "AUTO" ? "Tự động" : "Thủ công"} | ${ctrlState.fertOn === null ? "Chờ lệnh" : (ctrlState.fertOn ? "Đang bật" : "Đã tắt")}`;
-      if (mistMqttClient && mistMqttClient.connected) {
-        mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ fertMode: mode, ts: Date.now() }));
-        toast(`Châm phân: chế độ ${mode === "AUTO" ? "tự động" : "thủ công"}`, mode === "AUTO" ? "🤖" : "✋");
-      } else {
-        toast("MQTT chưa kết nối, không đổi được chế độ châm phân", "⚠️");
-      }
+      mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({ fertMode: mode, ts: Date.now() }));
+      toast(`Châm phân: chế độ ${mode === "AUTO" ? "tự động" : "thủ công"}`, mode === "AUTO" ? "🤖" : "✋");
     }
     function sendFertilizerCommand(cmd) {
       const pill = $("fert-pill"), status = $("fert-status");
@@ -4632,7 +4854,7 @@
               const st = JSON.parse(payload.toString());
               lastRoofMqttAt = Date.now();
               ctrlState.roofState = st.state || "";
-              if (Date.now() - lastRoofLocalCmdAt < 1500) return;
+              st.mode = st.online === false ? ctrlState.roofMode : receiveMode("roof",st.mode,true);
               const stTxt = ROOF_STATE_TXT[st.state] || st.state || "--";
               const open = (st.state === "OPEN" || st.state === "OPENING" || st.state === "BACKOFF_OPEN");
               ctrlState.roofMode = st.mode;
@@ -4649,6 +4871,7 @@
               setChip(chip, `Mái che: ${stTxt}`);
               chip.className = "pill " + (open ? "on" : "info");
               updateQuickCtrl();
+              syncControlCenterUI();
               return;
             }
             if (topic === LIGHT_TOPIC_STATE) {
@@ -4661,7 +4884,7 @@
               }
               if (st.ip !== LIGHT_ALLOWED_IP) return;
               lastLightAllowedAt = Date.now();
-              if (Date.now() - lastLightLocalCmdAt < 1500) return;
+              st.mode = receiveMode("light",st.mode,true);
               const isOn = !!st.on;
               const modeTxt = st.mode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG";
               ctrlState.lightDark = st.dark;
@@ -4689,6 +4912,7 @@
               hwEl.innerText = "⚡ ESP-12E đang ngoại tuyến (sẽ nhận khi có WiFi)";
               return;
             }
+            st.mode = receiveMode("mist",st.mode,true);
             const isOn = (st.on !== undefined) ? Boolean(st.on) : (st.cmd === "ON");
             const pressTag = st.pressing ? " (Đang bấm D1 1s...)" : "";
             hwEl.style.color = isOn ? "#4ade80" : "#94a3b8";
@@ -4704,28 +4928,157 @@
     }
 
     // ======================= ĐIỀU KHIỂN THIẾT BỊ =======================
+    // Chỉ đổi kích thước một lần. Nội suy từ vị trí đang vẽ để đổi tab
+    // liên tiếp vẫn liền mạch, kể cả khi hai nhãn có độ dài khác nhau.
+    function slideGlass(el, active, { dock = false, snap = false } = {}) {
+      if (!active?.offsetWidth) { el.style.opacity = "0"; return; }
+      const x = active.offsetLeft - el.offsetLeft, y = dock ? active.offsetTop : 0;
+      const w = active.offsetWidth, h = active.offsetHeight;
+      const transform = `translate3d(${x}px,${y}px,0)`;
+      const show = el.style.opacity !== "1";
+      const target = [x,y,w,h].join("/");
+      if (!show && el.dataset.slide === target) return;
+      el.dataset.slide = target;
+      const previous = el.getBoundingClientRect();
+      el._slide?.cancel();
+      el.style.opacity = "1";
+      el.style.width = w + "px";
+      if (dock) el.style.height = h + "px";
+      el.style.transform = transform;
+      if (show || !previous.width || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const next = el.getBoundingClientRect(), distance = previous.left - next.left;
+      if (Math.abs(distance) + Math.abs(next.width - previous.width) < 1) return;
+      if (snap) {
+        el._slide = el.animate([
+          { transform: `translate3d(${x+distance}px,${y}px,0)` }, { transform }
+        ], { duration: 180, easing: "cubic-bezier(.18,.85,.3,1.13)" });
+        return;
+      }
+      el._slide = el.animate([
+        { transform: `translate3d(${x+distance}px,${y}px,0) scaleX(${previous.width / next.width})` },
+        { transform: `translate3d(${x+distance*.37-w*.045}px,${y}px,0) scale(1.09,.92)`, offset: .34 },
+        { transform: `translate3d(${x-distance*.024+w*.013}px,${y}px,0) scale(.974,1.035)`, offset: .74 },
+        { transform }
+      ], { duration: 430, easing: "cubic-bezier(.22,.7,.28,1)" });
+    }
     function moveThumb(container) {
-      if (!container) return;
-      const thumb = container.querySelector(".seg-thumb");
-      const act = container.querySelector("button.active");
-      if (!thumb) return;
-      if (!act || !act.offsetWidth) { thumb.style.opacity = "0"; return; }
-      const snap = thumb.style.opacity === "0" || !thumb.style.width;
-      if (snap) thumb.style.transition = "none";
-      thumb.style.opacity = "1";
-      thumb.style.width = `${act.offsetWidth}px`;
-      thumb.style.transform = `translate3d(${act.offsetLeft - thumb.offsetLeft}px,0,0)`;
-      if (snap) { thumb.offsetWidth; thumb.style.transition = ""; }
+      if (container.classList.contains("dragging")) return;
+      const thumb = container?.querySelector(".seg-thumb");
+      if (thumb) slideGlass(thumb, container.querySelector("button.active"));
     }
     function refreshThumbs() {
       document.querySelectorAll(".seg, .chips, .data-tabs").forEach(moveThumb);
       updateNavIndicator();
     }
+    function modeVisual(seg, mode) {
+      if (seg.dataset.mode === mode) return;
+      seg.dataset.mode = mode;
+      seg.closest(".device").dataset.mode = mode;
+    }
     function setSeg(id, val) {
-      const seg = $(id); if (!seg || !val) return;
-      if (seg.querySelector("button.active")?.dataset.v === val) return;
-      seg.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.v === val));
-      if (seg.isConnected) enqueuePaint(id, () => moveThumb(seg));
+      const seg = $(id);
+      if (!seg || (val !== "AUTO" && val !== "MANUAL")) return;
+      if (seg.querySelector("button.active")?.dataset.v !== val) {
+        for (const b of seg.querySelectorAll("button")) {
+          b.classList.toggle("active", b.dataset.v === val);
+          b.setAttribute("aria-pressed", String(b.dataset.v === val));
+        }
+        if (seg.isConnected) enqueuePaint(id, () => moveThumb(seg));
+      }
+      if (!seg.classList.contains("dragging")) modeVisual(seg, val);
+    }
+
+    // Một cử chỉ chỉ phát tối đa một lệnh, khi thả sang chế độ mới.
+    function initModeDrag(root) {
+      let drag = null, blocked = null, frame = 0;
+      for (const seg of root.querySelectorAll(".seg")) {
+        const selected = seg.querySelector("button.active");
+        if (selected) modeVisual(seg, selected.dataset.v);
+        for (const b of seg.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b === selected));
+      }
+      function draw() {
+        frame = 0;
+        const { seg, thumb, left, right, x } = drag;
+        const progress = (x-left)/(right-left);
+        thumb.style.transform = `translate3d(${x}px,0,0)`;
+        thumb.style.setProperty("--manual", progress);
+        modeVisual(seg, progress >= .5 ? "MANUAL" : "AUTO");
+      }
+      function move(e) {
+        if (e.pointerId !== drag?.id) return;
+        const d = drag, dx = e.clientX-d.x0, dy = e.clientY-d.y0;
+        if (!d.moving) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < (e.pointerType === "mouse" ? 4 : 7)) return;
+          blocked = d.seg;
+          if (Math.abs(dy) > Math.abs(dx)) { end(); return; }
+          const [a,b] = d.seg.querySelectorAll("button");
+          const thumb = d.thumb, box = thumb.getBoundingClientRect();
+          d.left = a.offsetLeft - thumb.offsetLeft;
+          d.right = b.offsetLeft - thumb.offsetLeft;
+          if (d.right <= d.left) { end(); return; }
+          const start = d.seg.getBoundingClientRect().left + d.seg.clientLeft + thumb.offsetLeft;
+          d.origin = box.width && d.x0 >= box.left && d.x0 <= box.right
+            ? box.left - start : d.x0 - start - a.offsetWidth/2;
+          d.moving = true;
+          thumb._slide?.cancel();
+          delete thumb.dataset.slide;
+          thumb.style.width = a.offsetWidth + "px";
+          thumb.style.opacity = "1";
+          d.seg.classList.add("dragging");
+          d.owner.querySelector(".ripple")?.remove();
+        }
+        d.x = clamp(d.origin+dx, d.left, d.right);
+        if (!frame) frame = requestAnimationFrame(draw);
+      }
+      function end(commit = false) {
+        const d = drag;
+        if (!d) return;
+        drag = null;
+        if (d.owner.hasPointerCapture(d.id)) d.owner.releasePointerCapture(d.id);
+        if (!d.moving) return;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        const {seg, thumb} = d;
+        const mode = d.x >= (d.left+d.right)/2 ? "MANUAL" : "AUTO";
+        const active = () => seg.querySelector("button.active");
+        seg.classList.remove("dragging");
+        thumb.style.removeProperty("--manual");
+        if (commit && mode !== active()?.dataset.v) {
+          const target = seg.querySelector(`button[data-v="${mode}"]`);
+          target.click();
+          if (seg.contains(document.activeElement)) target.focus({preventScroll:true});
+        }
+        modeVisual(seg, active()?.dataset.v || "");
+        slideGlass(thumb, active(), { snap: true });
+      }
+      root.addEventListener("pointerdown", e => {
+        const seg = e.target.closest(".seg");
+        if (!seg || !e.isPrimary || e.button !== 0 || drag) return;
+        blocked = null;
+        const owner = e.target.closest("button") || seg;
+        owner.setPointerCapture(e.pointerId);
+        drag = { seg, owner, thumb: seg.querySelector(".seg-thumb"), id:e.pointerId, x0:e.clientX, y0:e.clientY };
+      });
+      root.addEventListener("pointermove", move, {passive:true});
+      root.addEventListener("pointerup", e => {
+        if (e.pointerId === drag?.id) { move(e); end(true); }
+      });
+      root.addEventListener("click", e => {
+        if (!blocked || !e.detail || !blocked.contains(e.target)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        blocked = null;
+      }, true);
+      const cancel = () => { if (drag) { blocked = drag.seg; end(); } };
+      for (const type of ["lostpointercapture","pointercancel"]) {
+        root.addEventListener(type, e => {
+          if (drag && e.pointerId === drag.id && (type === "pointercancel" || e.target === drag.owner)) cancel();
+        });
+      }
+      window.addEventListener("blur", cancel);
+      window.addEventListener("resize", cancel);
+      document.addEventListener("visibilitychange", cancel);
+      document.addEventListener("keydown", e => { if (e.key === "Escape") cancel(); });
     }
     function updateQuickCtrl() {
       const roofTxt = ctrlState.roofCmd ? (ctrlState.roofCmd === "CLOSE" ? "Mái che đang đóng" : "Mái che đang mở") : "Mái che";
@@ -4930,12 +5283,11 @@
       BACKOFF_OPEN: "ĐANG NHẢ CÔNG TẮC D32...", STOPPED: "ĐÃ DỪNG",
       OFFLINE: "MẤT KẾT NỐI"
     };
-    function updateControlUI(ctrl) {
+    function updateControlUI(ctrl, seq = ++controlSeq, write = null) {
       if (!ctrl) return;
-      // Khi kenh MQTT dang mo, MQTT la nguon duy nhat (heartbeat 3s) de bao offline tuc thi.
-      // Chi dung du phong Google Sheets khi MQTT khong ket noi duoc.
-      const roofMqttLive = (!!mistMqttClient && mistMqttClient.connected);
-      if (!roofMqttLive) {
+      ctrl = { ...ctrl };
+      if ((ctrl.roofMode || ctrl.roofState || ctrl.roofCmd) && acceptSheet("roof",ctrl,seq,write)) {
+        ctrl.roofMode = ctrl.roofMode || ctrlState.roofMode;
         if (ctrl.roofState) {
           ctrlState.roofState = ctrl.roofState;
           const stTxt = ROOF_STATE_TXT[ctrl.roofState] || ctrl.roofState;
@@ -4943,7 +5295,7 @@
           const online = (ctrl.roofOnline !== undefined) ? !!ctrl.roofOnline : (seen > 0 && (Date.now() - seen < 8000));
           setText($("roof-status"), `${online ? "🟢 Online" : "🔴 Mất kết nối"} • ${stTxt} • D33: ${ctrl.d33 ? "chạm" : "hở"} • D32: ${ctrl.d32 ? "chạm" : "hở"}`);
           ctrlState.roofMode = ctrl.roofMode;
-          ctrlState.roofCmd = ctrl.roofCmd;
+          if (ctrl.roofCmd) ctrlState.roofCmd = ctrl.roofCmd;
           const open = (ctrl.roofState === "OPEN" || ctrl.roofState === "OPENING");
           $("dev-roof").classList.toggle("is-open", open);
           setSeg("roof-seg", ctrl.roofMode);
@@ -4955,19 +5307,19 @@
           setChip(chip, `Mái che: ${stTxt}`);
           chip.className = "pill " + (open ? "on" : "info");
           updateQuickCtrl();
+          syncControlCenterUI();
         } else {
           setText($("roof-status"), `Chế độ: ${ctrl.roofMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.roofCmd === "CLOSE" ? "ĐÓNG" : "MỞ"}`);
           setRoofVisual(ctrl.roofMode, ctrl.roofCmd);
         }
       }
-      // Tránh ghi đè trạng thái cũ trong 4s ngay sau khi bấm nút MQTT tức thì
-      if (Date.now() - lastMistLocalCmdAt > 4000) {
+      if ((ctrl.mistMode || ctrl.mistCmd) && acceptSheet("mist",ctrl,seq,write)) {
         setText($("mist-status"), `Chế độ: ${ctrl.mistMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.mistCmd === "ON" ? "BẬT" : "TẮT"}`);
-        setMistVisual(ctrl.mistMode, ctrl.mistCmd === "ON");
+        setMistVisual(ctrl.mistMode, ctrl.mistCmd ? ctrl.mistCmd === "ON" : null);
       }
-      if (Date.now() - lastLightLocalCmdAt > 4000 && (ctrl.lightMode || ctrl.lightCmd || ctrl.lightOn !== undefined)) {
-        const lOn = (ctrl.lightOn !== undefined) ? !!ctrl.lightOn : (ctrl.lightCmd === "ON");
-        const lMode = ctrl.lightMode || "AUTO";
+      if ((ctrl.lightMode || ctrl.lightCmd || ctrl.lightOn !== undefined) && acceptSheet("light",ctrl,seq,write)) {
+        const lOn = (ctrl.lightOn !== undefined) ? !!ctrl.lightOn : (ctrl.lightCmd ? ctrl.lightCmd === "ON" : ctrlState.lightOn);
+        const lMode = ctrl.lightMode || ctrlState.lightMode;
         if ($("light-status")) {
           setText($("light-status"), `Chế độ: ${lMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Đèn: ${lOn ? "BẬT" : "TẮT"}`);
         }
@@ -4983,10 +5335,10 @@
       const roofCmd = params.get("roofCmd");
       const lightMode = params.get("lightMode");
       const lightCmd = params.get("lightCmd");
-      let sentInstant = false;
+      let sentInstant = false, request;
 
       if (roofMode || roofCmd) {
-        lastRoofLocalCmdAt = Date.now();
+        request = startModeChange("roof", roofMode || ctrlState.roofMode);
         setRoofVisual(roofMode, roofCmd);
         if (mistMqttClient && mistMqttClient.connected) {
           mistMqttClient.publish(ROOF_TOPIC_CMD, JSON.stringify({ roofMode: roofMode || "", roofCmd: roofCmd || "", ts: Date.now() }));
@@ -4995,7 +5347,7 @@
         toast((roofCmd ? (roofCmd === "OPEN" ? "Đang mở mái che..." : "Đang đóng mái che...") : `Mái che: chế độ ${roofMode === "AUTO" ? "tự động" : "thủ công"}`) + (sentInstant ? " ⚡ tức thì" : ""), roofCmd === "CLOSE" ? "🌧️" : (roofCmd ? "☀️" : "🤖"));
       }
       if (mistMode || mistCmd) {
-        lastMistLocalCmdAt = Date.now();
+        request = startModeChange("mist", mistMode || ctrlState.mistMode);
         const statusText = `Chế độ: ${mistMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${mistCmd === "ON" ? "BẬT" : (mistCmd === "OFF" ? "TẮT" : "--")}`;
         $("mist-status").innerText = statusText;
         setMistVisual(mistMode, mistCmd ? mistCmd === "ON" : null);
@@ -5006,7 +5358,7 @@
         toast(mistCmd ? (mistCmd === "ON" ? "Bật phun sương" : "Tắt phun sương") + (sentInstant ? " ⚡ tức thì" : "") : `Phun sương: chế độ ${mistMode === "AUTO" ? "tự động" : "thủ công"}`, mistCmd === "ON" ? "💧" : (mistCmd ? "⏹️" : "🤖"));
       }
       if (lightMode || lightCmd) {
-        lastLightLocalCmdAt = Date.now();
+        request = startModeChange("light", lightMode || ctrlState.lightMode);
         const lMode = lightMode || ctrlState.lightMode || "MANUAL";
         const lStatusText = `Chế độ: ${lMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${lightCmd === "ON" ? "BẬT" : (lightCmd === "OFF" ? "TẮT" : "--")}`;
         if ($("light-status")) $("light-status").innerText = lStatusText;
@@ -5022,11 +5374,14 @@
       try {
         const res = await fetch(`${BASE_URL}?action=setControl&${query}&_=${Date.now()}`, { redirect: "follow", cache: "no-store" });
         const json = await res.json();
-        if (json && json.control) { lastMistLocalCmdAt = 0; lastLightLocalCmdAt = 0; updateControlUI(json.control); }
-        $("last-update").innerText = sentInstant ? "⚡ Đã gửi & đồng bộ!" : "Đã gửi lệnh!";
+        if (!request || modeSync[request.dev].id !== request.id) return;
+        if (!res.ok || json?.status === "error") throw new Error(json?.message || "Không thể lưu chế độ");
+        if (json?.control) updateControlUI(json.control, request.id, request);
+        $("last-update").innerText = modeSync[request.dev].timer ? "Đang chờ xác nhận..." : "Đã đồng bộ chế độ";
       } catch (err) {
-        console.error("Control error:", err);
-        if (!sentInstant) toast("Không gửi được lệnh — kiểm tra kết nối mạng", "⚠️");
+        if (!request || modeSync[request.dev].id !== request.id) return;
+        if (!sentInstant) failModeChange(request);
+        else if (modeSync[request.dev].timer) toast("Chưa lưu được trên Sheets, đang chờ thiết bị", "⚠️");
       }
     }
 
@@ -5438,6 +5793,7 @@
     async function fetchData() {
       if (isFetching) return; // Tránh chồng chéo request nếu mạng chậm
       isFetching = true;
+      const readSeq = ++controlSeq;
       const statusEl = $("last-update");
       try {
         const url = (firstFetch ? BASE_URL + "?limit=200" : API_URL) + "&_=" + Date.now();
@@ -5451,7 +5807,7 @@
           ? json.slice(1).map(r => ({ time: r[0], temp: r[1], hum: r[2], soil: r[3], rain: r[4], sky: r[5] }))
           : (json && Array.isArray(json.data) ? json.data : (json && json.latest ? [json.latest] : []));
 
-        if (json && json.control) updateControlUI(json.control);
+        if (json && json.control) updateControlUI(json.control, readSeq);
         if (json && json.latestNpk && (Date.now() - lastNpkMqttAt > 3000)) updateNpk(json.latestNpk, false);
         if (json && json.latestEc && (Date.now() - lastEcMqttAt > 3000)) updateEc(json.latestEc, false);
 
@@ -5880,6 +6236,7 @@
         });
         wrap.appendChild(btn);
       });
+      attachGlass(wrap);
     }
 
     function renderHistChart(h, sel) {
@@ -6264,6 +6621,7 @@
       srcEl.style.removeProperty("--rx"); srcEl.style.removeProperty("--ry");
       modal.style.setProperty("--c", getComputedStyle(srcEl).getPropertyValue("--c").trim() || "#34d399");
       $("modal-content").innerHTML = buildDetail(key, srcEl);
+      attachGlass($("modal-content"));
       modal.classList.remove("ready");
       modal.classList.add("show");
       $("modal-bd").classList.add("show");
@@ -6393,17 +6751,191 @@
     const VIEW_TITLES = { overview: "Tổng quan khu vườn", control: "Điều khiển thiết bị", camera: "Camera & AI nhận diện", data: "Dữ liệu & truy vết" };
     const VIEW_ORDER = ["overview", "control", "camera", "data"];
     let activeViewName = null;
-    let viewLeaveTimer = null;
+    let viewLeaveTimer = null, dockFade = null;
 
     function updateNavIndicator() {
       const ind = $("nav-indicator"), list = $("nav-list");
-      if (!ind || !list) return;
-      const act = list.querySelector(".nav-btn.active");
-      if (!act || !act.offsetWidth) { ind.style.opacity = "0"; return; }
-      ind.style.opacity = "1";
-      ind.style.width = act.offsetWidth + "px";
-      ind.style.height = act.offsetHeight + "px";
-      ind.style.transform = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0)`;
+      if (!ind || !list || list.classList.contains("dragging")) return;
+      slideGlass(ind, list.querySelector(".nav-btn.active"), { dock: true });
+    }
+
+    // Cho xem trước khi kéo, chỉ xác nhận chuyển trang khi thả tay.
+    function initDockDrag() {
+      const list = $("nav-list"), glass = $("nav-indicator");
+      const buttons = [...list.querySelectorAll(".nav-btn")];
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+      let drag = null, frame = 0, blockClick = false;
+
+      const main = document.querySelector("main"), stage = $("views-stage"), title = $("page-title");
+
+      function beginPreview(d) {
+        dockFade?.cancel();
+        clearTimeout(viewLeaveTimer);
+        stage.querySelector(".leaving")?.classList.remove("leaving");
+        $("view-sweep").className = "";
+        title.classList.remove("swap");
+        d.owner.querySelector(".ripple")?.remove();
+        d.scrollY = window.scrollY;
+        d.preview = $("view-" + activeViewName);
+        d.layers = new Set([d.preview]);
+        d.preview.classList.add("dock-layer", "dock-preview");
+        stage.classList.add("scrubbing", "from-dock");
+        main.inert = true;
+        document.body.classList.add("dock-moving");
+        syncFx();
+      }
+
+      // Giữa hai tâm nút: trang cũ 1 → 0, trang mới 0 → 1.
+      // Chỉ đổi DOM khi sang nửa bên kia, không gọi go() mỗi khung hình.
+      function preview(d, x) {
+        let i = 0;
+        while (i < d.stops.length - 2 && x > d.stops[i+1]) i++;
+        const left = d.stops[i], right = d.stops[i+1];
+        const middle = (left + right) / 2;
+        const distance = Math.abs(x - middle);
+        const half = (right - left) / 2;
+        // Dung sai 1px để điểm giữa và tâm nút khớp cả trên màn hình lẻ pixel.
+        const alpha = distance <= 1 ? 0 : distance >= half - 1 ? 1 : distance / half;
+        const name = buttons[x <= middle ? i : i+1].dataset.view;
+        const next = $("view-" + name);
+        if (alpha && d.preview !== next) {
+          const first = !d.layers.has(next);
+          if (first) {
+            mountView(name);
+            d.layers.add(next);
+            next.classList.add("dock-layer");
+          }
+          const restore = name === activeViewName;
+          const wasActive = d.preview.classList.contains("active");
+          d.preview.classList.remove("dock-preview");
+          next.classList.add("dock-preview");
+          d.preview = next;
+          title.textContent = VIEW_TITLES[name];
+          if (d.scrollY && (restore || wasActive)) {
+            window.scrollTo({ top: restore ? d.scrollY : 0, behavior: "instant" });
+          }
+          // Đợi bố cục sẵn sàng, không đọc kích thước ngay sau khi hiện trang.
+          if (first) requestAnimationFrame(() => {
+            if (drag === d) next.querySelectorAll(".seg, .chips, .data-tabs").forEach(moveThumb);
+          });
+        }
+        main.style.opacity = alpha;
+      }
+
+      function endPreview(d, name) {
+        const alpha = d.preview === $("view-" + name) ? Number(main.style.opacity || 1) : 0;
+        d.preview.classList.remove("dock-preview");
+        for (const layer of d.layers) layer.classList.remove("dock-layer");
+        stage.classList.remove("scrubbing");
+        main.inert = false;
+        document.body.classList.remove("dock-moving");
+        main.style.removeProperty("opacity");
+        if (name !== activeViewName) {
+          go(name, { fromDock: true });
+        } else {
+          title.textContent = VIEW_TITLES[name];
+          if (d.scrollY) window.scrollTo({ top: d.scrollY, behavior: "instant" });
+          syncFx();
+        }
+        // Bảng đã hiện trong lúc kéo, không phát lại hoạt cảnh vào bảng lúc thả.
+        if (name === "data") {
+          const panel = $("view-data").querySelector(".data-panel.active");
+          panel?.getAnimations().find(a => a.animationName === "opticalReveal")?.finish();
+        }
+        if (alpha < 1 && !reduce.matches) {
+          dockFade = main.animate([{ opacity: alpha }, { opacity: 1 }],
+            { duration: 180, easing: "cubic-bezier(.18,.85,.3,1)" });
+        }
+      }
+
+      function draw(now) {
+        frame = 0;
+        // Nếu nhấn ngoài ô kính, kéo càng nhanh thì kính càng sớm bắt kịp tay.
+        const t = clamp(1 - (now - drag.start) / 90 - Math.abs(drag.x - drag.origin) / 64, 0, 1);
+        const x = clamp(drag.x + drag.pull * t*t*t, 0, drag.last);
+        glass.style.transform = `translate3d(${x}px,0,0)`;
+        preview(drag, x);
+        if (drag.pull && t > 0) frame = requestAnimationFrame(draw);
+      }
+      function move(e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.downX, dy = e.clientY - drag.downY;
+        if (!drag.moving) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < drag.threshold) return;
+          blockClick = true;
+          if (Math.abs(dy) > Math.abs(dx)) { finish(); return; }
+
+          // Đọc kích thước một lần, kể cả khi bắt lại kính đang trượt.
+          const left = list.getBoundingClientRect().left;
+          const box = glass.getBoundingClientRect();
+          const onGlass = drag.downX >= box.left && drag.downX <= box.right;
+          drag.stops = buttons.map(b => b.offsetLeft);
+          drag.last = drag.stops[drag.stops.length - 1];
+          drag.origin = onGlass ? box.left - left : drag.downX - left - glass.offsetWidth/2;
+          drag.pull = onGlass || reduce.matches ? 0 : box.left - left - clamp(drag.origin,0,drag.last);
+          drag.start = performance.now();
+          drag.moving = true;
+          // Cố định vị trí đang hiển thị trước khi hủy hiệu ứng chuyển tab.
+          if (glass._slide?.playState === "running") {
+            glass.style.transform = `translate3d(${box.left-left}px,0,0)`;
+            glass._slide.cancel();
+          }
+          delete glass.dataset.slide;
+          list.classList.add("dragging");
+          beginPreview(drag);
+        }
+        drag.x = clamp(drag.origin + dx, 0, drag.last);
+        if (!frame) frame = requestAnimationFrame(draw);
+      }
+      function finish(commit = false) {
+        if (!drag) return;
+        const d = drag;
+        drag = null;
+        if (d.owner.hasPointerCapture(d.id)) d.owner.releasePointerCapture(d.id);
+        if (!d.moving) return;
+        // Khi thả giữa hai khung hình, dùng ngay vị trí ngón tay cuối cùng.
+        if (commit && frame) glass.style.transform = `translate3d(${d.x}px,0,0)`;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        list.classList.remove("dragging");
+        const nearest = d.stops.reduce((a,b) => Math.abs(b-d.x) < Math.abs(a-d.x) ? b : a);
+        const target = commit ? buttons[d.stops.indexOf(nearest)] : list.querySelector(".active");
+        slideGlass(glass, target, { dock: true, snap: true });
+        if (list.contains(document.activeElement)) target.focus({ preventScroll: true });
+        endPreview(d, target.dataset.view);
+      }
+
+      list.addEventListener("pointerdown", e => {
+        if (!e.isPrimary || e.button !== 0 || drag) return;
+        blockClick = false;
+        const owner = e.target.closest(".nav-btn") || list;
+        owner.setPointerCapture(e.pointerId);
+        drag = { id: e.pointerId, owner, downX: e.clientX, downY: e.clientY,
+          threshold: e.pointerType === "mouse" ? 4 : 7, moving: false };
+      });
+      list.addEventListener("pointermove", move, { passive: true });
+      list.addEventListener("pointerup", e => {
+        if (e.pointerId !== drag?.id) return;
+        move(e);
+        finish(true);
+      });
+      for (const type of ["pointercancel", "lostpointercapture"]) {
+        list.addEventListener(type, e => {
+          if (e.pointerId === drag?.id && e.target === drag.owner) finish();
+        });
+      }
+      // Bỏ click do trình duyệt phát sau khi kéo, giữ click bàn phím.
+      list.addEventListener("click", e => {
+        if (!blockClick || !e.detail) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        blockClick = false;
+      }, true);
+      const cancel = () => { if (drag) { blockClick = true; finish(); } };
+      window.addEventListener("blur", cancel);
+      window.addEventListener("resize", cancel);
+      document.addEventListener("visibilitychange", cancel);
+      document.addEventListener("keydown", e => { if (e.key === "Escape") cancel(); });
     }
 
     function triggerViewSweep(dir) {
@@ -6416,17 +6948,22 @@
       sw._t = setTimeout(() => { sw.className = ""; }, 620);
     }
 
-    function go(view) {
+    function go(view, { fromDock = false } = {}) {
+      dockFade?.cancel();
       if (!VIEW_TITLES[view]) view = "overview";
       const prevName = activeViewName;
       const isSwitch = prevName && prevName !== view;
       const dir = isSwitch ? (VIEW_ORDER.indexOf(view) >= VIEW_ORDER.indexOf(prevName) ? 1 : -1) : 1;
       activeViewName = view;
       mountView(view);
+      // Tạo bản đồ khúc xạ chỉ khi thật sự mở trang, không làm trong lúc kéo.
+      if (view !== "overview") attachGlass($("view-" + view));
+      if (view === "camera" && cameraStatusKnown && !autoStartedStream && !camStreaming) checkCamStatus();
       syncFx();
 
       const stage = $("views-stage");
-      if (stage) stage.style.setProperty("--vdir", dir);
+      stage.classList.toggle("from-dock", fromDock);
+      stage.style.setProperty("--vdir", dir);
 
       clearTimeout(viewLeaveTimer);
       document.querySelectorAll(".view.leaving").forEach(v => v.classList.remove("leaving"));
@@ -6434,7 +6971,7 @@
       const prevEl = isSwitch ? $("view-" + prevName) : null;
       const nextEl = $("view-" + view);
 
-      if (prevEl && nextEl) {
+      if (prevEl && nextEl && !fromDock) {
         prevEl.classList.remove("active");
         prevEl.classList.add("leaving");
         triggerViewSweep(dir);
@@ -6444,7 +6981,7 @@
       }
       if (nextEl) {
         nextEl.classList.remove("active");
-        void nextEl.offsetWidth;
+        if (!fromDock) void nextEl.offsetWidth;
         nextEl.classList.add("active");
       }
 
@@ -6454,11 +6991,13 @@
       const t = $("page-title");
       t.textContent = VIEW_TITLES[view];
       t.classList.remove("swap");
-      void t.offsetWidth;
-      t.classList.add("swap");
+      if (!fromDock) {
+        void t.offsetWidth;
+        t.classList.add("swap");
+      }
 
       try { history.replaceState(null, "", "#" + view); } catch (e) {}
-      if (isSwitch) window.scrollTo({ top: 0, behavior: "smooth" });
+      if (isSwitch) window.scrollTo({ top: 0, behavior: fromDock ? "instant" : "smooth" });
       requestAnimationFrame(refreshThumbs);
       if (view === "data") {
         if (!dataState.days) queueLivePanel();
@@ -6479,200 +7018,266 @@
       $("greet").textContent = h < 5 ? "Đêm khuya • Trạm canh giữ tự động" : h < 11 ? "Buổi sáng • Giám sát sinh thái" : h < 13 ? "Buổi trưa • Theo dõi nhiệt ẩm" : h < 18 ? "Buổi chiều • Cân bằng vi khí hậu" : "Buổi tối • Chế độ dưỡng đêm";
     }
 
-    // ======================= REAL YBOUANE REGULAR GLASS ENGINE (1:1 FS_GLASS BICONVEX SHADER PORT) =======================
-    // Direct mathematical port of @ybouane/liquidglass FS_GLASS ("Regular Glass" #glass-fp1 preset):
-    //   blurAmount: 0, refraction: 0.69, chromAberration: 0.05, edgeHighlight: 0.05, fresnel: 1.0, specular: 0, bevelMode: 0
-    //   bevelHeight(d, zR) = sqrt(d * (2*zR - d)), dual-surface biconvex refraction (ior = 1.5), pre-decoded Blob URLs for Chromium cc.
+    // Liquid Glass: khúc xạ nền thật ở các bề mặt nổi. Phần phản xạ của
+    // viền được tính một lần cho mỗi hình dạng, độc lập với màu thiết bị.
     let attachGlass = () => {};
     function initGlass() {
-      const supportsSvgBackdrop = window.ResizeObserver && window.SVGFEDisplacementMapElement &&
-        /Chrome\//.test(navigator.userAgent) && !/iP(hone|ad|od)/.test(navigator.userAgent) &&
-        CSS.supports("backdrop-filter", "url(#lens)");
-      if (!supportsSvgBackdrop) return;
-      document.documentElement.classList.add("has-svg-glass");
-
       const ns = "http://www.w3.org/2000/svg";
+      const refract = window.SVGFEDisplacementMapElement && /Chrome\//.test(navigator.userAgent)
+        && !/iP(hone|ad|od)/.test(navigator.userAgent) && CSS.supports("backdrop-filter", "url(#lens)");
+      const floating = ".notif-island,.cc-tile,.cam-pro-bar,.top-right .icon-btn";
+      const surfaces = floating + ",.seg .seg-thumb,.chips .seg-thumb,.ah-pwr-btn,.dt-tool-btn,.icon-btn,.cam-pill-btn,.cam-shutter,.cam-mini button,.cam-url-bar button,.ghost-btn,.ll-pill,.lg-tbtn";
+      const targets = "button[data-lens],.ios-switch,.nav-btn,.seg button,.chip,.notif-head";
+      const cache = new Map();
       const svg = document.createElementNS(ns, "svg");
-      svg.setAttribute("width", "0");
-      svg.setAttribute("height", "0");
       svg.setAttribute("aria-hidden", "true");
-      svg.setAttribute("color-interpolation-filters", "sRGB");
-      svg.style.cssText = "position:fixed;top:0;left:0;pointer-events:none;";
-      const defs = document.createElementNS(ns, "defs");
-      svg.appendChild(defs);
-      document.body.appendChild(svg);
+      svg.style.cssText = "position:fixed;pointer-events:none;width:0;height:0";
+      if (refract) document.body.append(svg);
 
-      let glassSeq = 0;
-      const smoothstep = (a, b, x) => {
-        const t = clamp((x - a) / (b - a), 0, 1);
-        return t * t * (3 - 2 * t);
-      };
-      const rrSDF = (px, py, bx, by, r) => {
-        const qx = Math.abs(px) - bx + r, qy = Math.abs(py) - by + r;
-        return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r;
-      };
-      const bevelHeight = (d, zR) => (d <= 0 ? 0 : d >= zR ? zR : Math.sqrt(d * (2 * zR - d)));
-      const toDecodedBlobUrl = async (c) => {
-        const blob = await new Promise(res => c.toBlob(res));
-        if (!blob) return "";
-        const url = URL.createObjectURL(blob);
-        const im = new Image();
-        im.src = url;
-        try { await im.decode(); } catch (e) {}
-        return url;
-      };
-
-      attachGlass = (root) => {
-        if (!root) return;
-        root.querySelectorAll(".sidebar, .notif-island, .cc-tile, .cam-pro-bar").forEach((el) => {
-          if (el.dataset.kubeGlass) return;
-          el.dataset.kubeGlass = "1";
-          let lastW = 0, lastH = 0, activeFilter = null, activeBlobs = [], jobToken = 0;
-
-          const buildLens = async () => {
-            const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
-            if (!w || !h || (w === lastW && h === lastH)) return;
-            lastW = w; lastH = h;
-            const myToken = ++jobToken;
-
-            // Per-call offscreen canvases so concurrent async ResizeObserver jobs never collide
-            const mc = document.createElement("canvas");
-            const sc = document.createElement("canvas");
-            mc.width = sc.width = w;
-            mc.height = sc.height = h;
-            const mCtx = mc.getContext("2d"), sCtx = sc.getContext("2d");
-            if (!mCtx || !sCtx) return;
-
-            const hx = w * 0.5, hy = h * 0.5;
-            const maxD = Math.min(hx, hy);
-            const cssRad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 40;
-            const rad = Math.min(cssRad, maxD);
-            // Wide 3D circular bevel (zR = 0.78*rad): deep rounded glass curvature across rim & semicircular caps
-            const zR = Math.max(12, rad * 0.78);
-            const k = zR / 40;
-            const e = 1.9 * k;
-            const uRefract = 0.96;
-            const uEdgeHL = 0.058;
-            const refrPow = 1 - 1 / 1.5;
-
-            const nPx = w * h;
-            const rxArr = new Float32Array(nPx);
-            const ryArr = new Float32Array(nPx);
-            const sImg = sCtx.createImageData(w, h);
-            let maxAbs = 1;
-
-            for (let y = 0, idx = 0, p = 0; y < h; y++) {
-              const py = y + 0.5 - hy;
-              for (let x = 0; x < w; x++, idx++, p += 4) {
-                const px = x + 0.5 - hx;
-                const sdf = rrSDF(px, py, hx, hy, rad);
-                const inside = -sdf;
-                if (inside <= 0) {
-                  sImg.data[p + 3] = 0;
-                  continue;
-                }
-                const dR = -rrSDF(px + e, py, hx, hy, rad);
-                const dL = -rrSDF(px - e, py, hx, hy, rad);
-                const dU = -rrSDF(px, py + e, hx, hy, rad);
-                const dD = -rrSDF(px, py - e, hx, hy, rad);
-                const hC = bevelHeight(inside, zR);
-                const hGradX = (bevelHeight(dR, zR) - bevelHeight(dL, zR)) / (2 * e);
-                const hGradY = (bevelHeight(dU, zR) - bevelHeight(dD, zR)) / (2 * e);
-                const nInv = 1 / Math.hypot(hGradX, hGradY, 1);
-                const Ny = -hGradY * nInv, Nz = nInv;
-
-                const depth = smoothstep(0, zR, inside);
-                const thickNorm = hC / Math.max(zR, 1);
-                const refrMult = refrPow * (2 + 0.5 * thickNorm) * uRefract * 30 * k;
-                const refrX = hGradX * refrMult + (-px / Math.max(hx, 1)) * 4.4 * depth;
-                const refrY = hGradY * refrMult + (-py / Math.max(hy, 1)) * 3.8 * depth;
-
-                rxArr[idx] = refrX;
-                ryArr[idx] = refrY;
-                const ax = Math.abs(refrX), ay = Math.abs(refrY);
-                if (ax > maxAbs) maxAbs = ax;
-                if (ay > maxAbs) maxAbs = ay;
-
-                // Exact FS_GLASS Regular Glass lighting: Fresnel + innerStroke + rim + innerGlow + envRefl
-                const edge = smoothstep(zR, 0, inside);
-                const fres = Math.pow(1 - Math.abs(Nz), 3.6);
-                const bw = 1.5;
-                let innerStroke = smoothstep(-bw - 1, -bw, sdf) * (1 - smoothstep(-1, 0, sdf));
-                const topBias = 0.5 + 0.5 * (-py / Math.max(hy, 1));
-                innerStroke *= (0.4 + 0.6 * topBias);
-                const rim = edge * uEdgeHL * 0.22;
-                const innerGlow = smoothstep(4.5, 0, inside) * uEdgeHL * 0.16;
-                const envRefl = (Ny * 0.5 + 0.5) * fres * 0.09;
-                const addWhite = rim + innerGlow + innerStroke * uEdgeHL * 0.65 + envRefl;
-                const fresMix = fres * 0.22;
-                const totalAlpha = clamp(addWhite + fresMix * (1 - addWhite), 0, 1);
-
-                sImg.data[p] = 255; sImg.data[p + 1] = 255; sImg.data[p + 2] = 255;
-                sImg.data[p + 3] = Math.round(totalAlpha * 255);
-              }
+      // Signed distance and inward normal of a rounded rectangle. A single
+      // displacement texture bends underlying pixels, never the button label.
+      function render(w, h, radius, hasMap) {
+        const key = [w,h,radius,hasMap].join("/");
+        if (cache.has(key)) return cache.get(key);
+        const canvas = document.createElement("canvas");
+        const density = w * h < 8000 ? 2 : 1;
+        const W = canvas.width = w * density, H = canvas.height = h * density;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return {};
+        const edge = ctx.createImageData(W,H), rgba = edge.data;
+        const disp = hasMap ? ctx.createImageData(W,H) : null;
+        const bevel = Math.min(18, radius * .82, h * .42);
+        const scale = bevel * 2.6;
+        const gauss = u => Math.exp(-u * u);
+        for (let y = 0, p = 0; y < H; y++) {
+          const py = (y + .5) / density - h / 2;
+          const dy = Math.abs(py) - h / 2 + radius;
+          for (let x = 0; x < W; x++, p += 4) {
+            const px = (x + .5) / density - w / 2;
+            const dx = Math.abs(px) - w / 2 + radius;
+            const ax = Math.max(dx,0), ay = Math.max(dy,0);
+            const len = Math.sqrt(ax*ax + ay*ay);
+            const depth = radius - len - Math.min(0,Math.max(dx,dy));
+            const nx = Math.sign(px) * (len ? ax / len : +(dx > dy));
+            const ny = Math.sign(py) * (len ? ay / len : +(dy >= dx));
+            const t = clamp(depth / bevel,0,1);
+            const slope = 1 - t;
+            const normalZ = Math.sqrt(t * (2 - t));
+            if (disp) {
+              // Edge compression + modest centre magnification. Limit extreme
+              // offsets on shallow pills to prevent multiple inverted images.
+              const bend = bevel * slope * slope * (1.11 + .34 * normalZ);
+              const zoom = normalZ * Math.min(3, bevel * .18);
+              disp.data[p] = 127.5 - 255 * (nx * bend + px * 2 / w * zoom) / scale;
+              disp.data[p+1] = 127.5 - 255 * (ny * bend + py * 2 / h * zoom) / scale;
+              disp.data[p+3] = 255;
             }
+            if (depth < 0 || depth > bevel) continue;
 
-            const scaleG = maxAbs * 2;
-            const dImg = mCtx.createImageData(w, h);
-            for (let idx = 0, p = 0; idx < nPx; idx++, p += 4) {
-              dImg.data[p]     = clamp(Math.round(127.5 + (rxArr[idx] / scaleG) * 255), 0, 255);
-              dImg.data[p + 1] = clamp(Math.round(127.5 + (ryArr[idx] / scaleG) * 255), 0, 255);
-              dImg.data[p + 2] = 128;
-              dImg.data[p + 3] = 255;
+            // A soft sky, a dark reflected band and two narrow grazing lights.
+            // The reflection stretches around corners instead of outlining a pill.
+            const u = px / w;
+            // Directional reflections turn and stretch as surfaces roll away.
+            const ray = u - .14*py/h + .23*slope*normalZ*(nx - .68*ny);
+            const windowLight = gauss((ray + .22) * 17) + .54*gauss((ray + .105) * 27)
+              + .46*gauss((ray - .32) * 13);
+            const shade = .43 + .47*windowLight + .19*Math.cos(ray*15);
+            const light = -.61 * nx - .79 * ny;
+            const facing = Math.max(0,light), far = Math.max(0,-light);
+            const fresnel = (1 - normalZ) ** 2;
+            const arc = gauss((u + .31) * 6) * Math.max(-ny,0) + gauss((u - .32) * 6) * Math.max(ny,0);
+            const glint = facing ** 22 + .82 * far ** 26 + arc * .46;
+            const edgeLine = gauss((depth - .88) / .60);
+            const sky = (.065 + .20*facing + .10*arc) * slope ** 2;
+            const shine = (edgeLine * (.12 + .35*Math.abs(light)) + fresnel*.38 + sky) * shade
+              + (.75*edgeLine + .23*gauss((t-.23)/.16))*glint
+              + .12 * windowLight * slope * normalZ;
+            const caustic = gauss((t - .34 - .12*nx + .05*Math.sin(12*ray))/.10);
+            const tint = caustic*(.02+.14*far+.14*arc)*shade + gauss((t - .48)/.23) * (.05 + .09*far + .07*arc);
+            const shadow = .22 * gauss((t - .22)/.12) * (1 - facing);
+            const alpha = Math.min(1,shine + tint + shadow);
+            const white = shine * 255, cool = ny + .36*nx > 0;
+            rgba[p] = (white + tint*(cool ? 96 : 168)) / alpha;
+            rgba[p+1] = (white + tint*232) / alpha;
+            rgba[p+2] = (white + tint*(cool ? 220 : 255)) / alpha;
+            rgba[p+3] = alpha*255;
+          }
+        }
+        ctx.putImageData(edge,0,0);
+        const result = { edge: "url(" + canvas.toDataURL() + ")", scale };
+        if (disp) {
+          ctx.putImageData(disp,0,0);
+          result.map = canvas.toDataURL();
+        }
+        if (cache.size >= 36) cache.delete(cache.keys().next().value);
+        cache.set(key,result);
+        return result;
+      }
+
+      // Only the moving tile bends the backdrop. Rebuild the rounded-rectangle
+      // map on size changes, never during the slide or while scrolling.
+      function dockLens(el, w, h, radius) {
+        const canvas = document.createElement("canvas");
+        const W = canvas.width = 2*w, H = canvas.height = 2*h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const map = refract && ctx.createImageData(W,H);
+        const light = ctx.createImageData(W,H);
+        const bevel = radius * .92, scale = h * .81;
+        const bell = x => Math.exp(-x*x);
+        for (let y = 0, p = 0; y < H; y++) {
+          const cy = (y+.5)/2 - h/2;
+          const dy = cy - clamp(cy, radius-h/2, h/2-radius);
+          for (let x = 0; x < W; x++, p += 4) {
+            const cx = (x+.5)/2 - w/2;
+            const dx = cx - clamp(cx, radius-w/2, w/2-radius);
+            const length = Math.hypot(dx,dy);
+            const d = Math.max(0,radius - length);
+            if (map) {
+              const t = Math.min(d/bevel,1);
+              const curve = 1 - Math.sqrt(t*(2-t));
+              const bend = .38*h*curve/(length || 1);
+              const zoom = .16*(1-curve);
+              map.data[p] = 127.5 - (dx*bend + cx*zoom)*255/scale;
+              map.data[p+1] = 127.5 - (dy*bend + cy*zoom)*255/scale;
+              map.data[p+3] = 255;
             }
-            mCtx.putImageData(dImg, 0, 0);
-            sCtx.putImageData(sImg, 0, 0);
+            if (d > 2 || length > radius+.5) continue;
+            // Subpixel edge with short highlights at grazing incidence.
+            const horizontal = Math.abs(dy) > Math.abs(dx);
+            const u = horizontal ? cx : cy;
+            const side = Math.sign(horizontal ? dy : -dx);
+            const offset = u + side*2;
+            const spot = (horizontal ? 1 : .45) * bell(offset/10);
+            const line = bell((d-.38)/.42);
+            const glint = spot * bell((d-.68)/.88) * (1 + .52*Math.cos(offset*.64));
+            const split = Math.sin(u*1.24 + side) * (1 - bell(offset/5));
+            light.data[p] = 252 + 192*spot*split;
+            light.data[p+1] = 252 - 72*spot*Math.abs(split);
+            light.data[p+2] = 255 - 228*spot*split;
+            light.data[p+3] = 255*(line*(.16 + .08*bell((cx+cy)/21)) + glint);
+          }
+        }
+        ctx.putImageData(light,0,0);
+        el.style.setProperty("--rim-light","url(" + canvas.toDataURL() + ")");
+        if (!map) return;
+        ctx.putImageData(map,0,0);
+        let filter = el._dockFilter;
+        if (!filter) {
+          filter = el._dockFilter = document.createElementNS(ns, "filter");
+          filter.id = "dock-selection";
+          filter.setAttribute("color-interpolation-filters","sRGB");
+          filter.innerHTML = '<feImage x="0" y="0" preserveAspectRatio="none" result="uv"/>' +
+            '<feDisplacementMap in="SourceGraphic" in2="uv" xChannelSelector="R" yChannelSelector="G"/>';
+          svg.append(filter);
+        }
+        const source = filter.firstElementChild;
+        source.setAttribute("width", w);
+        source.setAttribute("height", h);
+        source.setAttribute("href",canvas.toDataURL());
+        filter.lastElementChild.setAttribute("scale",scale);
+        el.style.setProperty("--dock-lens","blur(1.1px) contrast(.91) saturate(108%) url(#dock-selection)");
+      }
 
-            const dispBlobUrl = await toDecodedBlobUrl(mc);
-            const specBlobUrl = await toDecodedBlobUrl(sc);
-            if (myToken !== jobToken || !dispBlobUrl || !specBlobUrl) {
-              if (dispBlobUrl) URL.revokeObjectURL(dispBlobUrl);
-              if (specBlobUrl) URL.revokeObjectURL(specBlobUrl);
-              return;
-            }
+      let seq = 0;
+      function paint(el) {
+        const w = el.offsetWidth, h = el.offsetHeight;
+        if (!w || !h) return;
+        const css = getComputedStyle(el).borderTopLeftRadius;
+        const r = Math.max(1,Math.min(w/2,h/2,css.endsWith("%") ? Math.min(w,h)*parseFloat(css)/100 : parseFloat(css) || 1));
+        const key = w + "/" + h + "/" + r;
+        if (el.id === "nav-indicator") {
+          if (el._lensSize !== key) dockLens(el, w, h, r);
+          el._lensSize = key;
+          return;
+        }
+        if (el.dataset.lens === key) return;
+        el.dataset.lens = key;
+        const {edge,map,scale} = render(w,h,r,!!refract && el.matches(floating));
+        if (edge) el.style.setProperty("--edge",edge);
+        if (!map) return;
+        let filter = el._glassFilter;
+        if (!filter) {
+          filter = el._glassFilter = document.createElementNS(ns,"filter");
+          filter.id = "garden-lens-" + seq++;
+          filter.setAttribute("color-interpolation-filters","sRGB");
+          filter.innerHTML = '<feImage x="0" y="0" preserveAspectRatio="none" result="lens"/>' +
+            '<feDisplacementMap in="SourceGraphic" in2="lens" xChannelSelector="R" yChannelSelector="G"/>';
+          svg.append(filter);
+        }
+        const image = filter.firstElementChild;
+        image.setAttribute("width",w);
+        image.setAttribute("height",h);
+        image.setAttribute("href",map);
+        filter.lastElementChild.setAttribute("scale",scale);
+        el._lensDepth = scale;
+        const blur = 1.15;
+        el.style.setProperty("--optical-filter", "blur(" + blur + "px) saturate(150%) url(#" + filter.id + ")");
+      }
 
-            // FS_GLASS chromatic aberration: R shifts slightly outward (-caD), B shifts slightly inward (+caD)
-            const caDelta = 1.45 * 2;
-            const scR = Math.max(1, scaleG - caDelta).toFixed(2);
-            const scG = scaleG.toFixed(2);
-            const scB = (scaleG + caDelta).toFixed(2);
-
-            const id = "kube-lg-" + (glassSeq++);
-            const filter = document.createElementNS(ns, "filter");
-            filter.id = id;
-            filter.setAttribute("color-interpolation-filters", "sRGB");
-            // Optical pre-polish (stdDeviation=2.35 melts 1px white text strokes into silky liquid caustics before refraction while keeping shapes & colors glossy)
-            filter.innerHTML =
-              `<feGaussianBlur in="SourceGraphic" stdDeviation="2.35" result="srcPolished"/>` +
-              `<feColorMatrix in="srcPolished" type="saturate" values="1.32" result="srcVivid"/>` +
-              `<feImage href="${dispBlobUrl}" x="0" y="0" width="${w}" height="${h}" result="disp"/>` +
-              `<feColorMatrix in="srcVivid" type="matrix" values="1.03 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="rSrc"/>` +
-              `<feDisplacementMap in="rSrc" in2="disp" xChannelSelector="R" yChannelSelector="G" scale="${scR}" result="rOut"/>` +
-              `<feColorMatrix in="srcVivid" type="matrix" values="0 0 0 0 0  0 1.03 0 0 0  0 0 0 0 0  0 0 0 1 0" result="gSrc"/>` +
-              `<feDisplacementMap in="gSrc" in2="disp" xChannelSelector="R" yChannelSelector="G" scale="${scG}" result="gOut"/>` +
-              `<feColorMatrix in="srcVivid" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1.03 0 0  0 0 0 1 0" result="bSrc"/>` +
-              `<feDisplacementMap in="bSrc" in2="disp" xChannelSelector="R" yChannelSelector="G" scale="${scB}" result="bOut"/>` +
-              `<feBlend in="rOut" in2="gOut" mode="screen" result="rg"/>` +
-              `<feBlend in="rg" in2="bOut" mode="screen" result="displaced"/>` +
-              `<feImage href="${specBlobUrl}" x="0" y="0" width="${w}" height="${h}" result="spec"/>` +
-              `<feBlend in="spec" in2="displaced" mode="screen"/>`;
-            defs.appendChild(filter);
-            el.style.setProperty("--kube-lens", `url(#${id})`);
-
-            const prevFilter = activeFilter, prevBlobs = activeBlobs;
-            activeFilter = filter;
-            activeBlobs = [dispBlobUrl, specBlobUrl];
-            if (prevFilter || prevBlobs.length) {
-              setTimeout(() => {
-                prevFilter?.remove();
-                prevBlobs.forEach(u => URL.revokeObjectURL(u));
-              }, 200);
-            }
-          };
-          new ResizeObserver(() => { buildLens(); }).observe(el);
+      const resize = window.ResizeObserver && new ResizeObserver(entries => {
+        for (const entry of entries) if (entry.contentRect.width) paint(entry.target);
+      });
+      attachGlass = root => {
+        root.querySelectorAll(surfaces).forEach(el => {
+          if (el.hasAttribute("data-lens")) return;
+          el.dataset.lens = "";
+          if (resize) resize.observe(el);
+          else paint(el);
         });
+        if (root.id === "view-control") root.style.setProperty("--knob",render(24,24,12,false).edge || "none");
       };
       attachGlass(document);
+      document.querySelectorAll(".nav-indicator").forEach(el => {
+        if (resize) resize.observe(el);
+        else paint(el);
+      });
+
+      // One pointer light, only updated on input. Never capture a hardware button's click.
+      let current = null, frame = 0, clientX, clientY, pressed = null;
+      function release() {
+        if (pressed) pressed._glassFilter.lastElementChild.setAttribute("scale",pressed._lensDepth);
+        pressed = null;
+      }
+      const clearLight = () => {
+        release();
+        current?.classList.remove("lit");
+        current = null;
+        cancelAnimationFrame(frame);
+        frame = 0;
+      };
+      function light(e) {
+        const button = e.target.closest(".nav-list.dragging, .seg.dragging") ? null : e.target.closest(targets);
+        if (button !== current) clearLight();
+        if (!button || button.disabled) return;
+        current = button;
+        if (e.type === "pointerdown") {
+          // A pressed lens is shallower. Reuse the map and change its amplitude once.
+          const lens = button.closest(floating);
+          if (lens?._glassFilter) {
+            pressed = lens;
+            lens._glassFilter.lastElementChild.setAttribute("scale",lens._lensDepth * .42);
+          }
+        }
+        clientX = e.clientX;
+        clientY = e.clientY;
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          const box = button.getBoundingClientRect();
+          if (!box.width || !box.height) return clearLight();
+          button.style.setProperty("--gx",clamp((clientX-box.left)/box.width*100,0,100).toFixed(1)+"%");
+          button.style.setProperty("--gy",clamp((clientY-box.top)/box.height*100,0,100).toFixed(1)+"%");
+          button.classList.add("lit");
+        });
+      }
+      document.addEventListener("pointermove",light,{passive:true});
+      document.addEventListener("pointerdown",light,{passive:true});
+      window.addEventListener("pointerup", e => { if (e.pointerType === "mouse") release(); else clearLight(); });
+      document.addEventListener("pointerout",e => { if (current && !current.contains(e.relatedTarget)) clearLight(); });
+      document.addEventListener("pointercancel",clearLight);
+      window.addEventListener("blur",clearLight);
+      document.addEventListener("visibilitychange",clearLight);
     }
 
     let motionObserver, syncFx = () => {};
@@ -6829,7 +7434,7 @@
       };
       const garden = document.querySelector(".garden-live-wrap");
       syncFx = () => {
-        if (document.hidden || !splashDone || activeViewName !== "overview" || garden?.classList.contains("motion-paused")) {
+        if (document.hidden || !splashDone || $("views-stage").classList.contains("scrubbing") || activeViewName !== "overview" || garden?.classList.contains("motion-paused")) {
           cancelAnimationFrame(rafId);
           rafId = 0;
           ctx.clearRect(0, 0, W, H);
@@ -6860,6 +7465,7 @@
       }
       document.body.classList.remove("pre-intro");
       document.body.classList.add("app-entered");
+      $("views-stage").classList.remove("from-dock");
       const cur = $("view-" + (activeViewName || "overview"));
       if (cur) {
         cur.classList.remove("active");
@@ -7092,6 +7698,7 @@
       playSplashIntro();
       initMotion();
       initGlass();
+      initDockDrag();
       document.fonts?.ready.then(refreshThumbs);
       document.querySelectorAll(".tilt, .device").forEach(bindTilt);
       document.querySelectorAll("[data-metric]").forEach(el => {
@@ -8774,7 +9381,6 @@
       const now = Date.now();
       if (now - lastTooDarkCmdAt < 5000) return;
       lastTooDarkCmdAt = now;
-      lastLightLocalCmdAt = now;
       const bTxt = (brightness !== undefined && brightness !== null && brightness >= 0) ? ` (độ sáng ${Math.round(brightness)})` : "";
       if (mistMqttClient && mistMqttClient.connected) {
         mistMqttClient.publish(HUB_TOPIC_CMD, JSON.stringify({
@@ -8786,6 +9392,7 @@
           ts: now
         }));
         mistMqttClient.publish(LIGHT_TOPIC_CMD, JSON.stringify({ lightMode: "MANUAL", lightCmd: "ON", ts: now }));
+        startModeChange("light", "MANUAL");
         setLightVisual("MANUAL", true);
         toast("Ảnh tối" + bTxt + " → Đã báo mạch chính bật đèn để chụp lại", "💡");
       } else {
