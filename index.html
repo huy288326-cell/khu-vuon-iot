@@ -2474,37 +2474,118 @@
     #view-camera .cam-section, .modal-bd + .modal, .modal :is(.glass,.icon-btn) {
       -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
     }
-    /* Dark Liquid Glass (crisp dark translucent glass, no milky haze or SVG text blur) */
+    /* ============ KUBE.IO LIQUID GLASS (CONVEX SQUIRCLE + SNELL REFRACTION + SATURATED SPECULAR RIM) ============ */
     main { padding-bottom: 110px !important; }
     .sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar {
       --lg-mx: 18%; --lg-my: 0%;
-      background: rgba(10, 18, 22, .58) !important;
-      background-image: none !important;
-      -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
-      backdrop-filter: blur(22px) saturate(180%) !important;
-      border: 1px solid rgba(255, 255, 255, .14) !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 16px 40px rgba(0, 0, 0, .6) !important;
+      --lg-fallback: blur(22px) saturate(185%);
+      background: rgba(10, 18, 22, .44) !important;
+      background-image: linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.02) 48%, rgba(255,255,255,.05) 100%) !important;
+      -webkit-backdrop-filter: var(--lg-fallback) !important;
+      backdrop-filter: var(--kube-lens, var(--lg-fallback)) !important;
+      border: 1px solid rgba(255, 255, 255, .18) !important;
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, .36),
+        inset 0 -1px 1px rgba(255, 255, 255, .12),
+        0 16px 40px rgba(0, 0, 0, .58) !important;
     }
     .sidebar, .notif-island, #view-camera .cam-pro-bar { overflow: hidden; }
     .sidebar::before, .notif-island::before, #view-camera .cam-pro-bar::before {
       content: ""; position: absolute; inset: 0; border-radius: inherit;
       pointer-events: none; z-index: 0;
-      background: radial-gradient(55% 95% at var(--lg-mx, 18%) var(--lg-my, 0%), rgba(255,255,255,.10) 0%, transparent 70%);
-      opacity: .75;
+      background: radial-gradient(58% 100% at var(--lg-mx, 18%) var(--lg-my, 0%), rgba(255,255,255,.16) 0%, transparent 72%);
+      opacity: .85;
     }
     .cc-tile, #view-camera .cam-pro-bar { position: relative; }
     .yb-lg-overlay { display: none !important; }
-    /* Active tab pill: crisp dark-glass pill with ultra-thin emerald rim (never stretched) */
+
+    /* Active tab pill: crisp liquid-glass droplet */
     .nav-indicator {
       width: auto; height: auto; box-sizing: border-box;
-      background: rgba(255, 255, 255, .12) !important;
-      background-image: none !important;
+      background: linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.09) 100%) !important;
+      background-image: linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.09) 100%) !important;
       border: 1px solid rgba(52, 211, 153, .45) !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3) !important;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, .52), inset 0 -1px 1px rgba(0, 0, 0, .24), 0 4px 14px rgba(0, 0, 0, .3) !important;
       transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), width .35s cubic-bezier(.34, 1.56, .64, 1), opacity .25s ease !important;
     }
     .nav-btn.active { color: #ffffff !important; }
     .nav-btn.active svg { color: #34d399 !important; filter: drop-shadow(0 0 8px rgba(52, 211, 153, .55)); }
+
+    /* ALL buttons, switches, toggles & segmented controls -> Apple Liquid Glass */
+    .icon-btn, .ghost-btn, .dt-tool-btn, .lg-tbtn, .ll-pill,
+    #view-camera .cam-pill-btn, #view-camera .cam-mini button, #view-camera .cam-mini select,
+    #view-control .ah-pwr {
+      background: linear-gradient(180deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.04) 52%, rgba(255,255,255,.07) 100%) !important;
+      border: 1px solid rgba(255,255,255,.16) !important;
+      box-shadow: inset 0 1px 0.5px rgba(255,255,255,.38), inset 0 -1px 0.5px rgba(0,0,0,.22), 0 6px 18px -8px rgba(0,0,0,.55) !important;
+      transition: transform .32s cubic-bezier(.34, 1.56, .64, 1), background .22s ease, border-color .22s ease, box-shadow .22s ease !important;
+    }
+    .icon-btn:hover, .ghost-btn:hover, .dt-tool-btn:hover, .lg-tbtn:hover, .ll-pill:hover,
+    #view-camera .cam-pill-btn:hover, #view-camera .cam-mini button:hover,
+    #view-control .ah-pwr:hover {
+      border-color: rgba(255,255,255,.28) !important;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.52), inset 0 -1px 1px rgba(0,0,0,.2), 0 10px 24px -8px rgba(0,0,0,.62) !important;
+    }
+    .icon-btn:active, .ghost-btn:active, .dt-tool-btn:active, .lg-tbtn:active, .ll-pill:active,
+    #view-camera .cam-pill-btn:active, #view-control .ah-pwr:active, .cc-tile:active {
+      transform: scale(.93) !important;
+    }
+    /* Power button active glow on Control page */
+    #view-control .device.is-on .ah-pwr, #view-control .device.is-open .ah-pwr {
+      background: linear-gradient(180deg, rgba(52,211,153,.34) 0%, rgba(16,185,129,.18) 100%) !important;
+      border-color: rgba(110,231,183,.58) !important;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.55), 0 0 18px -2px rgba(52,211,153,.45) !important;
+    }
+    #view-control #dev-light.is-on .ah-pwr {
+      background: linear-gradient(180deg, rgba(251,191,36,.36) 0%, rgba(245,158,11,.18) 100%) !important;
+      border-color: rgba(253,224,71,.62) !important;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.55), 0 0 18px -2px rgba(251,191,36,.48) !important;
+    }
+    #view-control #dev-mist.is-on .ah-pwr, #view-control #dev-pump.is-on .ah-pwr {
+      background: linear-gradient(180deg, rgba(56,189,248,.34) 0%, rgba(14,165,233,.18) 100%) !important;
+      border-color: rgba(125,211,252,.58) !important;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.55), 0 0 18px -2px rgba(56,189,248,.46) !important;
+    }
+    #view-control #dev-fertilizer.is-on .ah-pwr {
+      background: linear-gradient(180deg, rgba(167,139,250,.36) 0%, rgba(139,92,246,.18) 100%) !important;
+      border-color: rgba(196,181,253,.58) !important;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.55), 0 0 18px -2px rgba(167,139,250,.48) !important;
+    }
+    /* Liquid Glass Segmented Controls & Sliding Thumbs */
+    #view-control .ah-seg, #view-data .chips {
+      background: rgba(6, 14, 18, .44) !important;
+      border: 1px solid rgba(255,255,255,.12) !important;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,.38), inset 0 -1px 0 rgba(255,255,255,.12) !important;
+    }
+    #view-control .ah-seg .seg-thumb, #view-data .chips .seg-thumb {
+      background: linear-gradient(180deg, rgba(255,255,255,.24) 0%, rgba(255,255,255,.10) 100%) !important;
+      border: 1px solid rgba(255,255,255,.28) !important;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.55), inset 0 -1px 1px rgba(0,0,0,.22), 0 4px 12px rgba(0,0,0,.32) !important;
+    }
+    /* Liquid Glass iOS Switches (Apple Shortcuts rules) */
+    #view-control .ah-sw {
+      background: rgba(8, 16, 20, .55) !important;
+      border: 1px solid rgba(255,255,255,.14) !important;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,.45), inset 0 -1px 0 rgba(255,255,255,.12) !important;
+    }
+    #view-control .ah-sw::after {
+      background: linear-gradient(180deg, #ffffff 0%, rgba(226,245,238,.88) 100%) !important;
+      box-shadow: inset 0 1px 1px #ffffff, 0 2px 8px rgba(0,0,0,.42) !important;
+    }
+    #view-control .ah-sw.on {
+      background: linear-gradient(180deg, rgba(52,211,153,.78) 0%, rgba(16,185,129,.68) 100%) !important;
+      border-color: rgba(110,231,183,.55) !important;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.45), 0 0 14px -2px rgba(52,211,153,.45) !important;
+    }
+    /* Liquid Glass Camera Shutter & Header Status Chips */
+    #view-camera .cam-shutter {
+      background: linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.04) 100%) !important;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.45), 0 8px 22px rgba(0,0,0,.45) !important;
+    }
+    .clock, .status, #view-camera .cam-badge, .lg-hud {
+      border: 1px solid rgba(255,255,255,.14) !important;
+      box-shadow: inset 0 1px 0.5px rgba(255,255,255,.3), 0 8px 20px -10px rgba(0,0,0,.55) !important;
+    }
     /* Sync top 5 Control cards with subtle specular top rim & luminous top glass gradient */
     #view-control .device {
       background-image: linear-gradient(180deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.02) 100%) !important;
@@ -6398,25 +6479,143 @@
       $("greet").textContent = h < 5 ? "Đêm khuya • Trạm canh giữ tự động" : h < 11 ? "Buổi sáng • Giám sát sinh thái" : h < 13 ? "Buổi trưa • Theo dõi nhiệt ẩm" : h < 18 ? "Buổi chiều • Cân bằng vi khí hậu" : "Buổi tối • Chế độ dưỡng đêm";
     }
 
-    // Pointer-reactive soft glass sheen only (SVG feDisplacementMap disabled to keep Dock text & colors crisp)
+    // ======================= KUBE.IO LIQUID GLASS ENGINE =======================
+    // Physics-based Convex Squircle + Snell-Descartes refraction + Saturated Specular Rim
+    // (https://kube.io/blog/liquid-glass-css-svg). Runs on Chromium backdrop-filter; Safari/iOS uses CSS fallback.
     let attachGlass = () => {};
     function initGlass() {
+      const supportsSvgBackdrop = window.ResizeObserver && window.SVGFEDisplacementMapElement &&
+        /Chrome\//.test(navigator.userAgent) && !/iP(hone|ad|od)/.test(navigator.userAgent) &&
+        CSS.supports("backdrop-filter", "url(#lens) blur(1px)");
+      const ns = "http://www.w3.org/2000/svg";
+      let svg = null, glassSeq = 0;
+      if (supportsSvgBackdrop) {
+        svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("aria-hidden", "true");
+        svg.style.cssText = "position:absolute;width:0;height:0;pointer-events:none";
+        document.body.append(svg);
+      }
+
+      // Pre-calculate 1D Snell-Descartes displacement profile along Apple's Convex Squircle: y = (1 - (1 - x)^4)^(1/4)
+      const SAMPLES = 128, IOR = 1.5;
+      const squircle = x => { const u = 1 - clamp(x, 0, 1); return Math.pow(Math.max(0, 1 - u * u * u * u), 0.25); };
+      const rawMag = new Float32Array(SAMPLES);
+      let maxMag = 1e-4;
+      for (let i = 0; i < SAMPLES; i++) {
+        const x = (i + 0.5) / SAMPLES;
+        const d = 0.002;
+        const slope = (squircle(Math.min(1, x + d)) - squircle(Math.max(0, x - d))) / (2 * d);
+        const theta1 = Math.atan(Math.max(0, slope));
+        const theta2 = Math.asin(clamp(Math.sin(theta1) / IOR, -0.999, 0.999));
+        const mag = (squircle(x) + 0.35) * Math.tan(theta1 - theta2);
+        rawMag[i] = mag;
+        if (mag > maxMag) maxMag = mag;
+      }
+      const normMag = new Float32Array(SAMPLES);
+      for (let i = 0; i < SAMPLES; i++) normMag[i] = rawMag[i] / maxMag;
+
+      const rrSDF = (px, py, bx, by, r) => {
+        const qx = Math.abs(px) - bx + r, qy = Math.abs(py) - by + r;
+        return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r;
+      };
+      const mapCanvas = document.createElement("canvas");
+      const mapCtx = mapCanvas.getContext("2d");
+      const specCanvas = document.createElement("canvas");
+      const specCtx = specCanvas.getContext("2d");
+
       attachGlass = (root) => {
         if (!root) return;
-        root.querySelectorAll(".sidebar, .notif-island, #view-camera .cam-pro-bar").forEach((el) => {
-          if (el.dataset.ybGlass) return;
-          el.dataset.ybGlass = "1";
-          el.addEventListener("pointermove", (e) => {
-            if (e.pointerType !== "mouse") return;
-            const r = el.getBoundingClientRect();
-            if (!r.width || !r.height) return;
-            el.style.setProperty("--lg-mx", (((e.clientX - r.left) / r.width) * 100).toFixed(1) + "%");
-            el.style.setProperty("--lg-my", (((e.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
-          }, { passive: true });
-          el.addEventListener("pointerleave", () => {
-            el.style.setProperty("--lg-mx", "18%");
-            el.style.setProperty("--lg-my", "0%");
-          }, { passive: true });
+        root.querySelectorAll(".sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar").forEach((el) => {
+          if (el.dataset.kubeGlass) return;
+          el.dataset.kubeGlass = "1";
+          const isPrimary = el.matches(".sidebar, .notif-island, .cam-pro-bar");
+          if (isPrimary) {
+            el.addEventListener("pointermove", (e) => {
+              if (e.pointerType !== "mouse") return;
+              const r = el.getBoundingClientRect();
+              if (!r.width || !r.height) return;
+              el.style.setProperty("--lg-mx", (((e.clientX - r.left) / r.width) * 100).toFixed(1) + "%");
+              el.style.setProperty("--lg-my", (((e.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
+            }, { passive: true });
+            el.addEventListener("pointerleave", () => {
+              el.style.setProperty("--lg-mx", "18%");
+              el.style.setProperty("--lg-my", "0%");
+            }, { passive: true });
+          }
+
+          if (!supportsSvgBackdrop || !mapCtx || !specCtx) return;
+          const id = "kube-lg-" + (glassSeq++);
+          const filter = document.createElementNS(ns, "filter");
+          filter.id = id;
+          filter.setAttribute("color-interpolation-filters", "sRGB");
+          filter.innerHTML =
+            '<feGaussianBlur in="SourceGraphic" stdDeviation="1.4" result="blurred_source"/>' +
+            '<feImage x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="displacement_map"/>' +
+            '<feDisplacementMap in="blurred_source" in2="displacement_map" xChannelSelector="R" yChannelSelector="G" scale="16" result="displaced"/>' +
+            '<feColorMatrix in="displaced" type="saturate" values="5" result="displaced_saturated"/>' +
+            '<feImage x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="specular_layer"/>' +
+            '<feComposite in="displaced_saturated" in2="specular_layer" operator="in" result="specular_saturated"/>' +
+            '<feComponentTransfer in="specular_layer" result="specular_faded"><feFuncA type="linear" slope="0.28"/></feComponentTransfer>' +
+            '<feBlend in="specular_saturated" in2="displaced" mode="normal" result="withSaturation"/>' +
+            '<feBlend in="specular_faded" in2="withSaturation" mode="normal"/>';
+          svg.append(filter);
+
+          const feDispImg = filter.children[1];
+          const feDispMap = filter.children[2];
+          const feSpecImg = filter.children[4];
+
+          const renderKubeGlass = () => {
+            const w = el.offsetWidth, h = el.offsetHeight;
+            if (!w || !h) return;
+            const mw = mapCanvas.width = specCanvas.width = Math.max(2, Math.ceil(w / 2));
+            const mh = mapCanvas.height = specCanvas.height = Math.max(2, Math.ceil(h / 2));
+            const hx = mw / 2, hy = mh / 2;
+            const rad = Math.min((parseFloat(getComputedStyle(el).borderTopLeftRadius) || 26) / 2, hx, hy);
+            const bezel = Math.max(4, Math.min(rad * 0.65, Math.min(hx, hy) * 0.48, 11));
+            const dImg = mapCtx.createImageData(mw, mh);
+            const sImg = specCtx.createImageData(mw, mh);
+            const lx = -0.58, ly = -0.81; // Top-left key light direction
+            for (let y = 0, p = 0; y < mh; y++) {
+              const py = y + 0.5 - hy;
+              for (let x = 0; x < mw; x++, p += 4) {
+                const px = x + 0.5 - hx;
+                const d = -rrSDF(px, py, hx, hy, rad);
+                if (d <= 0 || d >= bezel) {
+                  dImg.data[p] = 128; dImg.data[p + 1] = 128; dImg.data[p + 2] = 128; dImg.data[p + 3] = 255;
+                  sImg.data[p + 3] = 0;
+                  continue;
+                }
+                // Inward border normal via SDF gradient
+                const gx = rrSDF(px + 0.75, py, hx, hy, rad) - rrSDF(px - 0.75, py, hx, hy, rad);
+                const gy = rrSDF(px, py + 0.75, hx, hy, rad) - rrSDF(px, py - 0.75, hx, hy, rad);
+                const len = Math.hypot(gx, gy) || 1;
+                const nx = -gx / len, ny = -gy / len; // points inward
+                const idx = clamp(Math.floor((d / bezel) * SAMPLES), 0, SAMPLES - 1);
+                const m = normMag[idx];
+                dImg.data[p]     = clamp(Math.round(128 + nx * m * 127), 0, 255);
+                dImg.data[p + 1] = clamp(Math.round(128 + ny * m * 127), 0, 255);
+                dImg.data[p + 2] = 128;
+                dImg.data[p + 3] = 255;
+
+                // Rim specular highlight (kube.io): brightest on outer 2px bevel facing top-left + faint opposite rim
+                const rimBand = Math.max(0, 1 - d / 2.6);
+                if (rimBand > 0.01) {
+                  const dot1 = Math.max(0, (-nx * lx) + (-ny * ly));
+                  const dot2 = Math.max(0, (nx * lx) + (ny * ly)) * 0.42;
+                  const a = clamp(rimBand * (0.28 + 0.72 * Math.pow(dot1 + dot2, 1.35)), 0, 1);
+                  sImg.data[p] = 255; sImg.data[p + 1] = 255; sImg.data[p + 2] = 255;
+                  sImg.data[p + 3] = Math.round(a * 255);
+                }
+              }
+            }
+            mapCtx.putImageData(dImg, 0, 0);
+            specCtx.putImageData(sImg, 0, 0);
+            feDispImg.setAttribute("href", mapCanvas.toDataURL());
+            feSpecImg.setAttribute("href", specCanvas.toDataURL());
+            feDispMap.setAttribute("scale", isPrimary ? "16" : "12");
+            el.style.setProperty("--kube-lens", "url(#" + id + ")");
+          };
+          new ResizeObserver(renderKubeGlass).observe(el);
         });
       };
       attachGlass(document);
