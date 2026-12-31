@@ -2469,23 +2469,23 @@
     #view-camera .cam-section, .modal-bd + .modal, .modal :is(.glass,.icon-btn) {
       -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
     }
-    /* ybouane/liquidglass-inspired Liquid Glass (WebGL optical rim + Chromium biconvex RGB refraction + WebKit fallback) */
+    /* ybouane/liquidglass Liquid Glass: crystal-clear refractive glass + razor-thin WebGL specular rim */
     .sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar {
-      --frost: blur(11px) saturate(165%);
+      --frost: blur(14px) saturate(185%);
       -webkit-backdrop-filter: var(--frost) !important;
       backdrop-filter: var(--lens, var(--frost)) !important;
-      background-image:
-        radial-gradient(85% 100% at 16% -40%, rgba(226,255,251,.22), transparent 75%),
-        radial-gradient(65% 85% at 96% 126%, rgba(117,226,255,.15), transparent 76%),
-        linear-gradient(120deg, rgba(255,255,255,.04), transparent 38%, rgba(255,255,255,.02)) !important;
-      box-shadow: inset 0 1px 1px rgba(255,255,255,.26), inset 1px 0 1px rgba(199,255,244,.12),
-        inset -1px -1px 1px rgba(192,243,255,.14), 0 18px 38px -15px rgba(0,0,0,.72) !important;
+      background-image: linear-gradient(180deg, rgba(255,255,255,.07) 0%, rgba(255,255,255,.01) 45%, rgba(0,0,0,.04) 100%) !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.06),
+        0 18px 40px -16px rgba(0,0,0,.78) !important;
     }
+    .sidebar { background-color: rgba(10, 20, 24, .34) !important; }
+    .notif-island { background-color: rgba(10, 20, 24, .38) !important; }
+    #view-camera .cam-pro-bar { background-color: rgba(10, 20, 24, .36) !important; }
     .cc-tile, #view-camera .cam-pro-bar { position: relative; }
     .yb-lg-overlay {
       position: absolute; inset: 0; width: 100%; height: 100%;
       border-radius: inherit; pointer-events: none; z-index: 3;
-      mix-blend-mode: screen; opacity: .92;
+      mix-blend-mode: screen; opacity: .88;
     }
     .cc-tile.is-light.is-on { background-color: rgba(251,191,36,.22); }
     .cc-tile.is-mist.is-on { background-color: rgba(34,211,238,.20); }
@@ -6416,39 +6416,35 @@
             float mask = 1.0 - smoothstep(-1.2, 0.5, sdf);
             float inside = max(-sdf, 0.0);
             float maxD = min(half_.x, half_.y);
-            float edge = smoothstep(maxD * 0.42, 0.0, inside);
+            float edge = smoothstep(min(maxD * 0.24, 10.0), 0.0, inside);
             float zR = min(u_zRadius, maxD);
-            float e = 1.8;
+            float e = 1.5;
             float hR = bevelHeight(-rrSDF(localPx + vec2(e, 0.0), half_, r), zR);
             float hL = bevelHeight(-rrSDF(localPx - vec2(e, 0.0), half_, r), zR);
             float hU = bevelHeight(-rrSDF(localPx + vec2(0.0, e), half_, r), zR);
             float hD = bevelHeight(-rrSDF(localPx - vec2(0.0, e), half_, r), zR);
-            vec2 hGrad = vec2(hR - hL, hU - hD) / (2.0 * e);
+            vec2 hGrad = clamp(vec2(hR - hL, hU - hD) / (2.0 * e), -2.2, 2.2);
             vec3 N = normalize(vec3(-hGrad, 1.0));
-            // Fresnel (ybouane/liquidglass)
-            float fres = pow(1.0 - abs(N.z), 4.0) * u_fresnel;
-            // 4-light Blinn-Phong specular (ybouane/liquidglass)
+            // Tight Fresnel & Blinn-Phong specular strictly on the curved glass bevel (0% center haze)
+            float fres = pow(1.0 - abs(N.z), 4.5) * u_fresnel * edge;
             vec3 V = vec3(0.0, 0.0, 1.0);
-            float sp1 = pow(max(dot(N, normalize(vec3(0.4, 0.7, 1.0) + V)), 0.0), 90.0);
-            float sp2 = pow(max(dot(N, normalize(vec3(-0.3, -0.5, 1.0) + V)), 0.0), 50.0) * 0.35;
-            float sp3 = pow(max(dot(N, normalize(vec3(0.1, 0.3, 1.0))), 0.0), 6.0) * 0.06;
-            float sp4 = pow(max(dot(N, normalize(vec3(0.0, 0.9, 0.4) + V)), 0.0), 120.0) * 0.65;
-            float totalSpec = (sp1 + sp2 + sp3 + sp4) * u_spec;
-            // Top-biased inner stroke + edge highlight + prismatic RGB rim dispersion
-            float innerStroke = smoothstep(-2.4, -1.3, sdf) * (1.0 - smoothstep(-0.9, 0.0, sdf));
+            float sp1 = pow(max(dot(N, normalize(vec3(0.35, 0.8, 1.0) + V)), 0.0), 96.0);
+            float sp2 = pow(max(dot(N, normalize(vec3(-0.35, -0.65, 1.0) + V)), 0.0), 64.0) * 0.28;
+            float sp4 = pow(max(dot(N, normalize(vec3(0.0, 0.92, 0.38) + V)), 0.0), 120.0) * 0.55;
+            float totalSpec = (sp1 + sp2 + sp4) * u_spec * edge;
+            // Razor-thin 1.2px top-biased inner rim + subtle prismatic Fresnel edge
+            float innerStroke = smoothstep(-2.0, -1.1, sdf) * (1.0 - smoothstep(-0.7, 0.0, sdf));
             float topBias = 0.5 + 0.5 * (-localPx.y / max(half_.y, 1.0));
-            innerStroke *= (0.42 + 0.58 * topBias);
-            float rim = edge * u_edgeHL * 0.24;
-            float innerGlow = smoothstep(6.0, 0.0, inside) * u_edgeHL * 0.18;
-            float envRefl = (N.y * 0.5 + 0.5) * fres * 0.16;
+            innerStroke *= (0.28 + 0.72 * topBias);
+            float rim = pow(edge, 2.2) * u_edgeHL * 0.22;
             vec3 prism = vec3(
-              max(N.x, 0.0) * 0.55 + 0.45,
-              0.85,
-              max(-N.x, 0.0) * 0.65 + 0.5
+              max(N.x, 0.0) * 0.65 + 0.35,
+              0.92,
+              max(-N.x, 0.0) * 0.75 + 0.45
             ) * fres * u_chroma;
-            vec3 col = vec3(totalSpec) + vec3(rim + innerGlow) * vec3(0.86, 0.98, 1.0)
-                     + vec3(innerStroke * u_edgeHL * 0.65) + vec3(envRefl) + prism;
-            float alpha = clamp(max(max(col.r, col.g), col.b), 0.0, 0.95) * mask;
+            vec3 col = vec3(totalSpec) + vec3(rim) * vec3(0.88, 0.98, 1.0)
+                     + vec3(innerStroke * u_edgeHL * 0.95) + prism;
+            float alpha = clamp(max(max(col.r, col.g), col.b), 0.0, 0.85) * mask;
             gl_FragColor = vec4(col * alpha, alpha);
           }`;
         const compile = (type, src) => {
@@ -6522,15 +6518,15 @@
             filter = document.createElementNS(ns, "filter");
             filter.id = id;
             filter.setAttribute("color-interpolation-filters", "sRGB");
-            // 3-channel RGB chromatic dispersion using ybouane/liquidglass biconvex displacement map
+            // Subtle 3-channel RGB chromatic dispersion using smooth ybouane/liquidglass biconvex displacement
             filter.innerHTML =
               '<feImage x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="disp"/>' +
               '<feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="rSrc"/>' +
-              '<feDisplacementMap in="rSrc" in2="disp" scale="16" xChannelSelector="R" yChannelSelector="G" result="rOut"/>' +
+              '<feDisplacementMap in="rSrc" in2="disp" scale="11" xChannelSelector="R" yChannelSelector="G" result="rOut"/>' +
               '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="gSrc"/>' +
-              '<feDisplacementMap in="gSrc" in2="disp" scale="14" xChannelSelector="R" yChannelSelector="G" result="gOut"/>' +
+              '<feDisplacementMap in="gSrc" in2="disp" scale="10" xChannelSelector="R" yChannelSelector="G" result="gOut"/>' +
               '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="bSrc"/>' +
-              '<feDisplacementMap in="bSrc" in2="disp" scale="12" xChannelSelector="R" yChannelSelector="G" result="bOut"/>' +
+              '<feDisplacementMap in="bSrc" in2="disp" scale="9" xChannelSelector="R" yChannelSelector="G" result="bOut"/>' +
               '<feBlend in="rOut" in2="gOut" mode="screen" result="rg"/>' +
               '<feBlend in="rg" in2="bOut" mode="screen"/>';
             svg.append(filter);
@@ -6554,10 +6550,10 @@
               gl.uniform2f(glLoc.size, w, h);
               gl.uniform1f(glLoc.radius, rad);
               gl.uniform1f(glLoc.zRadius, zR);
-              gl.uniform1f(glLoc.fresnel, isPrimary ? 0.85 : 0.6);
-              gl.uniform1f(glLoc.spec, isPrimary ? 0.58 : 0.42);
-              gl.uniform1f(glLoc.edgeHL, isPrimary ? 0.62 : 0.45);
-              gl.uniform1f(glLoc.chroma, isPrimary ? 0.34 : 0.22);
+              gl.uniform1f(glLoc.fresnel, isPrimary ? 0.45 : 0.32);
+              gl.uniform1f(glLoc.spec, isPrimary ? 0.28 : 0.20);
+              gl.uniform1f(glLoc.edgeHL, isPrimary ? 0.34 : 0.24);
+              gl.uniform1f(glLoc.chroma, isPrimary ? 0.16 : 0.10);
               gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
               overlay.src = glCanvas.toDataURL();
             }
@@ -6567,7 +6563,7 @@
               const mh = mapCanvas.height = Math.max(2, Math.ceil(h / 2));
               const hx = mw / 2, hy = mh / 2;
               const mr = Math.min(rad / 2, hx, hy);
-              const mz = Math.max(4, zR / 2);
+              const mz = Math.max(4, Math.min(zR / 2, 10));
               const img = mapCtx.createImageData(mw, mh);
               const refrPow = 1 - 1 / 1.5; // IOR 1.5 biconvex glass
               for (let y = 0, p = 0; y < mh; y++) {
@@ -6575,15 +6571,18 @@
                 for (let x = 0; x < mw; x++, p += 4) {
                   const px = x + 0.5 - hx;
                   const dC = -rrSDF(px, py, hx, hy, mr);
-                  if (dC <= 0) { img.data[p] = 128; img.data[p + 1] = 128; img.data[p + 3] = 255; continue; }
+                  if (dC <= 0.5) { img.data[p] = 128; img.data[p + 1] = 128; img.data[p + 3] = 255; continue; }
                   const hC = bevelH(dC, mz);
-                  const hR = bevelH(-rrSDF(px + 1, py, hx, hy, mr), mz);
-                  const hL = bevelH(-rrSDF(px - 1, py, hx, hy, mr), mz);
-                  const hU = bevelH(-rrSDF(px, py + 1, hx, hy, mr), mz);
-                  const hD = bevelH(-rrSDF(px, py - 1, hx, hy, mr), mz);
-                  const gx = (hR - hL) * 0.5, gy = (hU - hD) * 0.5;
+                  const hR = bevelH(-rrSDF(px + 1.2, py, hx, hy, mr), mz);
+                  const hL = bevelH(-rrSDF(px - 1.2, py, hx, hy, mr), mz);
+                  const hU = bevelH(-rrSDF(px, py + 1.2, hx, hy, mr), mz);
+                  const hD = bevelH(-rrSDF(px, py - 1.2, hx, hy, mr), mz);
+                  // Smooth normalized bevel gradient (prevents hard clamping band at rim)
+                  const gx = Math.tanh((hR - hL) * 0.42);
+                  const gy = Math.tanh((hU - hD) * 0.42);
+                  const rimFade = clamp((dC - 0.5) / 1.5, 0, 1);
                   const thickNorm = hC / mz;
-                  const factor = refrPow * (2 + 0.5 * thickNorm) * 68;
+                  const factor = refrPow * (1.8 + 0.4 * thickNorm) * 124 * rimFade;
                   img.data[p]     = clamp(Math.round(128 + gx * factor), 0, 255);
                   img.data[p + 1] = clamp(Math.round(128 + gy * factor), 0, 255);
                   img.data[p + 3] = 255;
@@ -6591,7 +6590,7 @@
               }
               mapCtx.putImageData(img, 0, 0);
               filter.firstElementChild.setAttribute("href", mapCanvas.toDataURL());
-              el.style.setProperty("--lens", "blur(7px) saturate(165%) url(#" + filter.id + ")");
+              el.style.setProperty("--lens", "blur(3.5px) saturate(180%) url(#" + filter.id + ")");
             }
           };
           new ResizeObserver(renderPanel).observe(el);
