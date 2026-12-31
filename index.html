@@ -2469,29 +2469,48 @@
     #view-camera .cam-section, .modal-bd + .modal, .modal :is(.glass,.icon-btn) {
       -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
     }
-    /* ybouane/liquidglass Liquid Glass: crystal-clear droplet refraction + crisp WebGL Fresnel rim */
+    /* Apple Liquid Glass: 3D multi-layer specular rim + subtle edge refraction + pointer-reactive sheen */
     .sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar {
-      --frost: blur(12px) saturate(190%) brightness(1.06);
+      --frost: blur(20px) saturate(190%) brightness(1.12);
+      --lg-mx: 18%; --lg-my: 0%;
+      background-color: transparent !important;
+      background-image: linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.04) 45%, rgba(255,255,255,.08) 100%) !important;
       -webkit-backdrop-filter: var(--frost) !important;
       backdrop-filter: var(--lens, var(--frost)) !important;
-      background-image: linear-gradient(180deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,.01) 42%, rgba(255,255,255,.03) 100%) !important;
-      box-shadow: inset 0 1px 0.5px rgba(255,255,255,.32), inset 0 -1px 0.5px rgba(255,255,255,.10),
-        0 18px 42px -14px rgba(0,0,0,.72) !important;
+      border: 1px solid rgba(255,255,255,.18) !important;
+      box-shadow:
+        inset 0 1px 1px 0 rgba(255,255,255,.55),
+        inset 0 -1px 1px 0 rgba(255,255,255,.22),
+        inset 0 0 16px 0 rgba(255,255,255,.08),
+        0 12px 36px rgba(0,0,0,.45),
+        0 2px 8px rgba(0,0,0,.25) !important;
     }
-    .sidebar { background-color: rgba(12, 24, 28, .18) !important; }
-    .notif-island { background-color: rgba(12, 24, 28, .26) !important; }
-    #view-camera .cam-pro-bar { background-color: rgba(12, 24, 28, .20) !important; }
+    .sidebar, .notif-island, #view-camera .cam-pro-bar { overflow: hidden; }
+    .sidebar::before, .notif-island::before, #view-camera .cam-pro-bar::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit;
+      pointer-events: none; z-index: 0;
+      background: radial-gradient(62% 110% at var(--lg-mx, 18%) var(--lg-my, 0%), rgba(255,255,255,.24) 0%, rgba(255,255,255,.06) 38%, transparent 72%);
+      opacity: .85; transition: opacity .25s ease;
+    }
     .cc-tile, #view-camera .cam-pro-bar { position: relative; }
-    .yb-lg-overlay {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      border-radius: inherit; pointer-events: none; z-index: 3;
-      mix-blend-mode: screen; opacity: .92;
-    }
-    /* Active tab pill styled as a crystal-clear liquid glass droplet lens (like ybouane/liquidglass demo) */
+    .yb-lg-overlay { display: none !important; }
+    /* Active tab pill: luminous transparent liquid-glass droplet (no solid green border) */
     .nav-indicator {
-      background: linear-gradient(160deg, rgba(255,255,255,.18) 0%, rgba(52,211,153,.10) 55%, rgba(125,211,252,.14) 100%) !important;
-      border: 1px solid rgba(255,255,255,.34) !important;
-      box-shadow: inset 0 1px 1px rgba(255,255,255,.45), inset 0 -1px 1px rgba(52,211,153,.28), 0 4px 16px -4px rgba(0,0,0,.45) !important;
+      background: linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.10) 100%) !important;
+      background-image: linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.10) 100%) !important;
+      border: 0 !important;
+      box-shadow:
+        inset 0 1px 1px rgba(255,255,255,.65),
+        inset 0 -1px 2px rgba(0,0,0,.25),
+        0 4px 14px rgba(0,0,0,.28) !important;
+      transition: transform .46s cubic-bezier(.34, 1.56, .64, 1), opacity .25s ease !important;
+    }
+    .nav-btn.active { color: #ffffff !important; }
+    .nav-btn.active svg { color: #34d399 !important; filter: drop-shadow(0 0 8px rgba(52, 211, 153, .55)); }
+    /* Sync top 5 Control cards with subtle specular top rim & luminous top glass gradient */
+    #view-control .device {
+      background-image: linear-gradient(180deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.02) 100%) !important;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 18px 40px -22px rgba(0,0,0,.72) !important;
     }
     .cc-tile.is-light.is-on { background-color: rgba(251,191,36,.22); }
     .cc-tile.is-mist.is-on { background-color: rgba(34,211,238,.20); }
@@ -6297,13 +6316,24 @@
     let activeViewName = null;
     let viewLeaveTimer = null;
 
+    let lastNavLeft = null, navStretchTimer = null;
     function updateNavIndicator() {
       const ind = $("nav-indicator"), list = $("nav-list");
       if (!ind || !list) return;
       const act = list.querySelector(".nav-btn.active");
       if (!act || !act.offsetWidth) { ind.style.opacity = "0"; return; }
       ind.style.opacity = "1";
-      ind.style.transform = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0) scale(${act.offsetWidth / 100}, ${act.offsetHeight / 44})`;
+      const sx = act.offsetWidth / 100, sy = act.offsetHeight / 44;
+      const target = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0) scale(${sx}, ${sy})`;
+      if (lastNavLeft !== null && lastNavLeft !== act.offsetLeft && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        clearTimeout(navStretchTimer);
+        const midX = (lastNavLeft + act.offsetLeft) * 0.5;
+        ind.style.transform = `translate3d(${midX}px, ${act.offsetTop}px, 0) scale(${(sx * 1.08).toFixed(4)}, ${(sy * 0.96).toFixed(4)})`;
+        navStretchTimer = setTimeout(() => { ind.style.transform = target; }, 95);
+      } else {
+        ind.style.transform = target;
+      }
+      lastNavLeft = act.offsetLeft;
     }
 
     function triggerViewSweep(dir) {
@@ -6524,15 +6554,15 @@
             filter = document.createElementNS(ns, "filter");
             filter.id = id;
             filter.setAttribute("color-interpolation-filters", "sRGB");
-            // True ybouane/liquidglass biconvex refraction + visible RGB chromatic dispersion at rounded rim
+            // Gentle edge-only refraction (scale 11/10/9) so center text stays crisp & undistorted
             filter.innerHTML =
               '<feImage x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="disp"/>' +
               '<feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="rSrc"/>' +
-              '<feDisplacementMap in="rSrc" in2="disp" scale="24" xChannelSelector="R" yChannelSelector="G" result="rOut"/>' +
+              '<feDisplacementMap in="rSrc" in2="disp" scale="11" xChannelSelector="R" yChannelSelector="G" result="rOut"/>' +
               '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="gSrc"/>' +
-              '<feDisplacementMap in="gSrc" in2="disp" scale="21" xChannelSelector="R" yChannelSelector="G" result="gOut"/>' +
+              '<feDisplacementMap in="gSrc" in2="disp" scale="10" xChannelSelector="R" yChannelSelector="G" result="gOut"/>' +
               '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="bSrc"/>' +
-              '<feDisplacementMap in="bSrc" in2="disp" scale="18" xChannelSelector="R" yChannelSelector="G" result="bOut"/>' +
+              '<feDisplacementMap in="bSrc" in2="disp" scale="9" xChannelSelector="R" yChannelSelector="G" result="bOut"/>' +
               '<feBlend in="rOut" in2="gOut" mode="screen" result="rg"/>' +
               '<feBlend in="rg" in2="bOut" mode="screen"/>';
             svg.append(filter);
@@ -6596,9 +6626,22 @@
               }
               mapCtx.putImageData(img, 0, 0);
               filter.firstElementChild.setAttribute("href", mapCanvas.toDataURL());
-              el.style.setProperty("--lens", "blur(1.5px) saturate(190%) brightness(1.06) url(#" + filter.id + ")");
+              el.style.setProperty("--lens", "blur(20px) saturate(190%) brightness(1.12) url(#" + filter.id + ")");
             }
           };
+          if (isPrimary) {
+            el.addEventListener("pointermove", (e) => {
+              if (e.pointerType !== "mouse") return;
+              const r = el.getBoundingClientRect();
+              if (!r.width || !r.height) return;
+              el.style.setProperty("--lg-mx", (((e.clientX - r.left) / r.width) * 100).toFixed(1) + "%");
+              el.style.setProperty("--lg-my", (((e.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
+            }, { passive: true });
+            el.addEventListener("pointerleave", () => {
+              el.style.setProperty("--lg-mx", "18%");
+              el.style.setProperty("--lg-my", "0%");
+            }, { passive: true });
+          }
           new ResizeObserver(renderPanel).observe(el);
         });
       };
