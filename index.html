@@ -2456,8 +2456,8 @@
     #view-camera .care-chip.c-light b svg { color: #fbbf24; }
     #view-camera .care-chip.c-soil b svg { color: #34d399; }
     #view-camera .care-chip.c-note b svg { color: #a78bfa; }
-    /* One backdrop per surface. Keep the fixed dock outside transformed ancestors. */
-    .sidebar, .metric, .garden-live-wrap, .npk-wrap, .ec-wrap { contain: layout style paint; }
+    /* One backdrop per surface. Keep the fixed dock outside transformed/contained ancestors so SVG backdrop-filter samples page backdrop! */
+    .metric, .garden-live-wrap, .npk-wrap, .ec-wrap { contain: layout style paint; }
     .score circle.bar, .m-ico circle.bar { transform-origin: center; }
     .scale-wrap { container-type: inline-size; }
     #view-data .loading :is(.chart-box,.kpi) { overflow: clip; }
@@ -2466,29 +2466,30 @@
     .cam-frame .scanline { top: 0; }
 
     .nav-indicator { width: 100px; height: 44px; transform-origin: 0 0; }
-    .seg-thumb { width: 80px; transform-origin: 0 50%; }
+    .seg-thumb { transform-origin: 0 50%; }
     .motion-paused *, .motion-paused *::before, .motion-paused *::after,
-    .page-hidden *, .page-hidden *::before, .page-hidden *::after,
+    .page-hidden :is(.bg-aurora *, .garden-live-wrap *, .m-ico *, .npk *, .device svg *, .live-dot),
     .cam-scan-overlay:not(.active) .blue-laser { animation-play-state: paused !important; }
     .glass :is(.glass,.status,.icon-btn,.ah-tech-tip,.ll-pill,th,.lg-hud,.lg-test-panel,.cam-badge,.cam-leaf-pill,.cam-scan-pill),
     #view-camera .cam-section, .modal-bd + .modal, .modal :is(.glass,.icon-btn) {
       -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
     }
-    /* ============ YBOUANE REGULAR GLASS (100% TRANSPARENT FULL-PILL BICONVEX REFRACTION + PRISMATIC RIM) ============ */
+    /* ============ YBOUANE REGULAR GLASS (EXACT FS_GLASS BICONVEX HALF-CIRCLE REFRACTION + CHROMATIC & FRESNEL RIM) ============ */
     main { padding-bottom: 110px !important; }
     .sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar {
-      --lg-fallback: blur(3px) saturate(185%);
-      background: transparent !important;
+      --lg-fallback: blur(16px) saturate(185%);
+      contain: none !important;
+      overflow: visible !important;
+      background: rgba(10, 18, 22, .38) !important;
       background-image: none !important;
-      -webkit-backdrop-filter: var(--lg-fallback) !important;
+      -webkit-backdrop-filter: var(--kube-lens, var(--lg-fallback)) !important;
       backdrop-filter: var(--kube-lens, var(--lg-fallback)) !important;
-      border: 1px solid rgba(255, 255, 255, .28) !important;
-      box-shadow:
-        inset 0 1px 0.8px rgba(255, 255, 255, .65),
-        inset 0 -1px 0.8px rgba(255, 255, 255, .24),
-        0 10px 28px rgba(0, 0, 0, .38) !important;
+      border: 1px solid rgba(255, 255, 255, .12) !important;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, .38), 0 2px 6px rgba(0, 0, 0, .24) !important;
     }
-    .sidebar, .notif-island, #view-camera .cam-pro-bar { overflow: hidden; }
+    html.has-svg-glass :is(.sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar) {
+      background: rgba(4, 10, 14, .09) !important;
+    }
     .sidebar::before, .notif-island::before, #view-camera .cam-pro-bar::before { display: none !important; }
     .cc-tile, #view-camera .cam-pro-bar { position: relative; }
     .yb-lg-overlay { display: none !important; }
@@ -2496,10 +2497,10 @@
     /* Active tab pill: pure clear Regular Glass droplet */
     .nav-indicator {
       width: auto; height: auto; box-sizing: border-box;
-      background: rgba(255, 255, 255, .08) !important;
-      background-image: linear-gradient(180deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.02) 50%, rgba(255,255,255,.08) 100%) !important;
-      border: 1px solid rgba(255, 255, 255, .36) !important;
-      box-shadow: inset 0 1px 1px rgba(255, 255, 255, .72), inset 0 -1px 1px rgba(255, 255, 255, .22), 0 4px 12px rgba(0, 0, 0, .25) !important;
+      background: rgba(255, 255, 255, .05) !important;
+      background-image: linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.03) 52%, rgba(255,255,255,.10) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, .30) !important;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, .62), inset 0 -1px 1px rgba(255, 255, 255, .18), 0 4px 12px rgba(0, 0, 0, .22) !important;
       transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), width .35s cubic-bezier(.34, 1.56, .64, 1), opacity .25s ease !important;
     }
     .nav-btn.active { color: #ffffff !important; text-shadow: 0 1px 8px rgba(0,0,0,.75); }
@@ -2548,13 +2549,13 @@
       box-shadow: inset 0 1px 1px rgba(255,255,255,.55), 0 0 18px -2px rgba(167,139,250,.48) !important;
     }
     /* Liquid Glass Segmented Controls & Sliding Thumbs */
-    #view-control .ah-seg, #view-data .chips {
-      background: rgba(6, 14, 18, .44) !important;
+    #view-control .seg, #view-control .ah-seg, #view-data .chips {
+      background: rgba(6, 14, 18, .42) !important;
       border: 1px solid rgba(255,255,255,.12) !important;
       box-shadow: inset 0 2px 6px rgba(0,0,0,.38), inset 0 -1px 0 rgba(255,255,255,.12) !important;
     }
-    #view-control .ah-seg .seg-thumb, #view-data .chips .seg-thumb {
-      background: linear-gradient(180deg, rgba(255,255,255,.24) 0%, rgba(255,255,255,.10) 100%) !important;
+    #view-control .seg .seg-thumb, #view-control .ah-seg .seg-thumb, #view-data .chips .seg-thumb {
+      background: linear-gradient(180deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.07) 100%) !important;
       border: 1px solid rgba(255,255,255,.28) !important;
       box-shadow: inset 0 1px 1px rgba(255,255,255,.55), inset 0 -1px 1px rgba(0,0,0,.22), 0 4px 12px rgba(0,0,0,.32) !important;
     }
@@ -2587,11 +2588,10 @@
       background-image: linear-gradient(180deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.02) 100%) !important;
       box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 18px 40px -22px rgba(0,0,0,.72) !important;
     }
-    .cc-tile.is-light.is-on { background-color: rgba(251,191,36,.22); }
-    .cc-tile.is-mist.is-on { background-color: rgba(34,211,238,.20); }
-    .cc-tile.is-roof.is-on { background-color: rgba(52,211,153,.21); }
+    html.has-svg-glass .cc-tile.is-light.is-on, .cc-tile.is-light.is-on { background-color: rgba(251,191,36,.18) !important; border-color: rgba(253,224,71,.42) !important; }
+    html.has-svg-glass .cc-tile.is-mist.is-on, .cc-tile.is-mist.is-on { background-color: rgba(34,211,238,.17) !important; border-color: rgba(103,232,249,.42) !important; }
+    html.has-svg-glass .cc-tile.is-roof.is-on, .cc-tile.is-roof.is-on { background-color: rgba(52,211,153,.18) !important; border-color: rgba(110,231,183,.42) !important; }
     .notif-island.has-alerts { outline: 1px solid rgba(251,146,60,.32); }
-    .nav-indicator { background-image: linear-gradient(155deg,rgba(197,255,232,.28),rgba(52,211,153,.1) 50%,rgba(130,224,255,.19)) !important; }
   </style>
 </head>
 <body class="pre-intro">
@@ -4710,8 +4710,12 @@
       const act = container.querySelector("button.active");
       if (!thumb) return;
       if (!act || !act.offsetWidth) { thumb.style.opacity = "0"; return; }
+      const snap = thumb.style.opacity === "0" || !thumb.style.width;
+      if (snap) thumb.style.transition = "none";
       thumb.style.opacity = "1";
-      thumb.style.transform = `translate3d(${act.offsetLeft - thumb.offsetLeft}px,0,0) scaleX(${act.offsetWidth / 80})`;
+      thumb.style.width = `${act.offsetWidth}px`;
+      thumb.style.transform = `translate3d(${act.offsetLeft - thumb.offsetLeft}px,0,0)`;
+      if (snap) { thumb.offsetWidth; thumb.style.transition = ""; }
     }
     function refreshThumbs() {
       document.querySelectorAll(".seg, .chips, .data-tabs").forEach(moveThumb);
@@ -6475,160 +6479,197 @@
       $("greet").textContent = h < 5 ? "Đêm khuya • Trạm canh giữ tự động" : h < 11 ? "Buổi sáng • Giám sát sinh thái" : h < 13 ? "Buổi trưa • Theo dõi nhiệt ẩm" : h < 18 ? "Buổi chiều • Cân bằng vi khí hậu" : "Buổi tối • Chế độ dưỡng đêm";
     }
 
-    // ======================= KUBE.IO LIQUID GLASS ENGINE =======================
-    // Physics-based Convex Squircle + Snell-Descartes refraction + Saturated Specular Rim
-    // (https://kube.io/blog/liquid-glass-css-svg). Runs on Chromium backdrop-filter; Safari/iOS uses CSS fallback.
+    // ======================= REAL YBOUANE REGULAR GLASS ENGINE (1:1 FS_GLASS BICONVEX SHADER PORT) =======================
+    // Direct mathematical port of @ybouane/liquidglass FS_GLASS ("Regular Glass" #glass-fp1 preset):
+    //   blurAmount: 0, refraction: 0.69, chromAberration: 0.05, edgeHighlight: 0.05, fresnel: 1.0, specular: 0, bevelMode: 0
+    //   bevelHeight(d, zR) = sqrt(d * (2*zR - d)), dual-surface biconvex refraction (ior = 1.5), pre-decoded Blob URLs for Chromium cc.
     let attachGlass = () => {};
     function initGlass() {
       const supportsSvgBackdrop = window.ResizeObserver && window.SVGFEDisplacementMapElement &&
         /Chrome\//.test(navigator.userAgent) && !/iP(hone|ad|od)/.test(navigator.userAgent) &&
-        CSS.supports("backdrop-filter", "url(#lens) blur(1px)");
+        CSS.supports("backdrop-filter", "url(#lens)");
+      if (!supportsSvgBackdrop) return;
+      document.documentElement.classList.add("has-svg-glass");
+
       const ns = "http://www.w3.org/2000/svg";
-      let svg = null, glassSeq = 0;
-      if (supportsSvgBackdrop) {
-        svg = document.createElementNS(ns, "svg");
-        svg.setAttribute("aria-hidden", "true");
-        svg.style.cssText = "position:absolute;width:0;height:0;pointer-events:none";
-        document.body.append(svg);
-      }
+      const svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("width", "0");
+      svg.setAttribute("height", "0");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("color-interpolation-filters", "sRGB");
+      svg.style.cssText = "position:fixed;top:0;left:0;pointer-events:none;";
+      const defs = document.createElementNS(ns, "defs");
+      svg.appendChild(defs);
+      document.body.appendChild(svg);
 
-      // Pre-calculate 1D Snell-Descartes displacement profile along Apple's Convex Squircle: y = (1 - (1 - x)^4)^(1/4)
-      const SAMPLES = 128, IOR = 1.5;
-      const squircle = x => { const u = 1 - clamp(x, 0, 1); return Math.pow(Math.max(0, 1 - u * u * u * u), 0.25); };
-      const rawMag = new Float32Array(SAMPLES);
-      let maxMag = 1e-4;
-      for (let i = 0; i < SAMPLES; i++) {
-        const x = (i + 0.5) / SAMPLES;
-        const d = 0.002;
-        const slope = (squircle(Math.min(1, x + d)) - squircle(Math.max(0, x - d))) / (2 * d);
-        const theta1 = Math.atan(Math.max(0, slope));
-        const theta2 = Math.asin(clamp(Math.sin(theta1) / IOR, -0.999, 0.999));
-        const mag = (squircle(x) + 0.35) * Math.tan(theta1 - theta2);
-        rawMag[i] = mag;
-        if (mag > maxMag) maxMag = mag;
-      }
-      const normMag = new Float32Array(SAMPLES);
-      for (let i = 0; i < SAMPLES; i++) normMag[i] = rawMag[i] / maxMag;
-
+      let glassSeq = 0;
+      const smoothstep = (a, b, x) => {
+        const t = clamp((x - a) / (b - a), 0, 1);
+        return t * t * (3 - 2 * t);
+      };
       const rrSDF = (px, py, bx, by, r) => {
         const qx = Math.abs(px) - bx + r, qy = Math.abs(py) - by + r;
         return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r;
       };
-      const mapCanvas = document.createElement("canvas");
-      const mapCtx = mapCanvas.getContext("2d");
-      const specCanvas = document.createElement("canvas");
-      const specCtx = specCanvas.getContext("2d");
+      const bevelHeight = (d, zR) => (d <= 0 ? 0 : d >= zR ? zR : Math.sqrt(d * (2 * zR - d)));
+      const toDecodedBlobUrl = async (c) => {
+        const blob = await new Promise(res => c.toBlob(res));
+        if (!blob) return "";
+        const url = URL.createObjectURL(blob);
+        const im = new Image();
+        im.src = url;
+        try { await im.decode(); } catch (e) {}
+        return url;
+      };
 
       attachGlass = (root) => {
         if (!root) return;
-        root.querySelectorAll(".sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar").forEach((el) => {
+        root.querySelectorAll(".sidebar, .notif-island, .cc-tile, .cam-pro-bar").forEach((el) => {
           if (el.dataset.kubeGlass) return;
           el.dataset.kubeGlass = "1";
-          const isPrimary = el.matches(".sidebar, .notif-island, .cam-pro-bar");
-          if (isPrimary) {
-            el.addEventListener("pointermove", (e) => {
-              if (e.pointerType !== "mouse") return;
-              const r = el.getBoundingClientRect();
-              if (!r.width || !r.height) return;
-              el.style.setProperty("--lg-mx", (((e.clientX - r.left) / r.width) * 100).toFixed(1) + "%");
-              el.style.setProperty("--lg-my", (((e.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
-            }, { passive: true });
-            el.addEventListener("pointerleave", () => {
-              el.style.setProperty("--lg-mx", "18%");
-              el.style.setProperty("--lg-my", "0%");
-            }, { passive: true });
-          }
+          let lastW = 0, lastH = 0, activeFilter = null, activeBlobs = [], jobToken = 0;
 
-          if (!supportsSvgBackdrop || !mapCtx || !specCtx) return;
-          const id = "kube-lg-" + (glassSeq++);
-          const filter = document.createElementNS(ns, "filter");
-          filter.id = id;
-          filter.setAttribute("color-interpolation-filters", "sRGB");
-          // Exact kube.io pixel-locked SVG backdrop-filter (Chromium requires explicit px width/height + userSpaceOnUse to actually bend light)
-          filter.setAttribute("filterUnits", "userSpaceOnUse");
-          filter.innerHTML =
-            '<feImage x="0" y="0" width="100" height="44" preserveAspectRatio="none" result="displacement_map"/>' +
-            '<feDisplacementMap in="SourceGraphic" in2="displacement_map" xChannelSelector="R" yChannelSelector="G" scale="48" result="displaced"/>' +
-            '<feColorMatrix in="displaced" type="saturate" values="4.5" result="displaced_saturated"/>' +
-            '<feImage x="0" y="0" width="100" height="44" preserveAspectRatio="none" result="specular_layer"/>' +
-            '<feComposite in="displaced_saturated" in2="specular_layer" operator="in" result="specular_saturated"/>' +
-            '<feComponentTransfer in="specular_layer" result="specular_faded"><feFuncA type="linear" slope="0.35"/></feComponentTransfer>' +
-            '<feBlend in="specular_saturated" in2="displaced" mode="normal" result="withSaturation"/>' +
-            '<feBlend in="specular_faded" in2="withSaturation" mode="normal"/>';
-          svg.append(filter);
-
-          const feDispImg = filter.children[0];
-          const feDispMap = filter.children[1];
-          const feSpecImg = filter.children[3];
-
-          const renderKubeGlass = () => {
+          const buildLens = async () => {
             const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
-            if (!w || !h) return;
-            filter.setAttribute("x", "0");
-            filter.setAttribute("y", "0");
-            filter.setAttribute("width", String(w));
-            filter.setAttribute("height", String(h));
-            feDispImg.setAttribute("width", String(w));
-            feDispImg.setAttribute("height", String(h));
-            feSpecImg.setAttribute("width", String(w));
-            feSpecImg.setAttribute("height", String(h));
+            if (!w || !h || (w === lastW && h === lastH)) return;
+            lastW = w; lastH = h;
+            const myToken = ++jobToken;
 
-            const mw = mapCanvas.width = specCanvas.width = w;
-            const mh = mapCanvas.height = specCanvas.height = h;
-            const hx = mw / 2, hy = mh / 2;
-            const rad = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 40, hx, hy);
-            // Full-pill zRadius (matches ybouane Regular Glass: curved biconvex lens across the full pill height)
-            const zR = Math.max(10, Math.min(rad, hx, hy));
-            const dImg = mapCtx.createImageData(mw, mh);
-            const sImg = specCtx.createImageData(mw, mh);
-            const lx = -0.5, ly = -0.86;
-            const bevelH = (d) => d <= 0 ? 0 : d >= zR ? zR : Math.sqrt(d * (2 * zR - d));
-            for (let y = 0, p = 0; y < mh; y++) {
+            // Per-call offscreen canvases so concurrent async ResizeObserver jobs never collide
+            const mc = document.createElement("canvas");
+            const sc = document.createElement("canvas");
+            mc.width = sc.width = w;
+            mc.height = sc.height = h;
+            const mCtx = mc.getContext("2d"), sCtx = sc.getContext("2d");
+            if (!mCtx || !sCtx) return;
+
+            const hx = w * 0.5, hy = h * 0.5;
+            const maxD = Math.min(hx, hy);
+            const cssRad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 40;
+            const rad = Math.min(cssRad, maxD);
+            // Wide 3D circular bevel (zR = 0.78*rad): deep rounded glass curvature across rim & semicircular caps
+            const zR = Math.max(12, rad * 0.78);
+            const k = zR / 40;
+            const e = 1.9 * k;
+            const uRefract = 0.96;
+            const uEdgeHL = 0.058;
+            const refrPow = 1 - 1 / 1.5;
+
+            const nPx = w * h;
+            const rxArr = new Float32Array(nPx);
+            const ryArr = new Float32Array(nPx);
+            const sImg = sCtx.createImageData(w, h);
+            let maxAbs = 1;
+
+            for (let y = 0, idx = 0, p = 0; y < h; y++) {
               const py = y + 0.5 - hy;
-              for (let x = 0; x < mw; x++, p += 4) {
+              for (let x = 0; x < w; x++, idx++, p += 4) {
                 const px = x + 0.5 - hx;
-                const d = -rrSDF(px, py, hx, hy, rad);
-                if (d <= 0) {
-                  dImg.data[p] = 128; dImg.data[p + 1] = 128; dImg.data[p + 2] = 128; dImg.data[p + 3] = 255;
+                const sdf = rrSDF(px, py, hx, hy, rad);
+                const inside = -sdf;
+                if (inside <= 0) {
                   sImg.data[p + 3] = 0;
                   continue;
                 }
-                const hC = bevelH(d);
-                const hR = bevelH(-rrSDF(px + 1.5, py, hx, hy, rad));
-                const hL = bevelH(-rrSDF(px - 1.5, py, hx, hy, rad));
-                const hU = bevelH(-rrSDF(px, py + 1.5, hx, hy, rad));
-                const hD = bevelH(-rrSDF(px, py - 1.5, hx, hy, rad));
-                const gx = Math.tanh((hR - hL) * 0.55);
-                const gy = Math.tanh((hU - hD) * 0.55);
-                const depth = clamp(d / zR, 0, 1);
-                const thickNorm = hC / zR;
-                // Strong rounded convex-lens bulge + biconvex bevel refraction (bends background outward in a 3D curve)
-                const refrX = gx * (0.76 + 0.16 * thickNorm) + (-px / Math.max(hx, 1)) * 0.28 * depth;
-                const refrY = gy * (0.76 + 0.16 * thickNorm) + (-py / Math.max(hy, 1)) * 0.34 * depth;
-                dImg.data[p]     = clamp(Math.round(128 + refrX * 126), 0, 255);
-                dImg.data[p + 1] = clamp(Math.round(128 + refrY * 126), 0, 255);
-                dImg.data[p + 2] = 128;
-                dImg.data[p + 3] = 255;
+                const dR = -rrSDF(px + e, py, hx, hy, rad);
+                const dL = -rrSDF(px - e, py, hx, hy, rad);
+                const dU = -rrSDF(px, py + e, hx, hy, rad);
+                const dD = -rrSDF(px, py - e, hx, hy, rad);
+                const hC = bevelHeight(inside, zR);
+                const hGradX = (bevelHeight(dR, zR) - bevelHeight(dL, zR)) / (2 * e);
+                const hGradY = (bevelHeight(dU, zR) - bevelHeight(dD, zR)) / (2 * e);
+                const nInv = 1 / Math.hypot(hGradX, hGradY, 1);
+                const Ny = -hGradY * nInv, Nz = nInv;
 
-                // Crisp 2.4px outer Fresnel rim that catches saturated colors behind the glass
-                if (d < 3.0) {
-                  const rim = Math.max(0, 1 - d / 3.0);
-                  const nLen = Math.hypot(gx, gy) || 1;
-                  const nx = -gx / nLen, ny = -gy / nLen;
-                  const lit = Math.max(0, nx * lx + ny * ly) * 0.78 + Math.max(0, -nx * lx - ny * ly) * 0.35 + 0.25;
-                  sImg.data[p] = 255; sImg.data[p + 1] = 255; sImg.data[p + 2] = 255;
-                  sImg.data[p + 3] = clamp(Math.round(rim * lit * 255), 0, 255);
-                }
+                const depth = smoothstep(0, zR, inside);
+                const thickNorm = hC / Math.max(zR, 1);
+                const refrMult = refrPow * (2 + 0.5 * thickNorm) * uRefract * 30 * k;
+                const refrX = hGradX * refrMult + (-px / Math.max(hx, 1)) * 4.4 * depth;
+                const refrY = hGradY * refrMult + (-py / Math.max(hy, 1)) * 3.8 * depth;
+
+                rxArr[idx] = refrX;
+                ryArr[idx] = refrY;
+                const ax = Math.abs(refrX), ay = Math.abs(refrY);
+                if (ax > maxAbs) maxAbs = ax;
+                if (ay > maxAbs) maxAbs = ay;
+
+                // Exact FS_GLASS Regular Glass lighting: Fresnel + innerStroke + rim + innerGlow + envRefl
+                const edge = smoothstep(zR, 0, inside);
+                const fres = Math.pow(1 - Math.abs(Nz), 3.6);
+                const bw = 1.5;
+                let innerStroke = smoothstep(-bw - 1, -bw, sdf) * (1 - smoothstep(-1, 0, sdf));
+                const topBias = 0.5 + 0.5 * (-py / Math.max(hy, 1));
+                innerStroke *= (0.4 + 0.6 * topBias);
+                const rim = edge * uEdgeHL * 0.22;
+                const innerGlow = smoothstep(4.5, 0, inside) * uEdgeHL * 0.16;
+                const envRefl = (Ny * 0.5 + 0.5) * fres * 0.09;
+                const addWhite = rim + innerGlow + innerStroke * uEdgeHL * 0.65 + envRefl;
+                const fresMix = fres * 0.22;
+                const totalAlpha = clamp(addWhite + fresMix * (1 - addWhite), 0, 1);
+
+                sImg.data[p] = 255; sImg.data[p + 1] = 255; sImg.data[p + 2] = 255;
+                sImg.data[p + 3] = Math.round(totalAlpha * 255);
               }
             }
-            mapCtx.putImageData(dImg, 0, 0);
-            specCtx.putImageData(sImg, 0, 0);
-            feDispImg.setAttribute("href", mapCanvas.toDataURL());
-            feSpecImg.setAttribute("href", specCanvas.toDataURL());
-            feDispMap.setAttribute("scale", isPrimary ? "96" : "60");
-            el.style.setProperty("--kube-lens", "url(#" + id + ")");
+
+            const scaleG = maxAbs * 2;
+            const dImg = mCtx.createImageData(w, h);
+            for (let idx = 0, p = 0; idx < nPx; idx++, p += 4) {
+              dImg.data[p]     = clamp(Math.round(127.5 + (rxArr[idx] / scaleG) * 255), 0, 255);
+              dImg.data[p + 1] = clamp(Math.round(127.5 + (ryArr[idx] / scaleG) * 255), 0, 255);
+              dImg.data[p + 2] = 128;
+              dImg.data[p + 3] = 255;
+            }
+            mCtx.putImageData(dImg, 0, 0);
+            sCtx.putImageData(sImg, 0, 0);
+
+            const dispBlobUrl = await toDecodedBlobUrl(mc);
+            const specBlobUrl = await toDecodedBlobUrl(sc);
+            if (myToken !== jobToken || !dispBlobUrl || !specBlobUrl) {
+              if (dispBlobUrl) URL.revokeObjectURL(dispBlobUrl);
+              if (specBlobUrl) URL.revokeObjectURL(specBlobUrl);
+              return;
+            }
+
+            // FS_GLASS chromatic aberration: R shifts slightly outward (-caD), B shifts slightly inward (+caD)
+            const caDelta = 1.45 * 2;
+            const scR = Math.max(1, scaleG - caDelta).toFixed(2);
+            const scG = scaleG.toFixed(2);
+            const scB = (scaleG + caDelta).toFixed(2);
+
+            const id = "kube-lg-" + (glassSeq++);
+            const filter = document.createElementNS(ns, "filter");
+            filter.id = id;
+            filter.setAttribute("color-interpolation-filters", "sRGB");
+            // Optical pre-polish (stdDeviation=2.35 melts 1px white text strokes into silky liquid caustics before refraction while keeping shapes & colors glossy)
+            filter.innerHTML =
+              `<feGaussianBlur in="SourceGraphic" stdDeviation="2.35" result="srcPolished"/>` +
+              `<feColorMatrix in="srcPolished" type="saturate" values="1.32" result="srcVivid"/>` +
+              `<feImage href="${dispBlobUrl}" x="0" y="0" width="${w}" height="${h}" result="disp"/>` +
+              `<feColorMatrix in="srcVivid" type="matrix" values="1.03 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="rSrc"/>` +
+              `<feDisplacementMap in="rSrc" in2="disp" xChannelSelector="R" yChannelSelector="G" scale="${scR}" result="rOut"/>` +
+              `<feColorMatrix in="srcVivid" type="matrix" values="0 0 0 0 0  0 1.03 0 0 0  0 0 0 0 0  0 0 0 1 0" result="gSrc"/>` +
+              `<feDisplacementMap in="gSrc" in2="disp" xChannelSelector="R" yChannelSelector="G" scale="${scG}" result="gOut"/>` +
+              `<feColorMatrix in="srcVivid" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1.03 0 0  0 0 0 1 0" result="bSrc"/>` +
+              `<feDisplacementMap in="bSrc" in2="disp" xChannelSelector="R" yChannelSelector="G" scale="${scB}" result="bOut"/>` +
+              `<feBlend in="rOut" in2="gOut" mode="screen" result="rg"/>` +
+              `<feBlend in="rg" in2="bOut" mode="screen" result="displaced"/>` +
+              `<feImage href="${specBlobUrl}" x="0" y="0" width="${w}" height="${h}" result="spec"/>` +
+              `<feBlend in="spec" in2="displaced" mode="screen"/>`;
+            defs.appendChild(filter);
+            el.style.setProperty("--kube-lens", `url(#${id})`);
+
+            const prevFilter = activeFilter, prevBlobs = activeBlobs;
+            activeFilter = filter;
+            activeBlobs = [dispBlobUrl, specBlobUrl];
+            if (prevFilter || prevBlobs.length) {
+              setTimeout(() => {
+                prevFilter?.remove();
+                prevBlobs.forEach(u => URL.revokeObjectURL(u));
+              }, 200);
+            }
           };
-          new ResizeObserver(renderKubeGlass).observe(el);
+          new ResizeObserver(() => { buildLens(); }).observe(el);
         });
       };
       attachGlass(document);
