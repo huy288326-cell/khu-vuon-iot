@@ -1657,7 +1657,7 @@
 
     /* 3. Dynamic Island / Stacked Notification Center */
     .notif-backdrop {
-      position: fixed; inset: 0; z-index: 68;
+      position: fixed; inset: 0; z-index: 100;
       background: rgba(4, 10, 14, .48);
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       opacity: 0; pointer-events: none;
@@ -1665,10 +1665,13 @@
     }
     .notif-backdrop.show { opacity: 1; pointer-events: auto; }
     .notif-wrap {
-      position: relative; z-index: 70;
+      position: relative; z-index: 70; pointer-events: none;
       display: flex; justify-content: center; margin: 0 auto 14px;
     }
+    /* Chỉ khung thông báo nhận thao tác, hai khoảng trống để nền bên dưới nhận. */
+    .notif-backdrop.show + .notif-wrap { z-index: 101; }
     .notif-island {
+      pointer-events: auto;
       width: min(100%, 440px); border-radius: 26px; overflow: hidden;
       background: rgba(14, 24, 30, .78);
       backdrop-filter: blur(12px) saturate(180%); -webkit-backdrop-filter: blur(12px) saturate(180%);
@@ -3014,13 +3017,13 @@
       <div class="notif-backdrop" id="notif-backdrop" onclick="toggleNotifIsland(false)"></div>
       <div class="notif-wrap">
         <div class="notif-island" id="notif-island">
-          <button type="button" class="notif-head" onclick="toggleNotifIsland()" aria-expanded="false" id="notif-head-btn">
+          <button type="button" class="notif-head" onclick="toggleNotifIsland()" aria-expanded="false" aria-controls="notif-body" id="notif-head-btn">
             <span class="notif-dot"></span>
             <span class="notif-summary" id="notif-summary">Mọi chỉ số khu vườn đang ổn định</span>
             <span class="notif-count" id="notif-count">0</span>
             <span class="notif-chev">▾</span>
           </button>
-          <div class="notif-body" id="notif-body"></div>
+          <div class="notif-body" id="notif-body" aria-hidden="true"></div>
         </div>
       </div>
 
@@ -5228,6 +5231,11 @@
       island.classList.toggle("expanded", open);
       if (bg) bg.classList.toggle("show", open);
       if (btn) btn.setAttribute("aria-expanded", String(open));
+      $("notif-body").setAttribute("aria-hidden", String(!open));
+      document.querySelector(".sidebar").inert = open;
+      $("views-stage").inert = open;
+      document.querySelector(".topbar").inert = open;
+      if (!open) btn?.focus({ preventScroll: true });
     }
 
     function updateNotificationIsland(latest, vals, raining) {
@@ -7708,7 +7716,10 @@
       });
       document.addEventListener("keydown", (e) => {
         if (!splashDone && (e.key === "Escape" || e.key === " " || e.key === "Enter")) { hideSplash(true); return; }
-        if (e.key === "Escape") closeDetail();
+        if (e.key === "Escape") {
+          if ($("notif-island").classList.contains("expanded")) toggleNotifIsland(false);
+          else closeDetail();
+        }
       });
       addEventListener("resize", refreshThumbs);
       tickClock(); setInterval(() => { tickClock(); syncGardenSceneFromLive(); }, 1000);
