@@ -2275,7 +2275,7 @@
     #view-data .tag svg { width: 12px; height: 12px; flex: none; }
 
     /* ============ CAMERA PRO / APPLE GLASSMORPHISM ============ */
-    #view-camera { padding-bottom: 100px; }
+    #view-camera { padding-bottom: 110px; }
     #view-camera .cam-section {
       padding: 22px; border-radius: 28px !important;
       background: rgba(255, 255, 255, .045) !important;
@@ -2294,8 +2294,12 @@
     #view-camera .cam-head h2 .muted { font-size: .78rem; font-weight: 500; color: rgba(203, 224, 216, .62); }
     #view-camera .cam-head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     #view-camera .cam-head-right .status {
+      display: inline-flex; align-items: center; gap: 8px;
       padding: 5px 12px; border-radius: 999px; font-size: .74rem; font-weight: 600;
       border: 1px solid rgba(255, 255, 255, .09); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    }
+    #view-camera .cam-head-right .status::before {
+      position: static !important; margin: 0 !important; flex: none;
     }
     /* Header LIVE / STANDBY glass chip (no red pill inside video frame) */
     #view-camera .cam-badge {
@@ -2326,18 +2330,19 @@
       color: #fecaca; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
     }
     #view-camera .cam-badge.rec::before { background: #ef4444; animation: camLivePulse 1.2s ease-out infinite; }
-    /* Clean viewfinder */
+    /* Clean viewfinder — compact 16:9 so Camera Control Bar always sits cleanly above Floating Dock */
     #view-camera .cam-frame {
       background: radial-gradient(circle at 50% 45%, rgba(15, 32, 28, .72), rgba(4, 10, 12, .96));
       border: 1px solid rgba(255, 255, 255, .09); border-radius: 24px;
-      min-height: 310px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+      aspect-ratio: 16 / 9; max-height: 360px; min-height: 240px; width: 100%;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
     }
     #view-camera .cam-frame::before, #view-camera .cam-frame::after,
     #view-camera .cam-reticle::before, #view-camera .cam-reticle::after {
       border-color: rgba(255, 255, 255, .28) !important; border-width: 1.5px !important;
     }
     #view-camera .cam-frame img {
-      opacity: 0; transition: opacity .28s ease; min-height: 0;
+      opacity: 0; transition: opacity .28s ease; min-height: 0; max-height: 360px;
     }
     #view-camera .cam-frame.has-frame img { opacity: 1; }
     #view-camera .cam-empty {
@@ -2350,7 +2355,7 @@
     #view-camera .cam-frame.has-frame .cam-empty { opacity: 0; }
     /* Apple Camera Pro floating glass pill bar */
     #view-camera .cam-pro-bar {
-      margin: 14px auto 0; width: fit-content; max-width: 100%;
+      margin: 14px auto 24px; width: fit-content; max-width: 100%;
       display: flex; align-items: center; justify-content: center; gap: 16px;
       padding: 8px 14px; border-radius: 999px;
       background: rgba(15, 25, 31, .64);
@@ -2469,41 +2474,34 @@
     #view-camera .cam-section, .modal-bd + .modal, .modal :is(.glass,.icon-btn) {
       -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
     }
-    /* Apple Liquid Glass: 3D multi-layer specular rim + subtle edge refraction + pointer-reactive sheen */
+    /* Dark Liquid Glass (crisp dark translucent glass, no milky haze or SVG text blur) */
+    main { padding-bottom: 110px !important; }
     .sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar {
-      --frost: blur(20px) saturate(190%) brightness(1.12);
       --lg-mx: 18%; --lg-my: 0%;
-      background-color: transparent !important;
-      background-image: linear-gradient(180deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.04) 45%, rgba(255,255,255,.08) 100%) !important;
-      -webkit-backdrop-filter: var(--frost) !important;
-      backdrop-filter: var(--lens, var(--frost)) !important;
-      border: 1px solid rgba(255,255,255,.18) !important;
-      box-shadow:
-        inset 0 1px 1px 0 rgba(255,255,255,.55),
-        inset 0 -1px 1px 0 rgba(255,255,255,.22),
-        inset 0 0 16px 0 rgba(255,255,255,.08),
-        0 12px 36px rgba(0,0,0,.45),
-        0 2px 8px rgba(0,0,0,.25) !important;
+      background: rgba(10, 18, 22, .58) !important;
+      background-image: none !important;
+      -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+      backdrop-filter: blur(22px) saturate(180%) !important;
+      border: 1px solid rgba(255, 255, 255, .14) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 16px 40px rgba(0, 0, 0, .6) !important;
     }
     .sidebar, .notif-island, #view-camera .cam-pro-bar { overflow: hidden; }
     .sidebar::before, .notif-island::before, #view-camera .cam-pro-bar::before {
       content: ""; position: absolute; inset: 0; border-radius: inherit;
       pointer-events: none; z-index: 0;
-      background: radial-gradient(62% 110% at var(--lg-mx, 18%) var(--lg-my, 0%), rgba(255,255,255,.24) 0%, rgba(255,255,255,.06) 38%, transparent 72%);
-      opacity: .85; transition: opacity .25s ease;
+      background: radial-gradient(55% 95% at var(--lg-mx, 18%) var(--lg-my, 0%), rgba(255,255,255,.10) 0%, transparent 70%);
+      opacity: .75;
     }
     .cc-tile, #view-camera .cam-pro-bar { position: relative; }
     .yb-lg-overlay { display: none !important; }
-    /* Active tab pill: luminous transparent liquid-glass droplet (no solid green border) */
+    /* Active tab pill: crisp dark-glass pill with ultra-thin emerald rim (never stretched) */
     .nav-indicator {
-      background: linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.10) 100%) !important;
-      background-image: linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.10) 100%) !important;
-      border: 0 !important;
-      box-shadow:
-        inset 0 1px 1px rgba(255,255,255,.65),
-        inset 0 -1px 2px rgba(0,0,0,.25),
-        0 4px 14px rgba(0,0,0,.28) !important;
-      transition: transform .46s cubic-bezier(.34, 1.56, .64, 1), opacity .25s ease !important;
+      width: auto; height: auto; box-sizing: border-box;
+      background: rgba(255, 255, 255, .12) !important;
+      background-image: none !important;
+      border: 1px solid rgba(52, 211, 153, .45) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3) !important;
+      transition: transform .42s cubic-bezier(.34, 1.56, .64, 1), width .35s cubic-bezier(.34, 1.56, .64, 1), opacity .25s ease !important;
     }
     .nav-btn.active { color: #ffffff !important; }
     .nav-btn.active svg { color: #34d399 !important; filter: drop-shadow(0 0 8px rgba(52, 211, 153, .55)); }
@@ -6316,24 +6314,15 @@
     let activeViewName = null;
     let viewLeaveTimer = null;
 
-    let lastNavLeft = null, navStretchTimer = null;
     function updateNavIndicator() {
       const ind = $("nav-indicator"), list = $("nav-list");
       if (!ind || !list) return;
       const act = list.querySelector(".nav-btn.active");
       if (!act || !act.offsetWidth) { ind.style.opacity = "0"; return; }
       ind.style.opacity = "1";
-      const sx = act.offsetWidth / 100, sy = act.offsetHeight / 44;
-      const target = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0) scale(${sx}, ${sy})`;
-      if (lastNavLeft !== null && lastNavLeft !== act.offsetLeft && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        clearTimeout(navStretchTimer);
-        const midX = (lastNavLeft + act.offsetLeft) * 0.5;
-        ind.style.transform = `translate3d(${midX}px, ${act.offsetTop}px, 0) scale(${(sx * 1.08).toFixed(4)}, ${(sy * 0.96).toFixed(4)})`;
-        navStretchTimer = setTimeout(() => { ind.style.transform = target; }, 95);
-      } else {
-        ind.style.transform = target;
-      }
-      lastNavLeft = act.offsetLeft;
+      ind.style.width = act.offsetWidth + "px";
+      ind.style.height = act.offsetHeight + "px";
+      ind.style.transform = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0)`;
     }
 
     function triggerViewSweep(dir) {
@@ -6409,240 +6398,25 @@
       $("greet").textContent = h < 5 ? "Đêm khuya • Trạm canh giữ tự động" : h < 11 ? "Buổi sáng • Giám sát sinh thái" : h < 13 ? "Buổi trưa • Theo dõi nhiệt ẩm" : h < 18 ? "Buổi chiều • Cân bằng vi khí hậu" : "Buổi tối • Chế độ dưỡng đêm";
     }
 
-    // ======================= APPLE LIQUID GLASS (ybouane/liquidglass WebGL + Biconvex RGB Refraction) =======================
-    // Ported from https://github.com/ybouane/liquidglass (rrSDF + half-circle bevelHeight + dual-surface biconvex
-    // refraction + RGB chromatic dispersion + 4-light Blinn-Phong specular + Fresnel + top-biased inner stroke).
-    // Uses 1 shared offscreen WebGL 1 context rendered only on resize (0% per-frame loop cost).
+    // Pointer-reactive soft glass sheen only (SVG feDisplacementMap disabled to keep Dock text & colors crisp)
     let attachGlass = () => {};
     function initGlass() {
-      if (!window.ResizeObserver) return;
-      let glassSeq = 0;
-
-      // 1) Shared WebGL 1 optical lighting shader (works on Chromium, Safari & iOS)
-      const glCanvas = document.createElement("canvas");
-      const gl = glCanvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true });
-      let glProg = null, glLoc = null;
-      if (gl) {
-        const vsSrc = `attribute vec2 a_pos; varying vec2 v_uv; void main(){ v_uv=a_pos*0.5+0.5; gl_Position=vec4(a_pos,0.0,1.0); }`;
-        const fsSrc = `
-          precision highp float;
-          varying vec2 v_uv;
-          uniform vec2 u_size;
-          uniform float u_radius;
-          uniform float u_zRadius;
-          uniform float u_fresnel;
-          uniform float u_spec;
-          uniform float u_edgeHL;
-          uniform float u_chroma;
-          float rrSDF(vec2 p, vec2 b, float r){
-            vec2 q = abs(p) - b + vec2(r);
-            return min(max(q.x, q.y), 0.0) + length(max(q, vec2(0.0))) - r;
-          }
-          float bevelHeight(float d, float zR){
-            if (d <= 0.0) return 0.0;
-            if (d >= zR) return zR;
-            return sqrt(d * (2.0 * zR - d));
-          }
-          void main(){
-            vec2 half_ = u_size * 0.5;
-            vec2 localPx = vec2(v_uv.x - 0.5, 0.5 - v_uv.y) * u_size;
-            float r = min(u_radius, min(half_.x, half_.y));
-            float sdf = rrSDF(localPx, half_, r);
-            if (sdf > 0.5) discard;
-            float mask = 1.0 - smoothstep(-1.2, 0.5, sdf);
-            float inside = max(-sdf, 0.0);
-            float maxD = min(half_.x, half_.y);
-            float edge = smoothstep(min(maxD * 0.24, 10.0), 0.0, inside);
-            float zR = min(u_zRadius, maxD);
-            float e = 1.5;
-            float hR = bevelHeight(-rrSDF(localPx + vec2(e, 0.0), half_, r), zR);
-            float hL = bevelHeight(-rrSDF(localPx - vec2(e, 0.0), half_, r), zR);
-            float hU = bevelHeight(-rrSDF(localPx + vec2(0.0, e), half_, r), zR);
-            float hD = bevelHeight(-rrSDF(localPx - vec2(0.0, e), half_, r), zR);
-            vec2 hGrad = clamp(vec2(hR - hL, hU - hD) / (2.0 * e), -2.2, 2.2);
-            vec3 N = normalize(vec3(-hGrad, 1.0));
-            // Tight Fresnel & Blinn-Phong specular strictly on the curved glass bevel (0% center haze)
-            float fres = pow(1.0 - abs(N.z), 4.5) * u_fresnel * edge;
-            vec3 V = vec3(0.0, 0.0, 1.0);
-            float sp1 = pow(max(dot(N, normalize(vec3(0.35, 0.8, 1.0) + V)), 0.0), 96.0);
-            float sp2 = pow(max(dot(N, normalize(vec3(-0.35, -0.65, 1.0) + V)), 0.0), 64.0) * 0.28;
-            float sp4 = pow(max(dot(N, normalize(vec3(0.0, 0.92, 0.38) + V)), 0.0), 120.0) * 0.55;
-            float totalSpec = (sp1 + sp2 + sp4) * u_spec * edge;
-            // Razor-thin 1.2px top-biased inner rim + subtle prismatic Fresnel edge
-            float innerStroke = smoothstep(-2.0, -1.1, sdf) * (1.0 - smoothstep(-0.7, 0.0, sdf));
-            float topBias = 0.5 + 0.5 * (-localPx.y / max(half_.y, 1.0));
-            innerStroke *= (0.28 + 0.72 * topBias);
-            float rim = pow(edge, 2.2) * u_edgeHL * 0.22;
-            vec3 prism = vec3(
-              max(N.x, 0.0) * 0.65 + 0.35,
-              0.92,
-              max(-N.x, 0.0) * 0.75 + 0.45
-            ) * fres * u_chroma;
-            vec3 col = vec3(totalSpec) + vec3(rim) * vec3(0.88, 0.98, 1.0)
-                     + vec3(innerStroke * u_edgeHL * 0.95) + prism;
-            float alpha = clamp(max(max(col.r, col.g), col.b), 0.0, 0.85) * mask;
-            gl_FragColor = vec4(col * alpha, alpha);
-          }`;
-        const compile = (type, src) => {
-          const s = gl.createShader(type);
-          gl.shaderSource(s, src); gl.compileShader(s);
-          return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
-        };
-        const vs = compile(gl.VERTEX_SHADER, vsSrc), fs = compile(gl.FRAGMENT_SHADER, fsSrc);
-        if (vs && fs) {
-          glProg = gl.createProgram();
-          gl.attachShader(glProg, vs); gl.attachShader(glProg, fs); gl.linkProgram(glProg);
-          if (gl.getProgramParameter(glProg, gl.LINK_STATUS)) {
-            const buf = gl.createBuffer();
-            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-            const loc = gl.getAttribLocation(glProg, "a_pos");
-            gl.enableVertexAttribArray(loc);
-            gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-            glLoc = {
-              size: gl.getUniformLocation(glProg, "u_size"),
-              radius: gl.getUniformLocation(glProg, "u_radius"),
-              zRadius: gl.getUniformLocation(glProg, "u_zRadius"),
-              fresnel: gl.getUniformLocation(glProg, "u_fresnel"),
-              spec: gl.getUniformLocation(glProg, "u_spec"),
-              edgeHL: gl.getUniformLocation(glProg, "u_edgeHL"),
-              chroma: gl.getUniformLocation(glProg, "u_chroma")
-            };
-          } else { glProg = null; }
-        }
-      }
-
-      // 2) Chromium live backdrop biconvex refraction + 3-channel RGB chromatic aberration (SVG filter)
-      const supportsSvgBackdrop = window.SVGFEDisplacementMapElement &&
-        /Chrome\//.test(navigator.userAgent) && !/iP(hone|ad|od)/.test(navigator.userAgent) &&
-        CSS.supports("backdrop-filter", "url(#lens) blur(1px)");
-      const ns = "http://www.w3.org/2000/svg";
-      let svg = null;
-      if (supportsSvgBackdrop) {
-        svg = document.createElementNS(ns, "svg");
-        svg.setAttribute("aria-hidden", "true");
-        svg.style.cssText = "position:absolute;width:0;height:0;pointer-events:none";
-        document.body.append(svg);
-      }
-
-      const rrSDF = (px, py, bx, by, r) => {
-        const qx = Math.abs(px) - bx + r, qy = Math.abs(py) - by + r;
-        return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r;
-      };
-      const bevelH = (d, zR) => d <= 0 ? 0 : d >= zR ? zR : Math.sqrt(d * (2 * zR - d));
-
-      const mapCanvas = document.createElement("canvas");
-      const mapCtx = mapCanvas.getContext("2d");
-
       attachGlass = (root) => {
         if (!root) return;
-        root.querySelectorAll(".sidebar, .notif-island, .cc-tile, #view-camera .cam-pro-bar").forEach((el) => {
+        root.querySelectorAll(".sidebar, .notif-island, #view-camera .cam-pro-bar").forEach((el) => {
           if (el.dataset.ybGlass) return;
           el.dataset.ybGlass = "1";
-          const i = glassSeq++;
-          const isPrimary = el.matches(".sidebar, .notif-island, .cam-pro-bar");
-          let overlay = null, filter = null;
-          if (glProg) {
-            overlay = document.createElement("img");
-            overlay.className = "yb-lg-overlay";
-            overlay.alt = "";
-            overlay.setAttribute("aria-hidden", "true");
-            el.append(overlay);
-          }
-          if (supportsSvgBackdrop && isPrimary && mapCtx) {
-            const id = "yb-lg-" + i;
-            filter = document.createElementNS(ns, "filter");
-            filter.id = id;
-            filter.setAttribute("color-interpolation-filters", "sRGB");
-            // Gentle edge-only refraction (scale 11/10/9) so center text stays crisp & undistorted
-            filter.innerHTML =
-              '<feImage x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="disp"/>' +
-              '<feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="rSrc"/>' +
-              '<feDisplacementMap in="rSrc" in2="disp" scale="11" xChannelSelector="R" yChannelSelector="G" result="rOut"/>' +
-              '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="gSrc"/>' +
-              '<feDisplacementMap in="gSrc" in2="disp" scale="10" xChannelSelector="R" yChannelSelector="G" result="gOut"/>' +
-              '<feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="bSrc"/>' +
-              '<feDisplacementMap in="bSrc" in2="disp" scale="9" xChannelSelector="R" yChannelSelector="G" result="bOut"/>' +
-              '<feBlend in="rOut" in2="gOut" mode="screen" result="rg"/>' +
-              '<feBlend in="rg" in2="bOut" mode="screen"/>';
-            svg.append(filter);
-          }
-
-          const renderPanel = () => {
-            const w = el.offsetWidth, h = el.offsetHeight;
-            if (!w || !h) return;
-            const cs = getComputedStyle(el);
-            const rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 26, w / 2, h / 2);
-            const zR = Math.min(rad, Math.min(w, h) * 0.42, 24);
-
-            if (glProg && overlay) {
-              const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-              glCanvas.width = Math.max(2, Math.round(w * dpr));
-              glCanvas.height = Math.max(2, Math.round(h * dpr));
-              gl.viewport(0, 0, glCanvas.width, glCanvas.height);
-              gl.clearColor(0, 0, 0, 0);
-              gl.clear(gl.COLOR_BUFFER_BIT);
-              gl.useProgram(glProg);
-              gl.uniform2f(glLoc.size, w, h);
-              gl.uniform1f(glLoc.radius, rad);
-              gl.uniform1f(glLoc.zRadius, zR);
-              gl.uniform1f(glLoc.fresnel, isPrimary ? 0.45 : 0.32);
-              gl.uniform1f(glLoc.spec, isPrimary ? 0.28 : 0.20);
-              gl.uniform1f(glLoc.edgeHL, isPrimary ? 0.34 : 0.24);
-              gl.uniform1f(glLoc.chroma, isPrimary ? 0.16 : 0.10);
-              gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-              overlay.src = glCanvas.toDataURL();
-            }
-
-            if (filter && mapCtx) {
-              const mw = mapCanvas.width = Math.max(2, Math.ceil(w / 2));
-              const mh = mapCanvas.height = Math.max(2, Math.ceil(h / 2));
-              const hx = mw / 2, hy = mh / 2;
-              const mr = Math.min(rad / 2, hx, hy);
-              const mz = Math.max(4, Math.min(zR / 2, 10));
-              const img = mapCtx.createImageData(mw, mh);
-              const refrPow = 1 - 1 / 1.5; // IOR 1.5 biconvex glass
-              for (let y = 0, p = 0; y < mh; y++) {
-                const py = y + 0.5 - hy;
-                for (let x = 0; x < mw; x++, p += 4) {
-                  const px = x + 0.5 - hx;
-                  const dC = -rrSDF(px, py, hx, hy, mr);
-                  if (dC <= 0.5) { img.data[p] = 128; img.data[p + 1] = 128; img.data[p + 3] = 255; continue; }
-                  const hC = bevelH(dC, mz);
-                  const hR = bevelH(-rrSDF(px + 1.2, py, hx, hy, mr), mz);
-                  const hL = bevelH(-rrSDF(px - 1.2, py, hx, hy, mr), mz);
-                  const hU = bevelH(-rrSDF(px, py + 1.2, hx, hy, mr), mz);
-                  const hD = bevelH(-rrSDF(px, py - 1.2, hx, hy, mr), mz);
-                  // Smooth normalized bevel gradient (prevents hard clamping band at rim)
-                  const gx = Math.tanh((hR - hL) * 0.42);
-                  const gy = Math.tanh((hU - hD) * 0.42);
-                  const rimFade = clamp((dC - 0.5) / 1.5, 0, 1);
-                  const thickNorm = hC / mz;
-                  const factor = refrPow * (1.8 + 0.4 * thickNorm) * 124 * rimFade;
-                  img.data[p]     = clamp(Math.round(128 + gx * factor), 0, 255);
-                  img.data[p + 1] = clamp(Math.round(128 + gy * factor), 0, 255);
-                  img.data[p + 3] = 255;
-                }
-              }
-              mapCtx.putImageData(img, 0, 0);
-              filter.firstElementChild.setAttribute("href", mapCanvas.toDataURL());
-              el.style.setProperty("--lens", "blur(20px) saturate(190%) brightness(1.12) url(#" + filter.id + ")");
-            }
-          };
-          if (isPrimary) {
-            el.addEventListener("pointermove", (e) => {
-              if (e.pointerType !== "mouse") return;
-              const r = el.getBoundingClientRect();
-              if (!r.width || !r.height) return;
-              el.style.setProperty("--lg-mx", (((e.clientX - r.left) / r.width) * 100).toFixed(1) + "%");
-              el.style.setProperty("--lg-my", (((e.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
-            }, { passive: true });
-            el.addEventListener("pointerleave", () => {
-              el.style.setProperty("--lg-mx", "18%");
-              el.style.setProperty("--lg-my", "0%");
-            }, { passive: true });
-          }
-          new ResizeObserver(renderPanel).observe(el);
+          el.addEventListener("pointermove", (e) => {
+            if (e.pointerType !== "mouse") return;
+            const r = el.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            el.style.setProperty("--lg-mx", (((e.clientX - r.left) / r.width) * 100).toFixed(1) + "%");
+            el.style.setProperty("--lg-my", (((e.clientY - r.top) / r.height) * 100).toFixed(1) + "%");
+          }, { passive: true });
+          el.addEventListener("pointerleave", () => {
+            el.style.setProperty("--lg-mx", "18%");
+            el.style.setProperty("--lg-my", "0%");
+          }, { passive: true });
         });
       };
       attachGlass(document);
