@@ -153,7 +153,7 @@
     }
     .icon-btn:hover { background: var(--glass-2); transform: scale(1.08); }
     .icon-btn svg { width: 18px; height: 18px; }
-    .icon-btn.spin svg { animation: spin .8s var(--ease); }
+    #refresh-btn.spin svg { animation: spin .8s var(--ease); }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* ============ VIEW + HIỆU ỨNG XUẤT HIỆN ============ */
@@ -1668,73 +1668,100 @@
       backdrop-filter: blur(12px) saturate(160%); -webkit-backdrop-filter: blur(12px) saturate(160%);
     }
 
-    /* 3. Dynamic Island / Stacked Notification Center */
+    /* Chuông nằm bên phải cả khi tiêu đề và trạng thái tách thành hai dòng. */
+    @media (max-width: 640px) {
+      .topbar { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 7px 10px; padding-bottom: 13px; }
+      .topbar .page-title { margin-top: 0; font-size: clamp(1.04rem,5.15vw,1.25rem); }
+      .top-right { display: contents; }
+      .top-right .status { grid-column: 1; justify-self: start; max-width: 100%; padding-block: 5px; }
+      .notif-wrap { grid-column: 2; grid-row: 1 / 3; }
+    }
+    .notif-wrap { position: relative; flex: none; z-index: 101; }
+    .notif-wrap .notif-head { width: 46px; height: 46px; color: #f2fffc; }
+    .notif-head svg { width: 26px; height: 26px; transform-origin: 50% 14%; }
+    .notif-head[aria-expanded="true"] { --pool: .42; --hue: 100 245 204; color: #b2ffea; }
+    /* Số cảnh báo nằm trên vành kính, độc lập với chuyển động của chuông. */
+    .notif-badge {
+      position: absolute; top: -5px; right: -5px; z-index: 1;
+      display: grid; place-items: center; min-width: 21px; height: 21px; padding: 0 5px;
+      font-size: 12px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums;
+      color: white; text-shadow: 0 1px 2px #84052788;
+      border-radius: 999px; opacity: 0; transform: scale(.5);
+      background: radial-gradient(ellipse 58% 30% at 35% 5%, #ffffff9e, transparent 94%),
+        radial-gradient(ellipse 70% 35% at 58% 108%, #ffb287, transparent),
+        linear-gradient(155deg, #ff6573, #ec183f 56%, #c40d33);
+      box-shadow: inset 0 0 0 1px #ffdfd988, 0 0 0 1.5px #0d242b, 0 2px 6px #29000866;
+      transition: opacity .18s, transform .35s var(--spring);
+    }
+    .has-alerts .notif-badge { opacity: 1; transform: scale(1); }
+    .notif-badge:empty { pointer-events: none; }
+    @media (prefers-reduced-motion: no-preference) {
+      .app-entered .has-alerts .notif-head[aria-expanded="false"] svg { animation: bellRing 4.6s ease-in-out infinite; }
+      .app-entered .has-alerts .notif-head[aria-expanded="false"] .notif-badge::after {
+        content: ""; position: absolute; inset: -1px; border: 1px solid #ff657c;
+        border-radius: inherit; pointer-events: none; animation: bellPulse 4.6s ease-out infinite;
+      }
+    }
+    @keyframes bellRing {
+      0%, 19%, 100% { transform: rotate(0); }
+      3% { transform: rotate(19deg); } 6% { transform: rotate(-17deg); }
+      9% { transform: rotate(12deg); } 12% { transform: rotate(-9deg); }
+      15% { transform: rotate(5deg); } 17% { transform: rotate(-2deg); }
+    }
+    @keyframes bellPulse {
+      0% { transform: scale(1); opacity: .75; }
+      21%, 100% { transform: scale(1.42); opacity: 0; }
+    }
     .notif-backdrop {
-      position: fixed; inset: 0; z-index: 100;
-      background: rgba(4, 10, 14, .48);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      opacity: 0; pointer-events: none;
-      transition: opacity .35s ease;
+      position: fixed; inset: 0; z-index: 100; background: rgb(1 11 16 / 42%);
+      -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+      opacity: 0; pointer-events: none; touch-action: none; transition: opacity .22s;
     }
     .notif-backdrop.show { opacity: 1; pointer-events: auto; }
-    .notif-wrap {
-      position: relative; z-index: 70; pointer-events: none;
-      display: flex; justify-content: center; margin: 0 auto 14px;
-    }
-    /* Chỉ khung thông báo nhận thao tác, hai khoảng trống để nền bên dưới nhận. */
-    .notif-backdrop.show + .notif-wrap { z-index: 101; }
+    html:has(.notif-backdrop.show) { overflow-y: hidden; }
     .notif-island {
-      pointer-events: auto;
-      width: min(100%, 440px); border-radius: 26px; overflow: hidden;
-      background: rgba(14, 24, 30, .78);
-      backdrop-filter: blur(12px) saturate(180%); -webkit-backdrop-filter: blur(12px) saturate(180%);
-      border: 0; border-top: 1px solid rgba(255, 255, 255, .14);
-      box-shadow: 0 18px 46px -14px rgba(0, 0, 0, .75);
-      transition: transform .48s cubic-bezier(.34, 1.56, .64, 1);
-      transform-origin: 50% 0%;
-    }
-    .notif-island.has-alerts {
-      box-shadow: 0 18px 46px -14px rgba(251, 146, 60, .26), 0 12px 30px -10px rgba(0, 0, 0, .72);
+      position: absolute; top: calc(100% + 14px); right: 0; width: min(380px, 100vw - 28px);
+      display: flex; flex-direction: column; max-height: min(500px, 100vh - 124px);
+      max-height: min(500px, 100dvh - 124px); border-radius: 24px; overflow: hidden;
+      color: #f0fffa; transform-origin: calc(100% - 23px) top;
+      opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-6px) scale(.94);
+      transition: transform .3s var(--ease-out-expo), opacity .18s, visibility 0s .18s;
     }
     .notif-island.expanded {
-      transform: scale(1.03);
-      background: rgba(15, 26, 33, .92);
-      box-shadow: 0 32px 80px -16px rgba(0, 0, 0, .88);
+      opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+      transition-delay: 0s;
     }
-    .notif-head {
-      width: 100%; display: flex; align-items: center; gap: 10px;
-      padding: 10px 16px; background: transparent; border: 0; color: #f0fdf4;
-      cursor: pointer; text-align: left; font-size: .82rem; font-weight: 600;
-    }
-    .notif-dot {
-      width: 8px; height: 8px; border-radius: 50%; flex: none;
-      background: #34d399; box-shadow: 0 0 10px #34d399;
-    }
-    .notif-island.has-alerts .notif-dot {
-      background: #fb923c; box-shadow: 0 0 12px #fb923c; animation: ping 1.8s infinite;
-    }
-    .notif-summary { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #ecfdf5; }
+    .notif-heading, .notif-tools { display: flex; align-items: center; flex: none; }
+    .notif-heading { gap: 9px; padding: 10px 12px 6px 19px; }
+    .notif-heading h2 { font-size: 1rem; letter-spacing: -.02em; }
     .notif-count {
-      font-family: var(--font-mono); font-size: .68rem; font-weight: 700;
-      padding: 3px 8px; border-radius: 999px;
-      background: rgba(255, 255, 255, .1); color: #a7f3d0;
+      font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: #71ebbc1a; color: #9ef5ce;
     }
-    .notif-island.has-alerts .notif-count { background: rgba(251, 146, 60, .22); color: #fed7aa; }
-    .notif-chev { color: rgba(255, 255, 255, .5); transition: transform .4s cubic-bezier(.34, 1.56, .64, 1); font-size: .78rem; }
-    .notif-island.expanded .notif-chev { transform: rotate(180deg); }
-    .notif-body {
-      transform-origin: top; transform: scaleY(.75); max-height: 0; opacity: 0; overflow: hidden; padding: 0 12px;
-      transition: transform .45s cubic-bezier(.22, 1, .36, 1), opacity .3s ease;
+    .has-alerts .notif-count { background: #ff607526; color: #ffb3bc; }
+    .notif-island button {
+      background: transparent; color: #c6e6df; border: 0; cursor: pointer; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; gap: 6px; font-size: .76rem; font-weight: 600;
     }
-    .notif-island.expanded .notif-body { transform: none; max-height: 320px; opacity: 1; padding: 2px 12px 12px; }
+    .notif-island button:hover, .notif-island button:focus-visible { background: #ddfff812; color: #fff; }
+    .notif-island button svg { width: 16px; height: 16px; }
+    .notif-close { width: 36px; height: 36px; margin-left: auto; }
+    .notif-body { overflow-y: auto; overscroll-behavior: contain; padding: 0 12px; }
     .notif-item {
-      display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; margin-top: 6px;
-      border-radius: 16px; background: rgba(255, 255, 255, .055);
-      font-size: .8rem; line-height: 1.45; color: #d1fae5;
+      --tone: 108 237 187; display: flex; align-items: flex-start; gap: 11px; padding: 13px;
+      border-radius: 15px; background: rgb(var(--tone) / 9%);
+      font-size: .8rem; line-height: 1.48; color: #d0e1de; text-wrap: pretty;
     }
-    .notif-item.warn { background: rgba(251, 146, 60, .12); color: #ffedd5; }
-    .notif-item.bad { background: rgba(244, 63, 94, .14); color: #ffe4e6; }
-    .notif-item b { display: block; font-size: .82rem; color: #fff; margin-bottom: 1px; }
+    .notif-item + .notif-item { margin-top: 6px; }
+    .notif-item.warn { --tone: 255 180 93; }
+    .notif-item.bad { --tone: 255 99 121; }
+    .notif-item.info { --tone: 111 207 255; }
+    .notif-item svg { width: 21px; height: 21px; flex: none; color: rgb(var(--tone)); }
+    .notif-item b { display: block; font-size: .85rem; color: #fff; margin-bottom: 3px; }
+    .notif-tools { padding: 8px 12px 10px; }
+    .notif-tools button { flex: 1; min-height: 38px; }
+    .notif-tools button + button { position: relative; }
+    .notif-tools button + button::before { content: ""; position: absolute; left: 0; height: 14px; border-left: 1px solid #ffffff24; }
 
     /* 4. Hero Backdrop tràn viền (Live Garden Scene làm nền, chữ & điểm sức khỏe nổi tự nhiên) */
     .hero.hero-apple {
@@ -2536,7 +2563,8 @@
 
     .seg-thumb { transform-origin: 0 50%; }
     .motion-paused *, .motion-paused *::before, .motion-paused *::after,
-    .page-hidden :is(.bg-aurora *, .garden-live-wrap *, .m-ico *, .npk *, .device svg *, .live-dot),
+    .page-hidden :is(.bg-aurora *, .garden-live-wrap *, .m-ico *, .npk *, .device svg *, .live-dot, .notif-head svg),
+    .page-hidden .notif-badge::after,
     .cam-scan-overlay:not(.active) .blue-laser { animation-play-state: paused !important; }
     .glass :is(.glass,.status,.icon-btn,.ah-tech-tip,.ll-pill,th,.lg-hud,.lg-test-panel,.cam-badge,.cam-leaf-pill,.cam-scan-pill),
     #view-camera .cam-section, .modal-bd + .modal, .modal :is(.glass,.icon-btn) {
@@ -2556,9 +2584,8 @@
       -webkit-backdrop-filter: blur(5px) saturate(155%);
       backdrop-filter: var(--optical-filter,blur(5px) saturate(155%));
     }
-    .notif-island, #view-camera .cam-pro-bar { position: relative; }
-    .notif-island.expanded { background-color: rgba(10,27,34,.85) !important; }
-    .notif-island.has-alerts { --hue: 255 172 93; }
+    #view-camera .cam-pro-bar { position: relative; }
+    .notif-island.expanded { background-color: rgba(10,27,34,.92) !important; }
     /* Mảng lá dưới hàng nút tạo chi tiết để mặt kính bẻ cong trên nền tối. */
     .cc-grid {
       position: relative; isolation: isolate;
@@ -3008,6 +3035,7 @@
     </nav>
 
     <main>
+      <div class="notif-backdrop" id="notif-backdrop" aria-hidden="true" onclick="toggleNotifIsland(false)"></div>
       <header class="topbar">
         <div>
           <div class="greet" id="greet">Xin chào</div>
@@ -3016,28 +3044,40 @@
         <div class="top-right">
           <div class="clock" id="clock">--:--</div>
           <div class="status" id="last-update">Đang kết nối...</div>
-          <button class="icon-btn" onclick="replayIntro()" title="Xem lại hiệu ứng mở đầu" aria-label="Xem lại hiệu ứng mở đầu">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-          </button>
-          <button class="icon-btn refresh-btn" id="refresh-btn" onclick="manualRefresh()" title="Làm mới">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
-          </button>
+          <div class="notif-wrap">
+            <button class="icon-btn notif-head" type="button" id="notif-head-btn" onclick="toggleNotifIsland()"
+              aria-expanded="false" aria-controls="notif-island" aria-label="Thông báo" title="Thông báo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 18c2-2.6 2.5-4.2 2.5-8.1a6.5 6.5 0 0 1 13 0c0 3.9.5 5.5 2.5 8.1Z" fill="currentColor" fill-opacity=".12"/>
+                <path d="M12 1.9v1.5M9.5 18v.8a2.5 2.5 0 0 0 5 0V18"/>
+              </svg>
+              <span class="notif-badge" id="notif-badge" aria-hidden="true"></span>
+            </button>
+            <section class="notif-island" id="notif-island" aria-labelledby="notif-title" aria-hidden="true" inert>
+              <div class="notif-heading">
+                <h2 id="notif-title">Thông báo</h2>
+                <span class="notif-count" id="notif-count">0</span>
+                <button type="button" class="notif-close" aria-label="Đóng thông báo" onclick="toggleNotifIsland(false)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg>
+                </button>
+              </div>
+              <div class="notif-body" id="notif-body" tabindex="0" aria-label="Danh sách thông báo">
+                <div class="notif-item">Đang chờ dữ liệu cảm biến…</div>
+              </div>
+              <div class="notif-tools">
+                <button type="button" id="refresh-btn" onclick="manualRefresh()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/></svg>
+                  Làm mới
+                </button>
+                <button type="button" onclick="toggleNotifIsland(false); replayIntro()">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16l13-8Z"/></svg>
+                  Xem lại mở đầu
+                </button>
+              </div>
+            </section>
+          </div>
         </div>
       </header>
-
-      <!-- Dynamic Island / Trung tâm thông báo xếp chồng -->
-      <div class="notif-backdrop" id="notif-backdrop" onclick="toggleNotifIsland(false)"></div>
-      <div class="notif-wrap">
-        <div class="notif-island" id="notif-island">
-          <button type="button" class="notif-head" onclick="toggleNotifIsland()" aria-expanded="false" aria-controls="notif-body" id="notif-head-btn">
-            <span class="notif-dot"></span>
-            <span class="notif-summary" id="notif-summary">Mọi chỉ số khu vườn đang ổn định</span>
-            <span class="notif-count" id="notif-count">0</span>
-            <span class="notif-chev">▾</span>
-          </button>
-          <div class="notif-body" id="notif-body" aria-hidden="true"></div>
-        </div>
-      </div>
 
       <div class="views-stage" id="views-stage">
       <!-- ===================== TỔNG QUAN ===================== -->
@@ -5237,52 +5277,63 @@
     }
 
     function toggleNotifIsland(force) {
-      const island = $("notif-island"), bg = $("notif-backdrop"), btn = $("notif-head-btn");
-      if (!island) return;
-      const open = typeof force === "boolean" ? force : !island.classList.contains("expanded");
+      const island = $("notif-island"), btn = $("notif-head-btn");
+      const open = force ?? !island.classList.contains("expanded");
+      if (!open) btn.focus({ preventScroll: true });
       island.classList.toggle("expanded", open);
-      if (bg) bg.classList.toggle("show", open);
-      if (btn) btn.setAttribute("aria-expanded", String(open));
-      $("notif-body").setAttribute("aria-hidden", String(!open));
+      island.inert = !open;
+      island.setAttribute("aria-hidden", String(!open));
+      btn.setAttribute("aria-expanded", String(open));
+      $("notif-backdrop").classList.toggle("show", open);
       document.querySelector(".sidebar").inert = open;
       $("views-stage").inert = open;
-      document.querySelector(".topbar").inert = open;
-      if (!open) btn?.focus({ preventScroll: true });
+      if (open) $("notif-body").scrollTop = 0;
     }
 
+    const notifPaths = {
+      soil: "M3 20h18M12 20v-6M12 14C6 14 3 11 3 6c6 0 9 3 9 8ZM12 11c0-5 3-8 9-8 0 5-3 8-9 8Z",
+      temp: "M9 14V5a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0ZM12 10v8M18 6h2M18 10h2",
+      hum: "M12 2C10 5 5 10 5 14a7 7 0 0 0 14 0c0-4-5-9-7-12ZM8.5 14a3.5 3.5 0 0 0 3.5 3.5",
+      rain: "M6 14a4 4 0 0 1 0-8 6 6 0 0 1 11.6 1A3.5 3.5 0 1 1 18 14M9 14l-2 5M14 14l-3 8M17 17l-1 3",
+      roof: "M3 3l18 18M3 9a15 15 0 0 1 3-2M10 5a16 16 0 0 1 11 4M6 13a10 10 0 0 1 4-2M16 11l2 2M9 17a5 5 0 0 1 6 0M12 20v.5",
+      ok: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM7.5 12l3 3 6-6"
+    };
+
     function updateNotificationIsland(latest, vals, raining) {
-      const island = $("notif-island"), sum = $("notif-summary"), cnt = $("notif-count"), body = $("notif-body");
-      if (!island || !body) return;
+      const btn = $("notif-head-btn"), cnt = $("notif-count"), body = $("notif-body");
       const alerts = [];
       if (!isNaN(vals.soil) && vals.soil < 35) {
-        alerts.push({ level: vals.soil < 20 ? "bad" : "warn", ico: "🏜️", title: `Độ ẩm đất khô (${Math.round(vals.soil)}%)`, desc: "Cần tưới nước hoặc bật phun sương để giữ ẩm cho rễ." });
+        alerts.push({ level: vals.soil < 20 ? "bad" : "warn", ico: "soil", title: `Độ ẩm đất thấp (${Math.round(vals.soil)}%)`, desc: "Cần tưới nước hoặc bật phun sương để giữ ẩm cho rễ." });
       }
       if (!isNaN(vals.temp) && vals.temp > 32) {
-        alerts.push({ level: "warn", ico: "🌡️", title: `Nhiệt độ cao (${vals.temp.toFixed(1)}°C)`, desc: "Nên phun sương làm mát vi khí hậu khu vườn." });
+        alerts.push({ level: "warn", ico: "temp", title: `Nhiệt độ cao (${vals.temp.toFixed(1)}°C)`, desc: "Nên phun sương làm mát vi khí hậu khu vườn." });
       }
       if (!isNaN(vals.hum) && vals.hum < 45) {
-        alerts.push({ level: "warn", ico: "💧", title: `Không khí khô (${Math.round(vals.hum)}%)`, desc: "Độ ẩm không khí thấp hơn ngưỡng tối ưu." });
+        alerts.push({ level: "warn", ico: "hum", title: `Không khí khô (${Math.round(vals.hum)}%)`, desc: "Độ ẩm không khí thấp hơn ngưỡng tối ưu." });
       }
       if (raining) {
-        alerts.push({ level: "info", ico: "🌧️", title: "Trời đang mưa", desc: "Hệ thống sẽ tự đóng mái che nếu đang ở chế độ Tự động." });
+        alerts.push({ level: "info", ico: "rain", title: "Trời đang mưa", desc: "Hệ thống sẽ tự đóng mái che nếu đang ở chế độ Tự động." });
       }
       const roofChipTxt = ($("chip-roof")?.textContent || "").toUpperCase();
       if (roofChipTxt.includes("MẤT KẾT NỐI") || roofChipTxt.includes("OFFLINE")) {
-        alerts.push({ level: "bad", ico: "📡", title: "Mái che: Mất kết nối", desc: "Kiểm tra nguồn hoặc Wi-Fi của bộ điều khiển mái che." });
+        alerts.push({ level: "bad", ico: "roof", title: "Mái che: Mất kết nối", desc: "Kiểm tra nguồn hoặc Wi-Fi của bộ điều khiển mái che." });
       }
 
-      island.classList.toggle("has-alerts", alerts.length > 0);
-      setText(cnt, String(alerts.length));
       const alertKey = alerts.map(a => a.title).join("|");
       if (body._alerts !== alertKey) {
         body._alerts = alertKey;
-        if (!alerts.length) {
-          sum.textContent = "Mọi chỉ số khu vườn đang ổn định 🌿";
-          body.innerHTML = `<div class="notif-item"><span>✅</span><div><b>Hệ thống hoạt động bình thường</b>Nhiệt độ, độ ẩm và các cảm biến đều trong vùng an toàn.</div></div>`;
-        } else {
-          sum.textContent = alerts.length === 1 ? alerts[0].title : `${alerts.length} cảnh báo • ${alerts[0].title}`;
-          body.innerHTML = alerts.map(a => `<div class="notif-item ${a.level}"><span>${a.ico}</span><div><b>${a.title}</b>${a.desc}</div></div>`).join("");
-        }
+        btn.closest(".notif-wrap").classList.toggle("has-alerts", alerts.length > 0);
+        const label = alerts.length ? `Thông báo (${alerts.length})` : "Không có thông báo";
+        btn.setAttribute("aria-label", label);
+        btn.title = label;
+        setText($("notif-badge"), alerts.length || "");
+        setText(cnt, alerts.length);
+        const items = alerts.length ? alerts : [{
+          level: "ok", ico: "ok", title: "Khu vườn đang ổn định", desc: "Hiện không có cảnh báo từ cảm biến."
+        }];
+        body.innerHTML = items.map(a => `<div class="notif-item ${a.level}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${notifPaths[a.ico]}"/></svg>
+          <div><b>${a.title}</b>${a.desc}</div></div>`).join("");
       }
       // Quầng sáng cảnh báo dịu cho các thẻ cảm biến đang warn/bad
       ["temp", "hum", "soil"].forEach(k => {
@@ -7305,7 +7356,7 @@
 
     let motionObserver, syncFx = () => {};
     function observeMotion(root) {
-      root.querySelectorAll(".garden-live-wrap,.metric,.npk-wrap,.ec-wrap,.device,.cc-tile,.cam-frame").forEach(el => motionObserver?.observe(el));
+      root.querySelectorAll(".garden-live-wrap,.metric,.npk-wrap,.ec-wrap,.device,.cc-tile,.cam-frame,.notif-head").forEach(el => motionObserver?.observe(el));
     }
     function initMotion() {
       if (window.IntersectionObserver) {
