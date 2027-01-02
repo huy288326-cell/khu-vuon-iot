@@ -1971,7 +1971,7 @@
 
     /* Header thiết bị + dấu chấm trạng thái + tooltip kỹ thuật ẩn gọn */
     #view-control .dev-head {
-      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; z-index: 2;
     }
     .ah-title-wrap { position: relative; min-width: 0; }
     .ah-title-row {
@@ -1987,7 +1987,7 @@
       transition: none;
     }
     .ah-hw-dot.ok { background: #34d399; box-shadow: 0 0 9px rgba(52, 211, 153, .85); }
-    .ah-hw-dot.err { background: #fb7185; box-shadow: 0 0 9px rgba(244, 63, 94, .85); }
+    .ah-hw-dot.err { background: #ff4052; box-shadow: 0 0 9px rgba(255, 54, 74, .85); }
     .ah-sub-state {
       display: block; margin-top: 3px; font-size: .76rem; font-weight: 500;
       color: rgba(203, 224, 216, .68);
@@ -2001,7 +2001,7 @@
     .ah-tech-tip {
       position: absolute; left: 0; top: calc(100% + 6px); z-index: 30;
       min-width: 230px; max-width: 290px; padding: 10px 12px; border-radius: 16px;
-      background: rgba(11, 20, 26, .92); border: 1px solid rgba(255, 255, 255, .12);
+      background: rgba(11, 20, 26, .98); border: 1px solid rgba(255, 255, 255, .12);
       backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
       box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .82);
       font-size: .72rem; line-height: 1.5; color: #cbd5e1;
@@ -3580,6 +3580,7 @@
                 <span class="ah-sub-state" id="roof-pill">--</span>
                 <div class="ah-tech-tip" onclick="event.stopPropagation()">
                   <div class="ah-chip-tag">ESP32 • Động cơ mái</div>
+                  <div class="hw-line" id="roof-hw-status">Đang chờ ESP32…</div>
                   <div class="card-sub" id="roof-status">Chế độ: -- | Lệnh: --</div>
                 </div>
               </div>
@@ -3780,7 +3781,7 @@
             <div class="dev-head">
               <div class="ah-title-wrap" onclick="this.classList.toggle('tip-open')">
                 <div class="ah-title-row"><h3>Đèn chiếu sáng</h3><span class="ah-hw-dot" id="dot-light" title="Trạng thái kết nối"></span></div>
-                <span class="ah-sub-state" id="light-pill">--</span>
+                <span class="ah-sub-state" id="light-pill">Chờ đồng bộ chế độ</span>
                 <div class="ah-tech-tip" onclick="event.stopPropagation()">
                   <div class="ah-chip-tag">ESP32 • GPIO21</div>
                   <div class="card-sub" id="light-status">Chế độ: -- | Đèn: --</div>
@@ -3833,7 +3834,7 @@
                 </g></g>
               </svg>
             </div>
-            <div class="seg" id="light-seg">
+            <div class="seg" id="light-seg" role="group" aria-label="Chế độ đèn" aria-describedby="light-pill">
               <span class="seg-thumb"></span>
               <button data-v="AUTO" onclick="sendControl('lightMode=AUTO')">Tự động</button>
               <button data-v="MANUAL" onclick="sendControl('lightMode=MANUAL')">Thủ công</button>
@@ -4670,6 +4671,17 @@
     }
     let mistMqttClient = null;
     const LIGHT_ALLOWED_IP = "192.168.1.84"; // shortcut: hard-pinned DHCP IP, change if router reassigns .84
+    // Chỉ dùng lựa chọn cũ để vẽ giao diện. Không coi đó là phản hồi mới của đèn.
+    const LIGHT_MODE_KEY = "garden_light_mode";
+    function parseLightMode(value) {
+      const mode = String(value ?? "").trim().toUpperCase();
+      return mode === "AUTO" || mode === "MANUAL" ? mode : null;
+    }
+    let lastLightMode = null;
+    try { lastLightMode = parseLightMode(localStorage.getItem(LIGHT_MODE_KEY)); } catch {}
+    function displayedLightMode() {
+      return ctrlState.lightMode || lastLightMode || "AUTO";
+    }
     // Mỗi thiết bị có lệnh và mốc đọc riêng. Một phản hồi của đèn
     // không thể xác nhận hay ghi đè chế độ phun sương.
     const MODE_CONFIRM_MS = 15000;
@@ -4703,6 +4715,8 @@
       const name = {roof:"Mái che",mist:"Phun sương",light:"Đèn"}[dev];
       if (s.confirmed) {
         ({roof:setRoofVisual,mist:setMistVisual,light:setLightVisual})[dev](s.confirmed, null);
+      } else if (dev === "light") {
+        setLightVisual(null, null);
       } else {
         seg.querySelectorAll("button").forEach(b => {
           b.classList.remove("active");
@@ -4733,6 +4747,10 @@
       }
       if (live && mode !== s.wanted) s.sheetUntil = 0;
       s.confirmed = mode;
+      if (dev === "light" && lastLightMode !== mode) {
+        lastLightMode = mode;
+        try { localStorage.setItem(LIGHT_MODE_KEY, mode); } catch {}
+      }
       return mode;
     }
     function acceptSheet(dev, ctrl, seq, write) {
@@ -4765,7 +4783,41 @@
       return true;
     }
     let lastLightAllowedAt = 0;
-    let lastRoofMqttAt = 0;
+    // MQTT kết nối được với máy chủ chưa có nghĩa từng thiết bị đã trả lời.
+    const deviceLinks = {
+      roof: { name: "ESP32 mái che" }, mist: { name: "ESP-12E" }, light: { name: "ESP32 đèn" }
+    };
+    function setDeviceLink(dev, state, text, expires = 0) {
+      const link = deviceLinks[dev];
+      link.expires = expires;
+      if (link.state === state && link.text === text) return;
+      link.state = state;
+      link.text = text;
+      const dot = $("dot-" + dev), line = $(dev + "-hw-status");
+      dot.classList.toggle("ok", state === "ok");
+      dot.classList.toggle("err", state === "err");
+      dot.title = text;
+      line.style.color = state === "ok" ? "#6ee7b7" : state === "err" ? "#ff8490" : "#fbbf24";
+      setText(line, text);
+    }
+    function waitForDevices() {
+      for (const [dev, link] of Object.entries(deviceLinks)) {
+        if (dev === "roof" && link.fromSheet) continue;
+        setDeviceLink(dev, "wait", `Đang chờ ${link.name} phản hồi…`);
+      }
+    }
+    function loseDeviceLinks() {
+      for (const dev of Object.keys(deviceLinks)) {
+        if (dev === "roof" && deviceLinks.roof.fromSheet) continue;
+        setDeviceLink(dev, "err", "Mất kết nối MQTT");
+      }
+    }
+    function checkDeviceLinks() {
+      const now = Date.now();
+      for (const [dev, link] of Object.entries(deviceLinks)) {
+        if (link.expires && now >= link.expires) setDeviceLink(dev, "err", "Mất kết nối • Quá hạn phản hồi");
+      }
+    }
     let lastEcMqttAt = 0;
     let lastLocalEcSaveAt = 0;
     // Keep transport and local logging synchronous. Coalesce only visual work.
@@ -4860,11 +4912,8 @@
     }
 
     function initMistMqtt() {
-      const hwEl = $("mist-hw-status");
-      if (typeof mqtt === "undefined") {
-        if (hwEl) hwEl.innerText = "⚡ Kênh dự phòng: Google Apps Script (Keep-Alive)";
-        return;
-      }
+      waitForDevices();
+      if (typeof mqtt === "undefined") { loseDeviceLinks(); return; }
       try {
         mistMqttClient = mqtt.connect(MIST_MQTT_URL, {
           clientId: "web-khuvuon-" + Math.random().toString(16).slice(2, 10),
@@ -4877,10 +4926,7 @@
           mistMqttClient.subscribe(EC_TOPIC_STATE);
           mistMqttClient.subscribe(NPK_TOPIC_STATE);
           mistMqttClient.subscribe(SENSOR_TOPIC_STATE);
-          lastRoofMqttAt = Date.now();
-          if (hwEl) { hwEl.style.color = "#38bdf8"; hwEl.innerText = "⚡ Kênh tức thì (MQTT): Đã sẵn sàng • Đang chờ ESP-12E..."; }
-          if ($("light-hw-status")) { $("light-hw-status").style.color = "#fbbf24"; $("light-hw-status").innerText = "⚡ Kênh tức thì (MQTT): Đã sẵn sàng • Đang chờ ESP32..."; }
-          if ($("roof-status")) { $("roof-status").innerText = "🟢 MQTT sẵn sàng • Đang chờ ESP32..."; }
+          waitForDevices();
         });
         mistMqttClient.on("message", (topic, payload) => {
           try {
@@ -4907,16 +4953,18 @@
             }
             if (topic === ROOF_TOPIC_STATE) {
               const st = JSON.parse(payload.toString());
-              lastRoofMqttAt = Date.now();
+              if (typeof st.online !== "boolean" && st.state !== "OFFLINE") return;
+              deviceLinks.roof.fromSheet = false;
               ctrlState.roofState = st.state || "";
-              st.mode = st.online === false ? ctrlState.roofMode : receiveMode("roof",st.mode,true);
+              const online = st.online && st.state !== "OFFLINE";
+              if (online) setDeviceLink("roof", "ok", "Đã kết nối MQTT", Date.now() + roofHeartbeatTimeout());
+              else setDeviceLink("roof", "err", "Mất kết nối");
+              st.mode = online ? receiveMode("roof",st.mode,true) : ctrlState.roofMode;
               const stTxt = ROOF_STATE_TXT[st.state] || st.state || "--";
               const open = (st.state === "OPEN" || st.state === "OPENING" || st.state === "BACKOFF_OPEN");
               ctrlState.roofMode = st.mode;
               ctrlState.roofCmd = open ? "OPEN" : "CLOSE";
-              $("roof-status").innerText = st.online
-                ? `🟢 Online (MQTT) • ${stTxt} • D33: ${st.d33 ? "chạm" : "hở"} • D32: ${st.d32 ? "chạm" : "hở"}`
-                : `🔴 Mất kết nối • D33: ${st.d33 ? "chạm" : "hở"} • D32: ${st.d32 ? "chạm" : "hở"}`;
+              setText($("roof-status"), online ? `${stTxt} • D33: ${st.d33 ? "chạm" : "hở"} • D32: ${st.d32 ? "chạm" : "hở"}` : "");
               $("dev-roof").classList.toggle("is-open", open);
               setSeg("roof-seg", st.mode);
               const pill = $("roof-pill");
@@ -4931,27 +4979,21 @@
             }
             if (topic === LIGHT_TOPIC_STATE) {
               const st = JSON.parse(payload.toString());
-              const lhw = $("light-hw-status");
-              if (!st.online) {
-                if ((st.ip && st.ip !== LIGHT_ALLOWED_IP) || (Date.now() - lastLightAllowedAt < 10000)) return;
-                if (lhw) { lhw.style.color = "#fbbf24"; lhw.innerText = "⚡ Đèn GPIO21 đang ngoại tuyến"; }
+              if (st.online === false) {
+                if (st.ip ? st.ip !== LIGHT_ALLOWED_IP : Date.now() - lastLightAllowedAt < 10000) return;
+                setDeviceLink("light", "err", "Mất kết nối với đèn");
                 return;
               }
-              if (st.ip !== LIGHT_ALLOWED_IP) return;
+              if (st.online !== true || st.ip !== LIGHT_ALLOWED_IP) return;
               lastLightAllowedAt = Date.now();
-              st.mode = receiveMode("light",st.mode,true);
-              const isOn = !!st.on;
-              const modeTxt = st.mode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG";
+              const mode = parseLightMode(st.mode);
+              // Gói chỉ báo bật/tắt không được chặn chế độ sắp về từ Sheets.
+              st.mode = mode ? receiveMode("light", mode, true) : ctrlState.lightMode;
+              const isOn = st.on == null ? ctrlState.lightOn : !!st.on;
               ctrlState.lightDark = st.dark;
               ctrlState.lightSunLoving = st.sunLoving;
               ctrlState.lightProfileKnown = st.profileKnown;
-              if (lhw) {
-                lhw.style.color = isOn ? "#fde047" : "#94a3b8";
-                lhw.innerText = `⚡ ESP32 GPIO${st.pin || 21} Online | Đèn: ${isOn ? "ĐANG BẬT" : "ĐÃ TẮT"}${st.ip ? " • " + st.ip : ""}`;
-              }
-              if ($("light-status")) {
-                $("light-status").innerText = `Chế độ: ${modeTxt} | Đèn: ${isOn ? "BẬT" : "TẮT"}`;
-              }
+              setDeviceLink("light", "ok", `Đã kết nối MQTT • ${st.ip}`, lastLightAllowedAt + 8000);
               if ($("rule-light")) {
                 const skyTxt = st.dark === undefined ? "chưa có dữ liệu" : (st.dark ? "Trời tối" : "Trời sáng");
                 const profTxt = st.profileKnown ? (st.sunLoving ? "cây ưa sáng" : "cây không ưa nắng gắt") : "chưa rõ hồ sơ cây";
@@ -4960,26 +5002,24 @@
               setLightVisual(st.mode, isOn);
               return;
             }
-            if (topic !== MIST_TOPIC_STATE || !hwEl) return;
+            if (topic !== MIST_TOPIC_STATE) return;
             const st = JSON.parse(payload.toString());
+            if (typeof st.online !== "boolean") return;
             if (!st.online) {
-              hwEl.style.color = "#fbbf24";
-              hwEl.innerText = "⚡ ESP-12E đang ngoại tuyến (sẽ nhận khi có WiFi)";
+              setDeviceLink("mist", "err", "Mất kết nối với ESP-12E");
               return;
             }
             st.mode = receiveMode("mist",st.mode,true);
             const isOn = (st.on !== undefined) ? Boolean(st.on) : (st.cmd === "ON");
             const pressTag = st.pressing ? " (Đang bấm D1 1s...)" : "";
-            hwEl.style.color = isOn ? "#4ade80" : "#94a3b8";
-            hwEl.innerText = `⚡ ESP-12E Online | Phun sương: ${isOn ? "ĐANG BẬT" : "ĐÃ TẮT"}${pressTag}${st.ip ? " • " + st.ip : ""}`;
+            setDeviceLink("mist", "ok", `Đã kết nối MQTT • ${isOn ? "Đang bật" : "Đã tắt"}${pressTag}${st.ip ? " • " + st.ip : ""}`, Date.now() + 8000);
             $("mist-status").innerText = `Chế độ: ${st.mode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${st.cmd === "ON" ? "BẬT" : "TẮT"}`;
             setMistVisual(st.mode, isOn);
           } catch (e) {}
         });
-        mistMqttClient.on("offline", () => {
-          if (hwEl) { hwEl.style.color = "#94a3b8"; hwEl.innerText = "⚡ MQTT đang nối lại (vẫn gửi song song qua Google Script)..."; }
-        });
-      } catch (e) { console.warn("MQTT init skipped:", e); }
+        mistMqttClient.on("offline", loseDeviceLinks);
+        mistMqttClient.on("close", loseDeviceLinks);
+      } catch (e) { loseDeviceLinks(); console.warn("MQTT init skipped:", e); }
     }
 
     // ======================= ĐIỀU KHIỂN THIẾT BỊ =======================
@@ -5176,17 +5216,24 @@
       if (mode) ctrlState.lightMode = mode;
       if (on !== null && on !== undefined) ctrlState.lightOn = !!on;
       const isOn = !!ctrlState.lightOn;
+      const hasPower = ctrlState.lightOn !== null;
+      const modeText = ctrlState.lightMode === "AUTO" ? "Tự động" : ctrlState.lightMode === "MANUAL" ? "Thủ công" : "";
       const card = $("dev-light");
       if (card) card.classList.toggle("is-on", isOn);
-      setSeg("light-seg", ctrlState.lightMode);
+      setSeg("light-seg", displayedLightMode());
+      const powerText = hasPower ? (isOn ? "💡 Đang bật" : "🌙 Đã tắt") : "";
       const pill = $("light-pill");
       if (pill) {
-        setText(pill, (isOn ? "💡 Đang bật" : "🌙 Đã tắt") + (ctrlState.lightMode ? (ctrlState.lightMode === "AUTO" ? " • Tự động" : " • Thủ công") : ""));
+        const waiting = lastLightMode ? "Lần trước • Chờ đồng bộ" : "Mặc định • Chờ đồng bộ";
+        setText(pill, hasPower ? powerText + " • " + (modeText || "Chờ chế độ") :
+          modeText ? modeText + " • Chờ trạng thái" : waiting);
         pill.classList.toggle("on", isOn);
       }
+      const power = hasPower ? (isOn ? "Bật" : "Tắt") : "Chờ dữ liệu";
+      setText($("light-status"), `Chế độ: ${modeText || "Chờ đồng bộ"} | Đèn: ${power}`);
       const chip = $("chip-light");
       if (chip) {
-        setChip(chip, `Đèn: ${isOn ? "Bật" : "Tắt"}`);
+        setChip(chip, `Đèn: ${power}`);
         chip.className = "pill " + (isOn ? "on" : "");
       }
       updateQuickCtrl();
@@ -5200,7 +5247,7 @@
       if (lBtn) {
         const on = !!ctrlState.lightOn;
         lBtn.classList.toggle("is-on", on);
-        if ($("cc-light-sub")) setText($("cc-light-sub"), on ? "Đang bật • Ánh sáng ấm" : "Đang tắt");
+        setText($("cc-light-sub"), ctrlState.lightOn === null ? "Chờ trạng thái..." : on ? "Đang bật • Ánh sáng ấm" : "Đang tắt");
       }
       if (mBtn) {
         const on = !!ctrlState.mistOn;
@@ -5216,17 +5263,13 @@
       // Đồng bộ công tắc Apple Shortcuts & chấm trạng thái phần cứng ở trang Điều khiển
       if ($("sw-rule-roof")) $("sw-rule-roof").classList.toggle("on", ctrlState.roofMode !== "MANUAL");
       if ($("sw-rule-mist")) $("sw-rule-mist").classList.toggle("on", ctrlState.mistMode !== "MANUAL");
-      if ($("sw-rule-light")) $("sw-rule-light").classList.toggle("on", ctrlState.lightMode !== "MANUAL");
+      if ($("sw-rule-light")) $("sw-rule-light").classList.toggle("on", displayedLightMode() === "AUTO");
       const setDot = (id, state) => {
         const d = $(id); if (!d) return;
         d.classList.toggle("ok", state === "ok");
         d.classList.toggle("err", state === "err");
       };
       const mqttReady = !!(mistMqttClient && mistMqttClient.connected);
-      const roofTxt = ($("chip-roof")?.textContent || "").toUpperCase();
-      setDot("dot-roof", roofTxt.includes("MẤT KẾT NỐI") || roofTxt.includes("OFFLINE") ? "err" : (mqttReady || ctrlState.roofCmd ? "ok" : "wait"));
-      setDot("dot-mist", mqttReady || ctrlState.mistOn !== null ? "ok" : "wait");
-      setDot("dot-light", mqttReady || ctrlState.lightOn !== null ? "ok" : "wait");
       setDot("dot-pump", mqttReady ? "ok" : "wait");
       setDot("dot-fert", mqttReady ? "ok" : "wait");
     }
@@ -5251,7 +5294,7 @@
     function toggleRuleAuto(dev) {
       if (dev === "roof") sendControl(`roofMode=${ctrlState.roofMode === "AUTO" ? "MANUAL" : "AUTO"}`);
       else if (dev === "mist") sendControl(`mistMode=${ctrlState.mistMode === "AUTO" ? "MANUAL" : "AUTO"}`);
-      else if (dev === "light") sendControl(`lightMode=${ctrlState.lightMode === "AUTO" ? "MANUAL" : "AUTO"}`);
+      else if (dev === "light") sendControl(`lightMode=${displayedLightMode() === "AUTO" ? "MANUAL" : "AUTO"}`);
     }
 
     function toggleQuickDevice(dev) {
@@ -5357,14 +5400,19 @@
     function updateControlUI(ctrl, seq = ++controlSeq, write = null) {
       if (!ctrl) return;
       ctrl = { ...ctrl };
-      if ((ctrl.roofMode || ctrl.roofState || ctrl.roofCmd) && acceptSheet("roof",ctrl,seq,write)) {
+      if ((ctrl.roofMode || ctrl.roofState || ctrl.roofCmd || ctrl.roofOnline != null || ctrl.roofSeen) && acceptSheet("roof",ctrl,seq,write)) {
+        const seen = Number(ctrl.roofSeen || 0);
+        const offline = ctrl.roofOnline === false || ctrl.roofState === "OFFLINE" || (seen > 0 && Date.now() - seen >= 8000);
+        if (offline || seen > 0) {
+          deviceLinks.roof.fromSheet = true;
+          if (offline) setDeviceLink("roof", "err", "Mất kết nối");
+          else setDeviceLink("roof", "ok", "Đã kết nối qua Sheets", Math.min(seen, Date.now()) + 8000);
+        }
         ctrl.roofMode = ctrl.roofMode || ctrlState.roofMode;
         if (ctrl.roofState) {
           ctrlState.roofState = ctrl.roofState;
           const stTxt = ROOF_STATE_TXT[ctrl.roofState] || ctrl.roofState;
-          const seen = Number(ctrl.roofSeen || 0);
-          const online = (ctrl.roofOnline !== undefined) ? !!ctrl.roofOnline : (seen > 0 && (Date.now() - seen < 8000));
-          setText($("roof-status"), `${online ? "🟢 Online" : "🔴 Mất kết nối"} • ${stTxt} • D33: ${ctrl.d33 ? "chạm" : "hở"} • D32: ${ctrl.d32 ? "chạm" : "hở"}`);
+          setText($("roof-status"), `${stTxt} • D33: ${ctrl.d33 ? "chạm" : "hở"} • D32: ${ctrl.d32 ? "chạm" : "hở"}`);
           ctrlState.roofMode = ctrl.roofMode;
           if (ctrl.roofCmd) ctrlState.roofCmd = ctrl.roofCmd;
           const open = (ctrl.roofState === "OPEN" || ctrl.roofState === "OPENING");
@@ -5379,7 +5427,7 @@
           chip.className = "pill " + (open ? "on" : "info");
           updateQuickCtrl();
           syncControlCenterUI();
-        } else {
+        } else if (ctrl.roofMode || ctrl.roofCmd) {
           setText($("roof-status"), `Chế độ: ${ctrl.roofMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.roofCmd === "CLOSE" ? "ĐÓNG" : "MỞ"}`);
           setRoofVisual(ctrl.roofMode, ctrl.roofCmd);
         }
@@ -5388,13 +5436,10 @@
         setText($("mist-status"), `Chế độ: ${ctrl.mistMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${ctrl.mistCmd === "ON" ? "BẬT" : "TẮT"}`);
         setMistVisual(ctrl.mistMode, ctrl.mistCmd ? ctrl.mistCmd === "ON" : null);
       }
-      if ((ctrl.lightMode || ctrl.lightCmd || ctrl.lightOn !== undefined) && acceptSheet("light",ctrl,seq,write)) {
-        const lOn = (ctrl.lightOn !== undefined) ? !!ctrl.lightOn : (ctrl.lightCmd ? ctrl.lightCmd === "ON" : ctrlState.lightOn);
-        const lMode = ctrl.lightMode || ctrlState.lightMode;
-        if ($("light-status")) {
-          setText($("light-status"), `Chế độ: ${lMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Đèn: ${lOn ? "BẬT" : "TẮT"}`);
-        }
-        setLightVisual(lMode, lOn);
+      ctrl.lightMode = parseLightMode(ctrl.lightMode);
+      if ((ctrl.lightMode || ctrl.lightCmd || ctrl.lightOn != null) && acceptSheet("light",ctrl,seq,write)) {
+        const lOn = ctrl.lightOn ?? (ctrl.lightCmd ? ctrl.lightCmd === "ON" : null);
+        setLightVisual(ctrl.lightMode, lOn);
       }
     }
 
@@ -5431,8 +5476,6 @@
       if (lightMode || lightCmd) {
         request = startModeChange("light", lightMode || ctrlState.lightMode);
         const lMode = lightMode || ctrlState.lightMode || "MANUAL";
-        const lStatusText = `Chế độ: ${lMode === "AUTO" ? "TỰ ĐỘNG" : "THỦ CÔNG"} | Lệnh: ${lightCmd === "ON" ? "BẬT" : (lightCmd === "OFF" ? "TẮT" : "--")}`;
-        if ($("light-status")) $("light-status").innerText = lStatusText;
         setLightVisual(lMode, lightCmd ? lightCmd === "ON" : null);
         if (mistMqttClient && mistMqttClient.connected) {
           mistMqttClient.publish(LIGHT_TOPIC_CMD, JSON.stringify({ lightMode: lightMode || "", lightCmd: lightCmd || "", ts: Date.now() }));
@@ -7791,7 +7834,8 @@
       });
       addEventListener("resize", refreshThumbs);
       tickClock(); setInterval(() => { tickClock(); syncGardenSceneFromLive(); }, 1000);
-      syncGardenSceneFromLive();
+      // Chuẩn bị sẵn ô chọn cả khi trang Điều khiển còn nằm trong template.
+      setLightVisual(null, null);
       initFx();
       go((location.hash || "#overview").slice(1));
     }
@@ -9732,17 +9776,8 @@
     fetchData();
     setInterval(() => { if (!document.hidden) fetchData(); }, 2000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) fetchData(); });
-    // Watchdog 0.5s: mat heartbeat ~3s (8s khi dong co chay) => bao offline ngay.
-    setInterval(() => {
-      if (!(mistMqttClient && mistMqttClient.connected)) return;
-      const stale = !lastRoofMqttAt || (Date.now() - lastRoofMqttAt > roofHeartbeatTimeout());
-      if (stale) {
-        const el = $("roof-status");
-        if (el && el.innerText.indexOf("Mất kết nối") < 0) {
-          el.innerText = el.innerText.replace(/🟢[^•]*/, "🔴 Mất kết nối ");
-        }
-      }
-    }, 500);
+    // Chỉ hết hạn sau khi đã nhận được phản hồi, chờ lần đầu vẫn màu vàng.
+    setInterval(checkDeviceLinks, 500);
   </script>
 </body>
 </html>
