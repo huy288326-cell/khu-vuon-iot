@@ -924,7 +924,7 @@
       filter: drop-shadow(0 12px 32px rgba(16, 185, 129, .18));
     }
     .splash-title-wrap {
-      position: relative; margin-top: -12px; padding: 6px 18px; overflow: hidden;
+      position: relative; margin-top: -12px; padding: 6px 18px;
       display: inline-block;
     }
     .splash-brand-title {
@@ -938,10 +938,18 @@
       opacity: 0;
     }
     .splash-title-sheen {
-      position: absolute; top: 0; bottom: 0; left: -65%; width: 55%;
-      background: linear-gradient(105deg, transparent 0%, rgba(254, 240, 138, .35) 50%, transparent 100%);
-      transform: skewX(-22deg); pointer-events: none; opacity: 0;
-      mix-blend-mode: screen;
+      --shine-x: -85%;
+      --shine-mask: linear-gradient(105deg, transparent 28%, #000 49%, #000 51%, transparent 72%);
+      position: absolute; inset: 0; pointer-events: none; opacity: 0;
+      color: #fffef2; text-shadow: none;
+      -webkit-mask-image: var(--shine-mask);
+      mask-image: var(--shine-mask);
+      transform: translateX(var(--shine-x));
+    }
+    /* Mặt nạ di chuyển, nét chữ bên trong luôn trùng với tiêu đề. */
+    .splash-title-sheen::before {
+      content: attr(data-text); display: block;
+      transform: translateX(calc(0% - var(--shine-x)));
     }
     .splash-skip-btn {
       position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
@@ -2934,8 +2942,7 @@
 
       <!-- Phase 4: Title beneath tree base -->
       <div class="splash-title-wrap">
-        <h1 class="splash-brand-title" id="splash-brand-title">Vườn Cây Nhỏ</h1>
-        <div class="splash-title-sheen" id="splash-title-sheen" aria-hidden="true"></div>
+        <h1 class="splash-brand-title" id="splash-brand-title">Vườn Cây Nhỏ<span class="splash-title-sheen" id="splash-title-sheen" aria-hidden="true"></span></h1>
       </div>
     </div>
 
@@ -7584,7 +7591,9 @@
       sparkles.forEach(s => gsap.set(s, { scale: 0, opacity: 0, x: 0, y: 0, transformOrigin: "50% 50%" }));
 
       gsap.set("#splash-brand-title", { y: 20, opacity: 0, scaleX: 1.12, letterSpacing: "0.06em" });
-      gsap.set("#splash-title-sheen", { xPercent: 0, opacity: 0 });
+      const sheen = $("splash-title-sheen");
+      sheen.dataset.text = $("splash-brand-title").textContent;
+      gsap.set(sheen, { "--shine-x": "-85%", opacity: 0 });
 
       const tl = gsap.timeline({ onComplete: finishSplash });
       splashTl = tl;
@@ -7670,9 +7679,9 @@
       tl.to("#splash-brand-title", {
         y: 0, opacity: 1, scaleX: 1, duration: 0.72, ease: "power3.out"
       }, 3.40)
-        .to("#splash-title-sheen", { opacity: 0.9, duration: 0.14, ease: "power1.out" }, 3.68)
-        .to("#splash-title-sheen", { xPercent: 340, duration: 0.58, ease: "power2.inOut" }, 3.68)
-        .to("#splash-title-sheen", { opacity: 0, duration: 0.16 }, 4.10);
+        .to(sheen, { opacity: 1, duration: 0.14, ease: "power1.out" }, 3.68)
+        .to(sheen, { "--shine-x": "85%", duration: 0.58, ease: "power1.inOut" }, 3.68)
+        .to(sheen, { opacity: 0, duration: 0.16 }, 4.10);
 
       // ---- 4.2s – 4.8s: Phóng nhẹ & mờ dần vào Dashboard ----
       tl.to("#splash-stage", { scale: 1.06, opacity: 0, duration: 0.55, ease: "power2.inOut" }, 4.22)
