@@ -1023,6 +1023,8 @@
       position: absolute; inset: 0 0 auto; max-height: 100vh; overflow: clip;
     }
     .views-stage.scrubbing > .dock-preview { opacity: 1; }
+    /* Không để bản xem trước làm dài trang hoặc kéo theo vị trí cuộn. */
+    .dock-moving .app { overflow: clip; overflow-anchor: none; }
     /* Trong lúc kéo, giữ lớp kính ở Dock và giảm tải các bộ lọc phía sau. */
     .dock-moving main { will-change: opacity; }
     #views-stage.scrubbing *, .dock-moving main :is(.icon-btn, .notif-island, .clock, .status) {
@@ -1581,7 +1583,9 @@
       backdrop-filter: var(--track-frost);
     }
     .sidebar .nav-list {
-      touch-action: pan-y pinch-zoom;
+      /* Một ngón chỉ kéo Dock, hai ngón vẫn có thể thu phóng. */
+      touch-action: none;
+      touch-action: pinch-zoom;
       -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
       position: relative; display: flex; flex-direction: row; width: 100%; gap: 2px;
     }
@@ -6821,15 +6825,12 @@
             d.layers.add(next);
             next.classList.add("dock-layer");
           }
-          const restore = name === activeViewName;
-          const wasActive = d.preview.classList.contains("active");
           d.preview.classList.remove("dock-preview");
           next.classList.add("dock-preview");
           d.preview = next;
           title.textContent = VIEW_TITLES[name];
-          if (d.scrollY && (restore || wasActive)) {
-            window.scrollTo({ top: restore ? d.scrollY : 0, behavior: "instant" });
-          }
+          // Đưa đầu trang xem trước vào tầm nhìn, chỉ cuộn thật khi thả sang tab mới.
+          if (d.scrollY) main.style.translate = name === activeViewName ? "" : `0 ${d.scrollY}px`;
           // Đợi bố cục sẵn sàng, không đọc kích thước ngay sau khi hiện trang.
           if (first) requestAnimationFrame(() => {
             if (drag === d) next.querySelectorAll(".seg, .chips, .data-tabs").forEach(moveThumb);
@@ -6846,11 +6847,11 @@
         main.inert = false;
         document.body.classList.remove("dock-moving");
         main.style.removeProperty("opacity");
+        main.style.removeProperty("translate");
         if (name !== activeViewName) {
           go(name, { fromDock: true });
         } else {
           title.textContent = VIEW_TITLES[name];
-          if (d.scrollY) window.scrollTo({ top: d.scrollY, behavior: "instant" });
           syncFx();
         }
         // Bảng đã hiện trong lúc kéo, không phát lại hoạt cảnh vào bảng lúc thả.
@@ -6877,9 +6878,12 @@
         if (!drag || e.pointerId !== drag.id) return;
         const dx = e.clientX - drag.downX, dy = e.clientY - drag.downY;
         if (!drag.moving) {
-          if (Math.max(Math.abs(dx), Math.abs(dy)) < drag.threshold) return;
+          // Lệch dọc không phải là một lần chạm, cũng không hủy lần kéo ngang tiếp theo.
+          if (Math.abs(dx) < drag.threshold) {
+            if (Math.abs(dy) >= drag.threshold) blockClick = true;
+            return;
+          }
           blockClick = true;
-          if (Math.abs(dy) > Math.abs(dx)) { finish(); return; }
 
           // Đọc kích thước một lần, kể cả khi bắt lại kính đang trượt.
           const left = list.getBoundingClientRect().left;
@@ -6926,7 +6930,7 @@
         blockClick = false;
         const owner = e.target.closest(".nav-btn") || list;
         owner.setPointerCapture(e.pointerId);
-        drag = { id: e.pointerId, owner, downX: e.clientX, downY: e.clientY,
+        drag = { id: e.pointerId, owner, downX: e.clientX, downY: e.clientY, width: window.innerWidth,
           threshold: e.pointerType === "mouse" ? 4 : 7, moving: false };
       });
       list.addEventListener("pointermove", move, { passive: true });
@@ -6949,7 +6953,10 @@
       }, true);
       const cancel = () => { if (drag) { blockClick = true; finish(); } };
       window.addEventListener("blur", cancel);
-      window.addEventListener("resize", cancel);
+      // Thanh địa chỉ di động có thể ẩn/hiện mà không đổi vị trí các ô theo chiều ngang.
+      window.addEventListener("resize", () => {
+        if (drag && window.innerWidth !== drag.width) cancel();
+      });
       document.addEventListener("visibilitychange", cancel);
       document.addEventListener("keydown", e => { if (e.key === "Escape") cancel(); });
     }
