@@ -930,18 +930,19 @@
     .splash-brand-title {
       position: relative; margin: 0;
       font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-      font-weight: 700; font-size: clamp(1.55rem, 4.2vw, 2.55rem);
-      letter-spacing: .22em; line-height: 1.25; white-space: nowrap;
-      background: linear-gradient(100deg, #ecfdf5 8%, #a7f3d0 45%, #fef08a 75%, #ecfdf5 96%);
+      font-weight: 700; font-size: min(7.15vw, 2.55rem);
+      letter-spacing: .045em; line-height: 1.25; white-space: nowrap;
+      background: linear-gradient(100deg, #91f5d7 5%, #50dcb0 41%, #f7d576 74%, #8debc8 96%);
       -webkit-background-clip: text; background-clip: text; color: transparent;
       text-shadow: 0 0 28px rgba(52, 211, 153, .22);
       opacity: 0;
     }
     .splash-title-sheen {
-      --shine-x: -85%;
-      --shine-mask: linear-gradient(105deg, transparent 28%, #000 49%, #000 51%, transparent 72%);
-      position: absolute; inset: 0; pointer-events: none; opacity: 0;
-      color: #fffef2; text-shadow: none;
+      --shine-x: -70%;
+      --shine-mask: linear-gradient(105deg, transparent 30%, #000 46%, #000 54%, transparent 70%);
+      position: absolute; inset: -1em 0; padding-block: 1em; pointer-events: none; opacity: 0;
+      color: #fff;
+      text-shadow: 0 0 2px #fff, 0 0 .14em #fff5bc, 0 0 .32em #ffca45, 0 0 .62em #ffba29;
       -webkit-mask-image: var(--shine-mask);
       mask-image: var(--shine-mask);
       transform: translateX(var(--shine-x));
@@ -2752,8 +2753,8 @@
   <canvas id="fx-canvas"></canvas>
   <div id="view-sweep" aria-hidden="true"></div>
 
-  <!-- Màn hình Intro — Vườn Cây Nhỏ (GSAP 3 + SVG) -->
-  <div id="splash" role="dialog" aria-label="Màn hình giới thiệu Vườn Cây Nhỏ">
+  <!-- Màn hình Intro — Khu Vườn Thông Minh (GSAP 3 + SVG) -->
+  <div id="splash" role="dialog" aria-label="Màn hình giới thiệu Khu Vườn Thông Minh">
     <div class="splash-fireflies" id="splash-fireflies" aria-hidden="true"></div>
 
     <div class="splash-stage" id="splash-stage">
@@ -2942,7 +2943,7 @@
 
       <!-- Phase 4: Title beneath tree base -->
       <div class="splash-title-wrap">
-        <h1 class="splash-brand-title" id="splash-brand-title">Vườn Cây Nhỏ<span class="splash-title-sheen" id="splash-title-sheen" aria-hidden="true"></span></h1>
+        <h1 class="splash-brand-title" id="splash-brand-title">Khu Vườn Thông Minh<span class="splash-title-sheen" id="splash-title-sheen" aria-hidden="true"></span></h1>
       </div>
     </div>
 
@@ -7549,7 +7550,7 @@
       // Fallback if GSAP CDN unavailable or user prefers reduced motion
       if (typeof gsap === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches) {
         const title = $("splash-brand-title");
-        if (title) { title.style.opacity = "1"; title.style.letterSpacing = "0.06em"; }
+        if (title) title.style.opacity = "1";
         setTimeout(() => hideSplash(true), 1200);
         return;
       }
@@ -7590,10 +7591,10 @@
       });
       sparkles.forEach(s => gsap.set(s, { scale: 0, opacity: 0, x: 0, y: 0, transformOrigin: "50% 50%" }));
 
-      gsap.set("#splash-brand-title", { y: 20, opacity: 0, scaleX: 1.12, letterSpacing: "0.06em" });
+      gsap.set("#splash-brand-title", { y: 20, opacity: 0, scaleX: 1.12 });
       const sheen = $("splash-title-sheen");
       sheen.dataset.text = $("splash-brand-title").textContent;
-      gsap.set(sheen, { "--shine-x": "-85%", opacity: 0 });
+      gsap.set(sheen, { "--shine-x": "-70%", opacity: 0 });
 
       const tl = gsap.timeline({ onComplete: finishSplash });
       splashTl = tl;
@@ -7675,13 +7676,13 @@
           }, 3.08 + idx * 0.03);
       });
 
-      // ---- 3.4s – 4.2s: Hiện tên "Vườn Cây Nhỏ" + ánh sáng quét ngang ----
+      // ---- 3.2s – 4.3s: Hiện tên "Khu Vườn Thông Minh" + ánh sáng quét ngang ----
       tl.to("#splash-brand-title", {
         y: 0, opacity: 1, scaleX: 1, duration: 0.72, ease: "power3.out"
-      }, 3.40)
-        .to(sheen, { opacity: 1, duration: 0.14, ease: "power1.out" }, 3.68)
-        .to(sheen, { "--shine-x": "85%", duration: 0.58, ease: "power1.inOut" }, 3.68)
-        .to(sheen, { opacity: 0, duration: 0.16 }, 4.10);
+      }, 3.20)
+        .to(sheen, { opacity: 1, duration: 0.12, ease: "power1.out" }, 3.34)
+        .to(sheen, { "--shine-x": "70%", duration: 0.96, ease: "none" }, 3.34)
+        .to(sheen, { opacity: 0, duration: 0.12, ease: "power1.in" }, 4.18);
 
       // ---- 4.2s – 4.8s: Phóng nhẹ & mờ dần vào Dashboard ----
       tl.to("#splash-stage", { scale: 1.06, opacity: 0, duration: 0.55, ease: "power2.inOut" }, 4.22)
